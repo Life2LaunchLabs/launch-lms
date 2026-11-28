@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { getConfig } from './services/config/config'
 import { getAPIUrl } from './services/config/config'
 import {
-  ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, getLegacyParentCookieDomain,
+  ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, getLegacyParentCookieDomain, isCanvasSession,
 } from './services/auth/cookies'
 import { ROUTING_COOKIES } from './services/routing/cookies'
 import { getOrgSlugFromSubdomain } from './services/routing/context'
@@ -15,6 +15,7 @@ import {
 import { buildPublicRequestUrl } from './services/routing/context'
 import { hasRoutableSession } from './services/auth/sessionCookies'
 import { rewriteWithRequestHeaders } from './services/routing/rewriteResponse'
+import { frameAncestors, framingOrigins } from './services/routing/framing'
 
 let instanceCache: { data: RequestInstanceInfo; ts: number } | null = null
 const INSTANCE_CACHE_TTL = 30 * 1000
@@ -99,6 +100,15 @@ function expireLegacyParentCookies(response: NextResponse, request: NextRequest)
     ROUTING_COOKIES.customDomain,
   ]) {
     response.cookies.set(name, '', { domain, path: '/', maxAge: 0, sameSite: 'lax', secure })
+  }
+  return response
+}
+
+/** Inside Canvas, cookies the page sets must be SameSite=None; Secure; Partitioned or the browser drops them. */
+function partitionCookiesForCanvas(response: NextResponse, request: NextRequest) {
+  if (!isCanvasSession(request)) return response
+  for (const cookie of response.cookies.getAll()) {
+    response.cookies.set({ ...cookie, sameSite: 'none', secure: true, partitioned: true })
   }
   return response
 }
@@ -189,11 +199,17 @@ export default async function proxy(req: NextRequest) {
     resolvedCustomDomainOrgSlug: null,
     orgSubdomainAccess,
     cookieScope: getConfig('NEXT_PUBLIC_LAUNCHLMS_COOKIE_SCOPE', 'shared-domain'),
+    canvasSession: hasSession && isCanvasSession(req),
   })
 
   const response = buildResponse(req, decision)
+  const framingSlug = subdomainOrgSlug && subdomainOrgSlug !== instanceInfo.default_org_slug ? subdomainOrgSlug : null
+  response.headers.set(
+    'Content-Security-Policy',
+    frameAncestors(await framingOrigins(process.env.LAUNCHLMS_INTERNAL_API_URL || getAPIUrl(), framingSlug)),
+  )
   setInstanceCookies(response, instanceInfo)
   applyDecision(response, decision)
   expireLegacyParentCookies(response, req)
-  return response
+  return partitionCookiesForCanvas(response, req)
 }

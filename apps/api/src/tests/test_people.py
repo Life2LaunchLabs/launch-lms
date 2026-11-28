@@ -175,16 +175,10 @@ def test_a_plan_feed_takes_messages_once_two_staff_are_on_it_when_the_org_asks()
         assert chats.send(db, _user(ADMIN), uuid, "Welcome")["body"] == "Welcome"
 
 
-def test_group_chats_come_with_the_full_tier(monkeypatch):
-    # Not the owner org, which has every feature.
+def test_group_chats_come_with_groups(monkeypatch):
+    # Not the owner org, which has every feature. Groups and their chats are on every tier, Free included.
     monkeypatch.setattr("src.security.access.access.owner_org_id", lambda *_args: None)
     with _session("free") as db:
-        staff.set_staff(db, _user(ADMIN), 1, 1, GroupStaffSet(user_id=TEACHER))
-        assert directory.chat_list(db, _user(TEACHER), 1)["groups_enabled"] is False
-        with pytest.raises(HTTPException) as no_package:
-            group_chats.open_group_chat(db, _user(TEACHER), 1, 1)
-        assert no_package.value.status_code == 403
-    with _session() as db:
         staff.set_staff(db, _user(ADMIN), 1, 1, GroupStaffSet(user_id=TEACHER))
         listed = directory.chat_list(db, _user(TEACHER), 1)
         group = next(chat for chat in listed["chats"] if chat["kind"] == "group")
@@ -350,6 +344,15 @@ def test_a_groups_header_lists_its_staff_first_for_admins_and_its_own_people():
         assert feed.group_detail(db, _user(ADMIN), 1, 1)["can_manage"]
         with pytest.raises(HTTPException):
             feed.group_detail(db, _user(LEARNER), 1, 1)
+        # Staff on the default permissions (no manage_learners) see the list but can't change it (FEED-652).
+        membership = db.exec(select(UserOrganization).where(UserOrganization.user_id == TEACHER)).one()
+        membership.role_id, membership.permissions = 2, None
+        db.commit()
+        group = feed.group_detail(db, _user(TEACHER), 1, 1)
+        assert not group["can_manage"] and [item["user"]["username"] for item in group["people"]] == ["teach", "lee", "sam"]
+        membership.permissions = ["manage_learners"]
+        db.commit()
+        assert feed.group_detail(db, _user(TEACHER), 1, 1)["can_manage"]
 
 
 def test_a_new_groups_chat_opens_with_who_created_it_and_it_lands_on_top(monkeypatch):
@@ -379,3 +382,23 @@ def test_a_new_groups_chat_opens_with_who_created_it_and_it_lands_on_top(monkeyp
         theirs = next(row for row in feed.people_feed(db, _user(TEACHER), 1)["active"] if row["key"] == f"group:{created.id}")
         assert theirs["counts"]["messages"] == 1 and theirs["preview"] == "Tea Cher created this group"
         assert chats.get_chat(db, _user(TEACHER), theirs["chat_uuid"])["messages"][0]["card"]["verb"] == "created this group"
+
+
+def test_staff_rosters_keep_the_legal_name_beside_the_name_someone_goes_by():
+    """PO-3 check 3 (FEED-702): Threads, its list and profiles lead with the legal name for staff; others never get it."""
+    with _session() as db:
+        lee = db.get(User, LEARNER)
+        lee.preferred_name = "Kay Brooks"
+        db.add(lee)
+        db.commit()
+        legal = f"{lee.first_name} {lee.last_name}".strip()
+        listed = {item["user"]["username"]: item["user"] for item in directory.directory(db, _user(TEACHER), 1)["people"]}
+        assert listed["lee"]["name"] == "Kay Brooks" and listed["lee"]["legal_name"] == legal
+        assert "legal_name" not in listed["sam"]  # no go-by name, nothing extra
+        assert [item["user"]["username"] for item in directory.directory(db, _user(TEACHER), 1, "kay")["people"]] == ["lee"]
+        assert profile.profile(db, _user(ADMIN), 1, "lee")["user"]["legal_name"] == legal
+        rows = feed.people_feed(db, _user(ADMIN), 1)
+        person = next(row["person"] for row in [*rows["active"], *rows["rest"]] if (row.get("person") or {}).get("username") == "lee")
+        assert person["legal_name"] == legal
+        # Everywhere else (chats, plan sharing) shows only the name she goes by.
+        assert "legal_name" not in people.person(db, LEARNER)

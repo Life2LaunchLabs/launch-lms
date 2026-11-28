@@ -4,10 +4,12 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import SQLModel, Session, create_engine, select
 
+from src.db.canvas import CanvasConnection, CanvasCourseGroup
 from src.db.coach import CoachPlaybook, CoachPolicy, CoachProviderKey
 from src.db.conversations import Conversation, ConversationMember, ConversationMessage, ConversationMessageRef, ConversationReaction
 from src.db.coach_notes import CoachNote
 from src.db.organization_join_requests import OrganizationJoinRequest
+from src.db.organization_removals import OrganizationRemoval
 from src.db.plan_joining import PlanJoinRequest
 from src.db.goals import (
     Goal,
@@ -45,6 +47,7 @@ from src.db.template_marketplace import GoalTemplateAuthorization, GoalTemplateL
 from src.db.user_organizations import UserOrganization
 from src.db.usergroup_user import UserGroupUser
 from src.db.usergroups import UserGroup
+from src.db.user_emails import UserEmail
 from src.db.users import PublicUser, User
 from src.services.goals import assignments, entries, goals, issue, schedule, structure, templates
 from src.services.goals.completion import on_badge_awarded
@@ -58,7 +61,7 @@ ADMIN, LEARNER, OTHER = 1, 2, 3
 def _session() -> Session:
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine, tables=[
-        Organization.__table__, User.__table__, Role.__table__, UserOrganization.__table__, UserGroup.__table__, UserGroupUser.__table__,
+        Organization.__table__, User.__table__, UserEmail.__table__, Role.__table__, UserOrganization.__table__, UserGroup.__table__, UserGroupUser.__table__,
         LearningActivity.__table__, LearningPage.__table__, LearningPageProgress.__table__, LearningRun.__table__, LearningResponseAttempt.__table__,
         BadgeAward.__table__, OrgSigningKey.__table__, MediaAsset.__table__,
         PlanRole.__table__, PlanCollaborator.__table__, PlanActivity.__table__, OrganizationPlanRole.__table__,
@@ -71,12 +74,16 @@ def _session() -> Session:
         GoalTemplateListing.__table__, GoalTemplateAuthorization.__table__, GoalTemplateLearnerAccess.__table__,
         # Learners asking for a plan show in Threads (services/school/plan_requests.py).
         PlanJoinRequest.__table__, OrganizationJoinRequest.__table__,
+        # Learners a school removed can't rejoin on their own (services/orgs/removals.py).
+        OrganizationRemoval.__table__,
         # Hand-ins and reviews queue email notifications (services/notifications).
         NotificationEvent.__table__,
         # Leaving an organization starts its Coach retention clock (services/coach/retention.py).
         CoachDeparture.__table__,
         # Whether someone sees the school email switch (services/notifications/preferences.py).
         LearnerSupport.__table__,
+        # A Canvas course's group shows its class list (services/canvas/roster.py).
+        CanvasConnection.__table__, CanvasCourseGroup.__table__,
     ])
     db = Session(engine)
     db.add(Organization(id=1, org_uuid="org_1", name="Studio", slug="studio", email="studio@example.com", creation_date=NOW, update_date=NOW))
@@ -312,6 +319,24 @@ def test_the_goal_list_says_which_step_comes_next():
         view = goals.get_goal(db, _user(LEARNER), goal.goal_uuid)
         _status(db, LEARNER, goal, _step(view, "Find a clinic"), StepStatus.COMPLETED)
         assert row()["next_step"] == "Email them"
+
+
+def test_a_handed_in_step_is_not_next_and_not_done_on_the_goal_list():
+    """DEV-208: once handed in, a step waits on review: the card moves on to the next step without counting it done."""
+    with _session() as db:
+        template = _published(db, {"type": "write", "title": "Essay", "review_required": True}, {"type": "task", "title": "Interview"})
+        goal = _issue(db, template)
+        row = lambda: next(item for item in goals.list_my_goals(db, _user(LEARNER)) if item["goal_uuid"] == goal.goal_uuid)  # noqa: E731
+        essay = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Essay")
+        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"text": "Draft"}))
+        _status(db, LEARNER, goal, essay, StepStatus.COMPLETED)
+        assert row()["next_step"] == "Interview" and row()["progress"] == {"done": 0, "total": 2, "waiting_review": 1}
+        # Sent back, it's the learner's next step again; approved, it's done.
+        _status(db, ADMIN, goal, essay, StepStatus.CHANGES_REQUESTED, "Add an example")
+        assert row()["next_step"] == "Essay" and row()["progress"] == {"done": 0, "total": 2, "waiting_review": 0}
+        _status(db, LEARNER, goal, essay, StepStatus.SUBMITTED)
+        _status(db, ADMIN, goal, essay, StepStatus.COMPLETED)
+        assert row()["next_step"] == "Interview" and row()["progress"] == {"done": 1, "total": 2, "waiting_review": 0}
 
 
 def test_reviewed_steps_go_to_staff_who_can_send_them_back():

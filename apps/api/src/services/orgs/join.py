@@ -11,9 +11,11 @@ from src.security.access.access import require_capacity
 from src.services.orgs.invites import get_invite_code, redeem_join_link
 from src.services.orgs.orgs import get_org_join_mechanism
 from src.services.users.usergroups import add_users_to_usergroup
-from src.services.orgs import staff_setup
+from src.services.orgs import removals, staff_setup
 from src.services.orgs.invitation_security import validate_invitation_acceptance
 from src.services.messages import resolve_action_by_dedupe
+from src.services.canvas.roster import is_class_list, settle_for_member
+from src.services.users import account_emails
 
 
 class JoinOrg(BaseModel):
@@ -87,7 +89,7 @@ async def join_org(
             select(OrganizationInvitation).where(
                 OrganizationInvitation.org_id == org.id,
                 OrganizationInvitation.invitation_uuid == args.invitation_token,
-                OrganizationInvitation.email_normalized == str(user.email).strip().casefold(),
+                account_emails.matches(OrganizationInvitation.email_normalized, user),
                 OrganizationInvitation.status == "pending",
                 OrganizationInvitation.expires_at > datetime.utcnow(),
             )
@@ -106,12 +108,18 @@ async def join_org(
             invitation = db_session.exec(
                 select(OrganizationInvitation).where(
                     OrganizationInvitation.org_id == org.id,
-                    OrganizationInvitation.email_normalized == str(user.email).strip().casefold(),
+                    account_emails.matches(OrganizationInvitation.email_normalized, user),
                     OrganizationInvitation.invite_code_uuid == inviteCode.get("invite_code_uuid"),
                     OrganizationInvitation.status == "pending",
                     OrganizationInvitation.expires_at > datetime.utcnow(),
                 )
             ).first()
+
+    # A learner the organization removed comes back only through its own invitation, which clears the removal.
+    if invitation is None:
+        removals.refuse_self_join(db_session, int(org.id), user.id)
+    else:
+        removals.clear(db_session, int(org.id), int(user.id))  # type: ignore[arg-type]
 
     if join_method == "inviteOnly" and user and org and (args.invite_code or args.invitation_token):
         if user.id is not None and org.id is not None:
@@ -146,7 +154,7 @@ async def join_org(
                     accepted=True,
                 )
             elif inviteCode:
-                redeem_join_link(db_session, inviteCode["invite_code_uuid"], str(user.email))
+                redeem_join_link(db_session, inviteCode["invite_code_uuid"], str(user.email), account_emails.emails_of(db_session, user.id))
             db_session.add(user_organization)
             db_session.commit()
 
@@ -158,7 +166,7 @@ async def join_org(
 
             # Add user to UserGroup if invite code is linked to one
             usergroup_id = invitation.usergroup_id if invitation else inviteCode.get("usergroup_id")
-            if usergroup_id:
+            if usergroup_id and not is_class_list(invitation):
                 await add_users_to_usergroup(
                     request,
                     db_session,
@@ -166,6 +174,8 @@ async def join_org(
                     int(usergroup_id),
                     str(user.id),
                 )
+            # Canvas class list invitations here (this one too) join them to those course groups (DEV-193).
+            settle_for_member(db_session, int(org.id), user, invitation)
 
             return "Great, You're part of the Organization"
 
@@ -201,7 +211,7 @@ async def join_org(
                     accepted=True,
                 )
             elif inviteCode:
-                redeem_join_link(db_session, inviteCode["invite_code_uuid"], str(user.email))
+                redeem_join_link(db_session, inviteCode["invite_code_uuid"], str(user.email), account_emails.emails_of(db_session, user.id))
             db_session.add(user_organization)
             db_session.commit()
 
@@ -213,7 +223,7 @@ async def join_org(
 
             # A join link made for a group puts its people in that group, as on invite-only orgs.
             usergroup_id = invitation.usergroup_id if invitation else inviteCode.get("usergroup_id") if inviteCode else None
-            if usergroup_id:
+            if usergroup_id and not is_class_list(invitation):
                 await add_users_to_usergroup(
                     request,
                     db_session,
@@ -221,6 +231,8 @@ async def join_org(
                     int(usergroup_id),
                     str(user.id),
                 )
+            # Canvas class list invitations here (this one too) join them to those course groups (DEV-193).
+            settle_for_member(db_session, int(org.id), user, invitation)
 
             return "Great, You're part of the Organization"
 

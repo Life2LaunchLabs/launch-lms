@@ -26,6 +26,7 @@ from src.db.usergroups import UserGroup
 from src.db.users import PublicUser, User
 from src.security.org_auth import is_org_admin
 from src.security.superadmin import is_user_superadmin
+from src.services.canvas import roster
 from src.services.connect import chats, people
 from src.services.goals import access, helper_requests
 from src.services.goals.sharing_roles import _now
@@ -243,12 +244,12 @@ def active_rows(db: Session, current_user: PublicUser, org_id: int, needle: str 
         if entry["kind"] == "person":
             if entry["_id"] == viewer:
                 continue
-            person = entry.get("_person") or people.person(db, entry["_id"])
+            person = people.roster_person(db, entry["_id"]) or entry.get("_person")
             if not person:
                 continue
             role_id = members.get(entry["_id"])
             entry.update(person=person, role=directory._label(role_id, staff_roles) if role_id is not None else plan_requests.APPLICANT if entry["_id"] in applicants else "helper")
-            name_fields = (person.get("name"), person.get("username"))
+            name_fields = (person.get("name"), person.get("username"), person.get("legal_name"))
         else:
             entry.update(person=None, role=None)
             name_fields = ((entry["group"] or {}).get("name"), None)
@@ -276,8 +277,10 @@ def _group_rows(db: Session, groups: list[UserGroup]) -> list[dict]:
         return []
     members = dict(db.exec(select(UserGroupUser.usergroup_id, func.count()).where(col(UserGroupUser.usergroup_id).in_(ids)).group_by(UserGroupUser.usergroup_id)).all())
     staff = dict(db.exec(select(UserGroupStaff.usergroup_id, func.count()).where(col(UserGroupStaff.usergroup_id).in_(ids)).group_by(UserGroupStaff.usergroup_id)).all())
+    canvas = roster.canvas_group_ids(db, ids)  # a Canvas course's group says so in the list (DEV-193)
     return [{"key": f"group:{group.id}", "kind": "group", "person": None, "role": None,
-             "group": {"id": group.id, "name": group.name, "member_count": int(members.get(group.id, 0)), "staff_count": int(staff.get(group.id, 0))}} for group in groups]
+             "group": {"id": group.id, "name": group.name, "member_count": int(members.get(group.id, 0)), "staff_count": int(staff.get(group.id, 0)),
+                       "canvas": group.id in canvas}} for group in groups]
 
 
 def everyone_else(db: Session, current_user: PublicUser, org_id: int, needle: str, skip: set[str], groups_on: bool, admin: bool,
@@ -418,7 +421,7 @@ def group_detail(db: Session, current_user: PublicUser, org_id: int, group_id: i
     staff_roles = roles.staff_role_ids(db, org_id)
 
     def entry(user_id: int, as_: str) -> dict | None:
-        person = people.person(db, user_id)
+        person = people.roster_person(db, user_id)
         role_id = org_roles.get(user_id)
         return {"user": person, "as": as_, "role": directory._label(role_id, staff_roles) if role_id is not None else "learner",
                 "status": statuses.get(user_id, "active")} if person else None
@@ -432,5 +435,10 @@ def group_detail(db: Session, current_user: PublicUser, org_id: int, group_id: i
     alumni = sum(1 for item in members if item["role"] == "learner" and item["status"] == "alumni")
     return {"id": group.id, "name": group.name, "description": group.description, "people": [*staff, *members],
             "learner_count": learners, "alumni_count": alumni, "staff_count": len(staff) + len(members) - learners,
-            "can_manage": admin, "can_set_status": is_org_admin(viewer, org_id, db, "manage_learners"),
-            "in_chat": inside, "groups_enabled": group_chats.enabled(db, org_id)}
+            # Changing who is in it is the staff list's job, which needs manage_learners: staff without it (a Canvas
+            # teacher on the default permissions) get the read-only list instead of an empty editor (FEED-652).
+            "can_manage": is_org_admin(viewer, org_id, db, "manage_learners"),
+            "can_set_status": is_org_admin(viewer, org_id, db, "manage_learners"),
+            "in_chat": inside, "groups_enabled": group_chats.enabled(db, org_id),
+            # A Canvas course's group: its class list invitations and the last pull (DEV-193); None for other groups.
+            "canvas": roster.summary_for_group(db, org_id, group_id, viewer)}

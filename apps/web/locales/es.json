@@ -3995,6 +3995,7 @@
     "next": "Siguiente",
     "place_placeholder": "Eugene, Bend, condado de Coos…",
     "place_search": "Busca pueblos, ciudades y condados",
+    "place_typed_detail": "¿No está en la lista? No pasa nada",
     "joined_flow": {
       "skip_intro": "Saltar introducción",
       "next": "Siguiente",
@@ -4018,7 +4019,9 @@
       "shown_reviewed_it": "{{shown}} · Lo revisó",
       "add_a_profile_photo": "Agregar una foto de perfil",
       "upload_an_image_or_choose": "Sube una imagen o elige una de tu biblioteca.",
-      "back": "Volver"
+      "back": "Volver",
+      "legal_name_help": "Tu nombre legal, como en los registros oficiales. Se usa en registros e informes.",
+      "go_by_help": "Los estudiantes y el personal ven este nombre en lugar de tu nombre legal."
     },
     "site_preview": {
       "life2launch_app": "life2launch.app/",
@@ -4082,7 +4085,7 @@
       "add_your_logo_from_settings": "Agrega tu logo desde Configuración cuando entres.",
       "working_with_a_bigger_group": "¿Trabajas con un grupo más grande?",
       "running_something_bigger": "¿Diriges algo más grande?",
-      "full_adds_groups_more_staff": "Full agrega grupos, más personal e invitaciones en grupo. Pruébalo gratis 30 días, o sigue con Free. Puedes cambiar cuando quieras.",
+      "full_adds_groups_more_staff": "Full agrega más estudiantes, más personal e invitaciones en grupo. Pruébalo gratis 30 días, o sigue con Free. Puedes cambiar cuando quieras.",
       "continue_with_free": "Seguir con Free",
       "try_full_free": "Probar Full gratis",
       "name_is_ready_picking_again": "{{name}} está listo. Elegir otra vez solo cambia la prueba.",
@@ -4137,7 +4140,7 @@
     },
     "tier_compare": {
       "for_one_person_helping_a": "Para una persona que ayuda a algunos estudiantes.",
-      "for_programs_with_groups_and": "Para programas con grupos y varias personas del personal.",
+      "for_programs_with_groups_and": "Para programas más grandes con varias personas del personal.",
       "for_schools_districts_and_employers": "Para escuelas, distritos y empleadores a gran escala.",
       "try_it_30_days": "Pruébalo 30 días",
       "there_s_no_checkout_ask": "No hay que pagar en línea. Pide Full o Enterprise desde tu panel y lo activamos.",
@@ -4854,7 +4857,10 @@
       "your_details": "tus datos",
       "add_a_one_line_intro": "Agrega una presentación en una línea (opcional)",
       "portfolio": "Portafolio",
-      "based_in": "Vive en"
+      "based_in": "Vive en",
+      "change_your_photo": "Cambiar tu foto",
+      "your_name": "tu nombre",
+      "edit_your_intro": "Editar tu presentación"
     },
     "about_section": {
       "bio_updated": "Biografía actualizada",
@@ -4954,6 +4960,19 @@
       "add_something_you_made": "Agrega algo que hiciste",
       "pick_your_look": "Elige tu estilo",
       "add_your_school": "Agrega tu escuela"
+    },
+    "inline_profile": {
+      "name_you_go_by": "Nombre que usas",
+      "name_saved": "Nombre guardado",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "could_not_save_your_name": "No se pudo guardar tu nombre",
+      "which_name": "Qué nombre",
+      "legal_name": "Nombre legal",
+      "like_mya_rivera": "Como “Mya Rivera”",
+      "legal_help": "Como en los registros oficiales. Las listas y los informes lo usan.",
+      "preferred_help": "Se muestra en tu portafolio y en la app en lugar de tu nombre legal. Si eres parte del personal, es lo que ven los estudiantes también. Déjalo vacío para usar tu nombre legal.",
+      "could_not_save_your_intro": "No se pudo guardar tu presentación"
     }
   },
   "goals": {
@@ -5429,6 +5448,7 @@
       "start_it": "Empezarlo",
       "no_goals_were_left_open": "No quedaron metas abiertas en {{lower}}.",
       "done_of_total_steps": "{{done}} de {{total}} pasos",
+      "count_waiting_on_review": "{{count}} esperando revisión",
       "plan_it_with_coach": "Planear con Coach",
       "plan_it_with_coach_hint": "Planéala con Coach, dila con tus propias palabras, o elige una de Descubrir y gana una insignia por ella."
     },
@@ -5707,7 +5727,8 @@
       "careers": "Carreras",
       "more_resources": "Más recursos",
       "saved": "Guardado",
-      "open_value_in_a_new": "Abrir {{value}} en una pestaña nueva"
+      "open_value_in_a_new": "Abrir {{value}} en una pestaña nueva",
+      "loading_resources": "Cargando recursos"
     },
     "resource_cover": {
       "video": "Video",
@@ -6089,7 +6110,8 @@
       "careers_for_you_2": "Carreras para ti",
       "closest_to_your_interests_first_2": "Primero las más cercanas a tus intereses.",
       "take_the_interest_quiz_to_2": "Haz el test de intereses para ver primero las más parecidas.",
-      "pay_is_where_your_plan_2": "el sueldo es donde va tu plan."
+      "pay_is_where_your_plan_2": "el sueldo es donde va tu plan.",
+      "loading_careers": "Cargando carreras"
     },
     "home_base_sheet": {
       "where_s_home_base": "¿Dónde está tu base?",
@@ -7993,5 +8015,48 @@
     "award_sharing": {
       "certificate": "Certificado"
     }
+  },
+  "account_settings": {
+    "personal_details_bar": "Tu nombre, tu foto y tu presentación se editan en tu portafolio.",
+    "go_to_portfolio": "Ir a tu portafolio",
+    "main": "Principal",
+    "verified": "Verificado",
+    "emails": "Correos",
+    "emails_description": "Inicia sesión con cualquiera de estos. Las notificaciones y tu currículum usan tu correo principal. Agrega un correo personal para conservar tu cuenta cuando dejes la escuela o el trabajo.",
+    "main_email_use": "Correo principal: inicio de sesión, notificaciones y tu currículum",
+    "try_again": "No funcionó. Inténtalo de nuevo.",
+    "no_phone": "Aún no hay número de teléfono",
+    "phone_use": "Tu número de teléfono. Tu currículum lo muestra junto a tu correo principal.",
+    "change_phone": "Cambiar",
+    "add_phone": "Agregar un número de teléfono",
+    "phone": "Número de teléfono",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "save": "Guardar",
+    "clear_phone": "Déjalo vacío y guarda para quitarlo.",
+    "sign_in_methods": "Formas de iniciar sesión",
+    "sign_in_description": "Las formas en que puedes iniciar sesión en tu cuenta.",
+    "email": "Correo",
+    "one_verified": "1 correo verificado",
+    "n_verified": "{{count}} correos verificados",
+    "manage": "Administrar",
+    "password": "Contraseña",
+    "password_set": "Establecida",
+    "no_password": "Aún no tienes contraseña. Usa ¿Olvidaste tu contraseña? en la página de inicio de sesión para crear una.",
+    "change_password": "Cambiar contraseña",
+    "google_connected_as": "Conectado como {{email}}",
+    "google_connected": "Conectado",
+    "google_not_connected": "No conectado",
+    "disconnect": "Desconectar",
+    "connect": "Conectar",
+    "username_changed": "Tu nombre de usuario ahora es @{{username}}.",
+    "account": "Cuenta",
+    "account_description": "Tu nombre de usuario aparece en el enlace a tu perfil.",
+    "username": "Nombre de usuario",
+    "change_username": "Cambiar nombre de usuario",
+    "username_warning": "Los enlaces antiguos a tu perfil dejarán de funcionar, y otra persona podría tomar @{{username}} cuando lo dejes.",
+    "new_username": "Nuevo nombre de usuario",
+    "username_rules": "De 3 a 30 letras, números, puntos, guiones o guiones bajos.",
+    "type_again": "Escribe el nuevo nombre de usuario otra vez para confirmar"
   }
 }

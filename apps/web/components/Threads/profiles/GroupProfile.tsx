@@ -14,6 +14,7 @@ import { JoinLinkPanel } from '@components/Dashboard/Pages/Users/OrgUsersAdd/Inv
 import { GroupPeople } from '@components/Admin/People/GroupPeople'
 import GroupWork from '@components/Admin/People/GroupWork'
 import { RoleTag } from '@components/Admin/People/RoleTag'
+import PendingInvites from '@components/Admin/People/PendingInvites'
 import { useGroupDetail, useOrgGroups, usePeopleContext, useRefreshPeople } from '@components/Admin/People/usePeople'
 import { getAPIUrl, getUriWithOrg, routePaths } from '@services/config/config'
 import { deleteUserGroup, updateUserGroup } from '@services/usergroups/usergroups'
@@ -21,14 +22,16 @@ import { peopleKeys, type GroupDetail } from '@services/school/people'
 import { setGroupStatus, type MemberStatus } from '@services/organizations/membership'
 import type { GroupView } from '@services/routing/paths'
 import { Card, ProfileFrame, ThreadButton, useOpenThread } from './ProfileFrame'
+import { CanvasCourseBar } from './CanvasCourseBar'
 import { inOrgWords } from '@/lib/people'
+import { goesBy, rosterName } from '@/lib/names'
 
 const people = routePaths.org.admin.people
 type GroupTab = 'people' | 'plans' | 'join'
 
 /** A group's profile under Threads: People (staff first), Plans (one assignment's learners at a time) and its Join link. */
 export default function GroupProfile({ orgslug, groupId, view, compact }: { orgslug: string; groupId: number; view?: GroupView; compact?: boolean }) {
-  const { org, token, isAdmin } = usePeopleContext()
+  const { org, token } = usePeopleContext()
   const { data: group, error, mutate } = useGroupDetail(groupId)
   const features = useFeatures()
   const openThread = useOpenThread(orgslug)
@@ -36,7 +39,8 @@ export default function GroupProfile({ orgslug, groupId, view, compact }: { orgs
   const [managing, setManaging] = React.useState(false)
   const [shown, setShown] = React.useState<GroupTab>(view === 'plans' || view === 'join' ? view : 'people')
   React.useEffect(() => setShown(view === 'plans' || view === 'join' ? view : 'people'), [view])
-  const canManage = Boolean(group?.can_manage || isAdmin)
+  // The server says who may change its people (admins, and staff allowed to manage learners); other staff see the list.
+  const canManage = Boolean(group?.can_manage)
   const tabs: GroupTab[] = canManage ? ['people', 'plans', 'join'] : ['people', 'plans']
   const current = tabs.includes(shown) ? shown : 'people'
   const labels: Record<GroupTab, string> = { people: `People${group ? ` · ${group.people.length}` : ''}`, plans: 'Plans', join: 'Join link' }
@@ -48,7 +52,7 @@ export default function GroupProfile({ orgslug, groupId, view, compact }: { orgs
   const learners = group.learner_count
   return <ProfileFrame orgslug={orgslug} compact={compact} title={group.name}
     art={<span className={cn('grid shrink-0 place-items-center rounded-2xl bg-muted text-foreground', compact ? 'h-12 w-12' : 'h-20 w-20')}><Users size={compact ? 22 : 34} /></span>}
-    sub={`${learners} ${inOrgWords(learners === 1 ? 'learner' : 'learners')}${group.alumni_count ? ` (${group.alumni_count} alumni)` : ''} · ${group.staff_count} staff`}
+    sub={`${group.canvas ? 'Canvas course · ' : ''}${learners} ${inOrgWords(learners === 1 ? 'learner' : 'learners')}${group.alumni_count ? ` (${group.alumni_count} alumni)` : ''} · ${group.staff_count} staff`}
     actions={compact ? null : <>
       <ThreadButton primary onClick={() => openThread({ kind: 'group', groupId })} label="Group thread" />
       {canManage ? <button type="button" onClick={() => setManaging(true)} aria-haspopup="dialog" aria-label="Manage group" title="Rename or delete"
@@ -57,7 +61,8 @@ export default function GroupProfile({ orgslug, groupId, view, compact }: { orgs
     tabs={tabs.map((key) => ({ key, label: labels[key], href: getUriWithOrg(orgslug, people.group(groupId, key === 'people' ? undefined : key)) }))}
     tab={current} onTab={compact ? (key) => setShown(key as GroupTab) : undefined}>
     {current === 'people' ? <>
-      {canManage ? <Card><GroupPeople groupId={groupId} onChanged={refresh} /></Card> : <PeopleCard orgslug={orgslug} group={group} />}
+      {group.canvas ? <CanvasCourseBar groupId={groupId} canvas={group.canvas} onChanged={refresh} /> : null}
+      {canManage ? <Card><GroupPeople groupId={groupId} onChanged={refresh} /><PendingInvites key={group.canvas?.pulled_at || ''} groupId={groupId} /></Card> : <PeopleCard orgslug={orgslug} group={group} />}
       {canManage ? <GroupStatus groupId={groupId} onChanged={refresh} /> : null}
     </>
       : current === 'plans' ? <GroupWork orgslug={orgslug} groupId={groupId} bare />
@@ -75,7 +80,7 @@ function PeopleCard({ orgslug, group }: { orgslug: string; group: GroupDetail })
     {group.people.length ? <ul className="divide-y divide-border">{group.people.map((item) => <li key={`${item.as}-${item.user.id}`}>
       <Link href={getUriWithOrg(orgslug, people.user(item.user.username))} className="flex items-center gap-3 py-2.5 hover:opacity-80">
         <PersonAvatar user={item.user as any} size="md" />
-        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.user.name}</span><span className="block truncate text-xs text-muted-foreground">@{item.user.username}{item.status === 'alumni' ? ' · Alumni' : ''}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{rosterName(item.user)}</span><span className="block truncate text-xs text-muted-foreground">{goesBy(item.user) ? `Goes by ${goesBy(item.user)} · ` : ''}@{item.user.username}{item.status === 'alumni' ? ' · Alumni' : ''}</span></span>
         {item.as === 'staff' ? <RoleTag role="staff" /> : null}
       </Link>
     </li>)}</ul> : <p className="text-sm text-muted-foreground">Nobody in this group yet.</p>}

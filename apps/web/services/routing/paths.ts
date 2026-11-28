@@ -96,6 +96,8 @@ export const routePaths = {
       messages: () => '/account/messages',
       organizations: () => '/account/organizations',
       memory: () => '/account/memory',
+      /** Emails and phone: what the résumé prints (PF-3). */
+      contact: () => '/account/contact',
       preferences: () => '/account/preferences',
       badges: () => '/account/badges',
     },
@@ -283,6 +285,8 @@ export const routePaths = {
         plan: () => '/admin/org/settings/plan',
         /** The server address and steps for connecting Claude, and the admin's connections. */
         claude: () => '/admin/org/settings/claude',
+        /** Connecting the school's Canvas (LTI 1.3): what its Canvas admin needs and what they paste back. */
+        canvas: () => '/admin/org/settings/canvas',
       },
       payments: {
         overview: () => '/admin/payments/overview',

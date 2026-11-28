@@ -125,7 +125,7 @@ ANCHORS = {
 # these sets on purpose (test_demo_classification); unknown tables stay empty.
 FORBIDDEN = frozenset(
     """
-apitoken ssoconnection auditlog recommendationevent
+apitoken ssoconnection canvasconnection canvascoursegroup canvasuserlink canvasplanlink canvasscore useremail auditlog recommendationevent
 paymentsconfig paymentsenrollment paymentsoffer paymentsofferresource paymentsgroup
 paymentsgroupresource paymentsgroupsync organizationinvitation organizationjoinlink heldportfolioimport
 resourcecomment resourcecommentreport
@@ -135,7 +135,7 @@ oauthauthorizationcode oauthclient oauthgrant org_signing_key platformsecret con
 coach_note coach_playbook coach_policy coach_provider_key coach_release coach_report coach_departure
 coach_test coach_test_run conversationreport userblock
 insight_dashboard insight_capture insight_capture_rule learningactivitypreview learningcontentbackup
-organization_join_request plan_request notification_event
+organization_join_request organization_removal plan_request notification_event
 democheckpoint democonfiguration demomember demosession demousage
 test_cohort test_persona test_cohort_org test_mail test_invitee test_login_ticket test_event test_checkpoint
 """.split()

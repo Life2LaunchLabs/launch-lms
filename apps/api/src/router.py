@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from src.routers import accessibility as accessibility_router_module
 from src.routers import notifications as notifications_router_module
+from src.routers import account_emails as account_emails_router_module
 from src.routers import (
     api_tokens,
     auth,
@@ -66,6 +67,7 @@ from src.routers import payments as payments_router_module
 from src.routers import resource_library as resource_library_router_module
 from src.routers import resources as resources_router_module
 from src.routers import sso as sso_router_module
+from src.routers import canvas as canvas_router_module
 from src.routers import trending as trending_router_module
 from src.routers.audit_logs import router as audit_logs_router
 from src.routers.orgs import branding as org_branding
@@ -107,6 +109,7 @@ async def get_non_api_token_user(user = Depends(get_current_user)):
 v1_router.include_router(accessibility_router_module.router, dependencies=[Depends(get_non_api_token_user)])
 v1_router.include_router(notifications_router_module.router, dependencies=[Depends(get_non_api_token_user)])
 v1_router.include_router(notifications_router_module.public_router)
+v1_router.include_router(account_emails_router_module.router, dependencies=[Depends(get_non_api_token_user)])
 v1_router.include_router(
     users.router,
     prefix="/users",
@@ -166,6 +169,7 @@ v1_router.include_router(
 v1_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 v1_router.include_router(google_oauth_router, prefix="/auth/google", tags=["auth"])
 v1_router.include_router(auth_handoff.router, prefix="/auth", tags=["auth"])
+v1_router.include_router(canvas_router_module.router, prefix="/lti", tags=["canvas"])
 v1_router.include_router(
     operations_surface.router,
     prefix="/operations",

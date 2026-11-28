@@ -6,6 +6,7 @@ import useSWR from 'swr'
 import { AnimatePresence, motion } from 'motion/react'
 import { SiGoogle } from '@icons-pack/react-simple-icons'
 import { useGoogleSignIn } from '@services/auth/google'
+import { useInFrame } from '@services/canvas/frame'
 import { ArrowLeft, ArrowRight, Award, Building2, Check, Compass, GraduationCap, HardHat, Heart, Layers3, ListChecks, Loader2, Megaphone, Plus, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import '@/styles/admin-dark.css'
@@ -33,6 +34,7 @@ import { H1, LEDE, TOUR } from './tour'
 import { PALETTE, ROLES, ROLE_IDS, groupSuggestions, type StartRole } from './roles'
 
 import { tr } from '@/lib/tr'
+import { firstNameOf } from '@/lib/names'
 type Step = 't0' | 't1' | 't2' | 't3' | 'role' | 'reqs' | 'plans' | 'account' | 'you' | 'tier' | 'learners' | 'staff' | 'groups' | 'done'
 
 export interface StartState {
@@ -115,7 +117,7 @@ export default function StartFlow() {
   const go = (step: Step) => { setError(''); patch({ step }) }
   const move = (direction: number) => go(steps[Math.max(0, Math.min(steps.length - 1, steps.indexOf(state.step) + direction))])
   const role = state.role ? ROLES[state.role] : null
-  const spaceName = state.space?.name || (state.orgOn ? state.org.trim() || tr('lit.start_flow.your_organization', 'Your organization') : state.name.trim() ? `${state.name.trim().split(' ')[0]}’s space` : tr('lit.start_flow.your_space', 'Your space'))
+  const spaceName = state.space?.name || (state.orgOn ? state.org.trim() || tr('lit.start_flow.your_organization', 'Your organization') : state.name.trim() ? `${firstNameOf(state.name)}’s space` : tr('lit.start_flow.your_space', 'Your space'))
 
   const { data: frameworks = [] } = useSWR(startKeys.frameworks(), async () => { try { return await startApi.frameworks() } catch { return [] } }, { revalidateOnFocus: false })
   const framework = frameworks.find((item) => item.framework_uuid === state.framework) || null
@@ -272,7 +274,7 @@ export default function StartFlow() {
       </div>
       <Nav back={() => move(-1)} next={() => void setUp(false)} busy={busy} disabled={state.orgOn && !state.org.trim()} label={state.name || state.orgOn ? tr('onboarding.joined_flow.continue', 'Continue') : tr('onboarding.start_flow.skip_for_now', 'Skip for now')} /></>
     if (step === 'tier') return <><Eyebrow>{tr('onboarding.start_flow.optional', 'Optional')}</Eyebrow><h1 className={H1}>{role?.solo && !state.orgOn ? tr('onboarding.start_flow.working_with_a_bigger_group', 'Working with a bigger group?') : tr('onboarding.start_flow.running_something_bigger', 'Running something bigger?')}</h1>
-      <p className={LEDE}>{tr('onboarding.start_flow.full_adds_groups_more_staff', 'Full adds groups, more staff and bulk invites. Try it free for 30 days, or keep going on Free. You can switch anytime.')}</p>
+      <p className={LEDE}>{tr('onboarding.start_flow.full_adds_groups_more_staff', 'Full adds more learners, more staff and bulk invites. Try it free for 30 days, or keep going on Free. You can switch anytime.')}</p>
       <div className="mt-7 grid grid-cols-2 gap-2.5">
         <Button variant="outline" size="lg" className="rounded-full" disabled={busy} onClick={() => void setUp(false)}>{busy && state.trial !== true ? <Loader2 className="animate-spin" /> : null}{tr('onboarding.start_flow.continue_with_free', 'Continue with Free')}</Button>
         <Button size="lg" className="rounded-full bg-violet-600 hover:bg-violet-700" disabled={busy} onClick={() => void setUp(true)}><Sparkles />{tr('onboarding.start_flow.try_full_free', 'Try Full free')}</Button>
@@ -294,7 +296,7 @@ export default function StartFlow() {
         <AddList placeholder={tr('onboarding.start_flow.name_a_group', 'Name a group')} items={state.groups} onChange={(groups) => patch({ groups })} chips={suggestions} />
         <Nav back={() => move(-1)} next={() => void finishStep('groups')} busy={busy} label={state.groups.length ? tr('onboarding.joined_flow.continue', 'Continue') : tr('onboarding.start_flow.skip_for_now', 'Skip for now')} /></>
     }
-    return <><Eyebrow>{tr('onboarding.start_flow.all_set', 'All set')}</Eyebrow><h1 className={H1}>{tr('onboarding.start_flow.you_re_all_set', 'You’re all set')}{state.name.trim() ? `, ${state.name.trim().split(' ')[0]}` : ''}</h1>
+    return <><Eyebrow>{tr('onboarding.start_flow.all_set', 'All set')}</Eyebrow><h1 className={H1}>{tr('onboarding.start_flow.you_re_all_set', 'You’re all set')}{state.name.trim() ? `, ${firstNameOf(state.name)}` : ''}</h1>
       <p className={LEDE}>{tr('onboarding.start_flow.spacename_is_ready_your_home', '{{spaceName}} is ready. Your Home page has what to do next.', { spaceName })}</p>
       <Nav back={() => move(-1)} next={open} label={tr('onboarding.start_flow.let_s_go', 'Let’s go')} /></>
   }
@@ -417,7 +419,8 @@ function AccountForm({ org, busy, setBusy, setError, signIn, back, onGoogle }: {
       setBusy(false)
     }
   }
-  const googleOn = useGoogleSignIn()
+  const framed = useInFrame()  // Google refuses to open inside Canvas's frame
+  const googleOn = useGoogleSignIn() && !framed
   const google = async () => {
     if (!existing && !age.ok()) return
     onGoogle()
