@@ -23,6 +23,7 @@ import { useSchoolRecords } from '@components/Hooks/useSchoolRecords'
 import { AskedCard, GradeCard, JoinRequestCard, PastDueCard, PlanRequestCard, RequestCard, ReviewCard, turnInHref } from './ThreadCards'
 import { firstNameOf, goesBy, rosterName } from '@/lib/names'
 import { GroupThreadInfo, groupStepItems, useAssignmentDetail } from './group/GroupThreadParts'
+import PlanThread from './plan/PlanThread'
 
 /** Whose thread: a person (a learner, or someone on staff), a group, all staff, or the organization itself. */
 export type ThreadTarget =
@@ -71,6 +72,11 @@ function BackToGroup({ orgId, groupId, token, onBack }: { orgId: number; groupId
     <ArrowLeft size={14} aria-hidden="true" />{name ? `Back to ${name}` : 'Back to the group'}
   </button>
 }
+/** Back from one of a learner's plans to everything with them. */
+const BackTo = ({ label, onBack }: { label: string; onBack: () => void }) => <button type="button" onClick={onBack}
+  className="mx-3 mt-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] sm:mx-5">
+  <ArrowLeft size={14} aria-hidden="true" />{label}
+</button>
 const Loading = ({ actions }: { actions?: React.ReactNode }) => <Shell><Header art={<span className="h-9 w-9 rounded-full bg-muted" />} title="" actions={actions} /><div className="flex-1" /></Shell>
 
 /**
@@ -154,13 +160,22 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
       : <p className="m-auto max-w-xs text-center text-sm text-muted-foreground">You can’t message {firstNameOf(thread.person.name)} directly.</p>}
   </Shell>
 
-  const steps: StepOption[] = thread.steps.map((item) => ({ id: item.step_uuid, title: item.title, updates: item.updates, done: ['done', 'approved', 'excused'].includes(item.state) }))
-  const shown: ChatFilter = { goal_uuid: focus || undefined, step_uuid: focus && step ? step : undefined }
   // A turned-in card's Review opens that hand-in's review, as the Review filter's cards do; only for hand-ins waiting on you.
   const reviewOf = (goalUuid: string, stepUuid: string) => {
     const item = thread.review.find((entry) => entry.goal_uuid === goalUuid && entry.step_uuid === stepUuid)
     return item ? getUriWithOrg(orgslug, turnInHref(item)) : undefined
   }
+  // On one of the learner's plans, staff see the plan thread as the learner does (TH-7, DEV-266): the rooms they read
+  // (Main thread, Staff notes) in place of filters, steps as items, and the plan's progress at the top only.
+  if (focus) {
+    if (landing) return <Loading actions={actions} />
+    const planHref = getUriWithOrg(orgslug, routePaths.org.admin.livePlan(focus))
+    return <PlanThread key={focus} goalUuid={focus} token={token} orgslug={orgslug} planHref={planHref} initialStep={step}
+      above={<div className="flex flex-wrap">{back}<BackTo label={`Back to ${firstNameOf(thread.person.name)}`} onBack={() => context.setFocus(null)} /></div>} headerActions={actions}
+      stepAction={(item) => { const href = item.status === 'submitted' ? reviewOf(focus, item.step_uuid) : undefined; return href ? { label: 'Review', href } : null }} />
+  }
+  const steps: StepOption[] = thread.steps.map((item) => ({ id: item.step_uuid, title: item.title, updates: item.updates, done: ['done', 'approved', 'excused'].includes(item.state) }))
+  const shown: ChatFilter = { goal_uuid: focus || undefined, step_uuid: focus && step ? step : undefined }
   const pick = (next: ChatFilter) => { if (next.goal_uuid !== focus) context.setFocus(next.goal_uuid || null); if (next.goal_uuid) context.setStep(next.step_uuid || null) }
   return <Shell>
     {back}{header}
