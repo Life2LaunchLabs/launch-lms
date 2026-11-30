@@ -19,6 +19,7 @@ import { OrganizationResults, OrgMark } from './ConnectOrgs'
 import { useChatList, useConnectToken } from './useConnect'
 
 import { tr } from '@/lib/tr'
+import OpportunitiesTeaser from '@components/Connect/home/OpportunitiesTeaser'
 export const CONNECT_COLOR = '#7cc4ff'
 
 /** "9:41", "Tue" or "Mar 3": how long ago a chat last moved. */
@@ -72,6 +73,7 @@ export default function ConnectView({ orgslug, chatUuid }: { orgslug: string; ch
           : chats.length ? <ul className="flex flex-col gap-0.5">
             {chats.map((chat) => <ChatRow key={chat.conversation_uuid} chat={chat} orgslug={orgslug} active={chat.conversation_uuid === chatUuid} />)}
           </ul> : <EmptyList />}
+        {searching ? null : <OpportunitiesTeaser className="mx-2 mt-6" />}
       </div>
     </section>
     <section aria-label={tr('connect.connect_view.chat', 'Chat')} className={cn('min-h-0 min-w-0 flex-1 flex-col overflow-hidden', open ? 'flex' : 'hidden md:flex')}>
