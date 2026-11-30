@@ -9,8 +9,8 @@ import type { StatusCounts } from '@services/assignments/assignments'
 const q = encodeURIComponent
 const base = (orgId: number, path: string) => `${getAPIUrl()}school/orgs/${orgId}/threads${path}`
 
-async function request<T = any>(url: string, token?: string): Promise<T> {
-  const response = await fetch(url, RequestBodyWithAuthHeader('GET', null, null, token))
+async function request<T = any>(url: string, token?: string, method: 'GET' | 'POST' = 'GET'): Promise<T> {
+  const response = await fetch(url, RequestBodyWithAuthHeader(method, null, null, token))
   return errorHandling(response)
 }
 
@@ -149,4 +149,7 @@ export const threadsApi = {
   group: (orgId: number, groupId: number, token?: string, assignmentUuid?: string | null) => request<GroupThread>(threadKeys.group(orgId, groupId, assignmentUuid), token),
   staffRoom: (orgId: number, token?: string) => request<StaffRoomThread>(threadKeys.staffRoom(orgId), token),
   org: (orgId: number, token?: string) => request<OrgThread>(threadKeys.org(orgId), token),
+  /** Staff opened a learner's plan thread: it comes to the top of their Recent threads (CN-82). */
+  opened: (orgId: number, userId: number, goalUuid: string, token?: string) =>
+    request<{ acted_at: string }>(`${base(orgId, `/people/${userId}/opened`)}?goal_uuid=${encodeURIComponent(goalUuid)}`, token, 'POST'),
 }

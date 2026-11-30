@@ -131,3 +131,26 @@ def test_cn83_assignments_link_to_their_group_or_one_learners_thread():
         assert card["target"]["type"] == "person"
         assert db.exec(select(GoalAssignment).where(GoalAssignment.assignment_uuid == single["assignment_uuid"])).one()
         assert db.exec(select(Goal).where(Goal.subject_user_id == LEARNER)).first()
+
+
+def test_cn82_opening_a_learners_plan_thread_from_staff_connect_brings_it_to_the_top():
+    with _session() as db:
+        uuid = _assign(db, VISIT, ESSAY, staff=(COACH,))["assignment_uuid"]
+        lee, sam = _goal(db, LEARNER, uuid), _goal(db, OTHER, uuid)
+        for goal in (lee, sam):
+            chats.send(db, _user(COACH), workspace.chat_for_goal(db, goal).conversation_uuid, "Hi", room=rooms.MAIN)
+        assert _home(db)["recent"][0]["target"]["user_id"] == OTHER
+        staff_home.opened(db, _user(COACH), 1, LEARNER, lee.goal_uuid)
+        assert _home(db)["recent"][0]["target"] == {"kind": "person", "user_id": LEARNER, "plan": lee.goal_uuid}
+
+
+def test_cn82_only_staff_who_read_the_plan_thread_can_mark_it_opened():
+    with _session() as db:
+        uuid = _assign(db, VISIT, staff=(COACH,))["assignment_uuid"]
+        lee = _goal(db, LEARNER, uuid)
+        db.commit()
+        # A learner, or another learner's plan, or a plan from elsewhere: nothing.
+        for user_id, learner in ((OTHER, LEARNER), (COACH, OTHER)):
+            with pytest.raises(HTTPException) as error:
+                staff_home.opened(db, _user(user_id), 1, learner, lee.goal_uuid)
+            assert error.value.status_code in (403, 404)

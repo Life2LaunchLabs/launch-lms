@@ -216,3 +216,26 @@ def home(db: Session, current_user: PublicUser, org_id: int) -> dict:
     }
     db.commit()
     return result
+
+
+def opened(db: Session, current_user: PublicUser, org_id: int, user_id: int, goal_uuid: str) -> dict:
+    """CN-82: opening a learner's plan thread from staff Connect counts as acting in it, so it comes to the top of Recent threads."""
+    from fastapi import HTTPException
+
+    from src.services.connect import rooms
+    from src.services.goals.sharing_roles import _stamp
+
+    roles.require_staff(db, current_user.id, org_id)
+    viewer = int(current_user.id)  # type: ignore[arg-type]
+    goal = db.exec(select(Goal).where(Goal.goal_uuid == goal_uuid, Goal.org_id == org_id, Goal.subject_user_id == user_id)).first()
+    conversation = workspace.chat_for_goal(db, goal) if goal and rooms.rooms_of(db, goal, viewer) else None
+    if not goal or not conversation:
+        raise HTTPException(status_code=404, detail="Plan thread not found")
+    member = db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id, ConversationMember.user_id == viewer)).first() \
+        or rooms.admin_member(db, conversation, goal, viewer)
+    if not member:
+        raise HTTPException(status_code=404, detail="Plan thread not found")
+    member.last_read_at = max(filter(None, [member.last_read_at, _stamp()]))
+    db.add(member)
+    db.commit()
+    return {"acted_at": member.last_read_at}
