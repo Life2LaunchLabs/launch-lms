@@ -14,11 +14,12 @@ import EditSheet from '@components/Goals/edit/EditSheet'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { CardMessage } from '@components/Connect/workspace/ChatCards'
 import { MessageText, userToken } from '@components/Connect/workspace/tags'
-import StepItem from '@components/Threads/library/StepItem'
+import { ProgressLine, StatusDot, StepActivity, SystemLine, stepDotState } from '@components/Threads/library/StepItem'
 import { connectApi, type ChatMessage, type ChatTopic, type PlanRoom } from '@services/connect/connect'
 import { planThreadApi, planThreadKeys, type MainRequest, type PlanRoomFeed, type PlanThread as PlanThreadData } from '@services/connect/planThread'
 import PlanThreadInfo from './PlanThreadInfo'
-import { RoomNotice, RoomPicker, StepChip, StepPickerSheet, names, stepItemStatus } from './planThreadParts'
+import { RoomNotice, RoomPicker, StepChip, StepPickerSheet, names } from './planThreadParts'
+import { buildPlanFeed, statusLabel, stepLine, type FeedEntry } from './planFeed'
 
 const REFRESH_MS = 5_000
 const REACTIONS = ['👍', '❤️', '🎉', '😂', '🙏']
@@ -36,14 +37,15 @@ function dayLabel(iso: string) {
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
-type Entry = { key: string; at: string; message?: ChatMessage; step?: PlanRoomFeed['step_items'][number] }
+/** Something staff can do on one step from its view, such as reviewing what was turned in. */
+export type StepAction = { label: string; href?: string; onClick?: () => void }
 
 /**
  * A plan thread (TH-7): which thread you're in and a way back, its rooms (Main thread, My team, Staff
  * notes) and steps as subthreads, a step's messages grouped into one item, who will read before you
  * send, each message's own actions, and thread info. Opened full screen in Connect or beside the plan.
  */
-export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack, backLabel, onClose, initialStep = null, initialRoom }: {
+export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack, backLabel, onClose, initialStep = null, initialRoom, stepAction, above, headerActions }: {
   goalUuid: string
   token?: string
   orgslug: string
@@ -55,6 +57,12 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
   onClose?: () => void
   initialStep?: string | null
   initialRoom?: PlanRoom
+  /** Staff viewing a learner's plan thread: the step's own action, e.g. Review when it was turned in. */
+  stepAction?: (step: { step_uuid: string; status: string; title: string }) => StepAction | null // eslint-disable-line no-unused-vars
+  /** Shown above the header, such as a way back to the group the thread was opened from. */
+  above?: React.ReactNode
+  /** Buttons at the right of the header from where it's shown, such as full screen and close in the side panel. */
+  headerActions?: React.ReactNode
 }) {
   const session = useLHSession() as any
   const viewerId: number | undefined = session?.data?.user?.id
@@ -88,9 +96,12 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
   for (const item of steps) for (const [key, value] of Object.entries(item.rooms)) unread[key as PlanRoom] = (unread[key as PlanRoom] || 0) + (value?.unread || 0)
   const others = (roomRow?.people || []).filter((person) => person.id !== viewerId).map((person) => person.name)
   const topic: ChatTopic = { goal_uuid: thread.goal_uuid, title: thread.title, status: thread.status, source: '', count: 0, progress: thread.progress, steps: thread.steps }
-  const subtitle = [thread.org?.name || (thread.mine ? null : thread.learner?.name), tr('threads.plan.tap_for_info', 'tap for info')].filter(Boolean).join(' · ')
+  const subtitle = [thread.mine ? thread.org?.name : thread.learner?.name, tr('threads.plan.tap_for_info', 'tap for info')].filter(Boolean).join(' · ')
+  const progress = thread.progress
+  const action = chosen && stepAction ? stepAction(chosen) : null
 
   return <section className="flex h-full min-h-0 flex-col bg-background" aria-label={tr('threads.plan.thread_about', 'Thread about {{title}}', { title: thread.title })}>
+    {above}
     <header className="shrink-0 border-b border-border">
       <div className="flex h-14 items-center gap-1 px-2 sm:px-3">
         {onBack ? <Button type="button" size="icon" variant="ghost" className="h-10 w-10 shrink-0" onClick={onBack} aria-label={backLabel || tr('threads.plan.back', 'Back')}><ArrowLeft className="h-5 w-5" /></Button> : null}
@@ -112,6 +123,7 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
             <DropdownMenuItem onSelect={() => setInfo(true)}><Users /> {tr('threads.plan.people_and_access', 'People and access')}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {headerActions ? <span className="flex shrink-0 items-center gap-1">{headerActions}</span> : null}
         {onClose ? <Button type="button" size="icon" variant="ghost" className="h-10 w-10 shrink-0" onClick={onClose} aria-label={tr('threads.plan.close', 'Close thread')}><X className="h-5 w-5" /></Button> : null}
       </div>
       <div className="flex items-center gap-2 overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] sm:px-4">
@@ -119,6 +131,14 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
           onCoach={hub ? () => { onClose?.(); hub.open({ room: `plan:${thread.goal_uuid}` }) } : undefined} /> : null}
         {steps.length && current ? <StepChip steps={steps} step={step} room={current} onPick={() => setPicking(true)} onClear={() => setStep(null)} /> : null}
       </div>
+      {/* CN-44: progress shows here only, never on each update. Narrowed to a step, the step's own status. */}
+      {chosen ? <div className="flex items-center gap-2 px-4 pb-2.5 text-xs" data-step-status="">
+        <StatusDot state={stepDotState(chosen.status)} size={16} />
+        <span className="min-w-0 flex-1 truncate"><span className="font-medium">{chosen.title}</span><span className="text-muted-foreground"> · {statusLabel(chosen.status)}</span></span>
+        {action ? action.href ? <a href={action.href} className="shrink-0 rounded font-semibold text-[var(--org-primary-color,#2563eb)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">{action.label}</a>
+          : <button type="button" onClick={action.onClick} className="shrink-0 rounded font-semibold text-[var(--org-primary-color,#2563eb)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">{action.label}</button> : null}
+      </div> : progress?.total ? <ProgressLine label={tr('threads.plan.plan_progress', 'Plan progress')} detail={tr('threads.plan.n_of_steps', '{{done}} of {{total}} steps', { done: progress.done, total: progress.total })}
+        done={progress.done} total={progress.total} toReview={progress.submitted} /> : null}
       {searching ? <div className="flex items-center gap-2 px-3 pb-2.5 sm:px-4">
         <label className="flex h-9 flex-1 items-center gap-2 rounded-xl bg-muted px-3 text-sm">
           <Search size={15} className="text-muted-foreground" aria-hidden="true" />
@@ -131,7 +151,7 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
     {thread.main_request ? <HelperAnswer request={thread.main_request} thread={thread} token={token} onDone={refresh} /> : null}
 
     {current && conversation ? <RoomBody key={`${current}:${step || ''}`} thread={thread} feed={feed} room={current} stepTitle={chosen?.title} step={step} others={others} topic={topic}
-      orgslug={orgslug} token={token} query={query} onStep={setStep} onChanged={refresh} viewerId={viewerId} /> : <div className="grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
+      orgslug={orgslug} token={token} query={query} onStep={setStep} onChanged={refresh} viewerId={viewerId} planHref={planHref} /> : <div className="grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
       {tr('threads.plan.waiting_room', 'You’ll read the Main thread once staff approve you.')}
     </div>}
 
@@ -141,7 +161,7 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
 }
 
 /** A room's feed and composer. */
-function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug, token, query, onStep, onChanged, viewerId }: {
+function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug, token, query, onStep, onChanged, viewerId, planHref }: {
   thread: PlanThreadData
   feed: PlanRoomFeed | undefined
   room: PlanRoom
@@ -155,6 +175,7 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
   onStep: (step: string | null) => void // eslint-disable-line no-unused-vars
   onChanged: () => void
   viewerId?: number
+  planHref?: string
 }) {
   const [draft, setDraft] = React.useState('')
   const [sending, setSending] = React.useState(false)
@@ -164,14 +185,12 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
   const bottom = React.useRef<HTMLDivElement>(null)
   const conversation = thread.conversation_uuid!
 
-  const entries: Entry[] = React.useMemo(() => {
-    const list: Entry[] = (feed?.messages || []).map((message) => ({ key: message.message_uuid, at: message.creation_date, message }))
-    for (const item of feed?.step_items || []) list.push({ key: `step:${item.step_uuid}`, at: item.at, step: item })
-    // A step's item moves to the newest position on new activity (CN-35).
-    return list.sort((a, b) => a.at.localeCompare(b.at))
-  }, [feed])
+  // CN-35: each step once, at its newest activity; steps one update touched are one item with a line each.
+  const entries: FeedEntry[] = React.useMemo(() => buildPlanFeed(feed?.messages || [], feed?.step_items || [], onStep), [feed, onStep])
   const needle = query.trim().toLowerCase()
-  const shown = needle ? entries.filter((entry) => (entry.message?.preview || entry.step?.title || entry.step?.latest.preview || '').toLowerCase().includes(needle)) : entries
+  const searchText = (entry: FeedEntry) => entry.kind === 'activity' ? [entry.event, ...entry.lines.flatMap((line) => [line.title, line.latest || ''])].join(' ') : entry.message.preview || ''
+  const shown = needle ? entries.filter((entry) => searchText(entry).toLowerCase().includes(needle)) : entries
+  const handIn = planHref && step ? `${planHref}${planHref.includes('?') ? '&' : '?'}step=${encodeURIComponent(step)}` : undefined
   const newest = entries[entries.length - 1]?.key
   React.useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }) }, [newest])
 
@@ -217,19 +236,33 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
           const day = dayLabel(entry.at)
           const divider = day !== lastDay ? <li key={`day:${entry.key}`} className="py-2 text-center text-xs font-medium text-muted-foreground">{day}</li> : null
           lastDay = day
-          if (entry.step) {
-            const item = entry.step
-            return <React.Fragment key={entry.key}>{divider}<li className="my-1.5">
-              <StepItem title={item.title} status={stepItemStatus(item.status)} messages={item.count} unread={item.unread}
-                latest={{ who: item.latest.mine ? tr('threads.plan.you', 'You') : item.latest.sender?.name, text: item.latest.preview }} onOpen={() => onStep(item.step_uuid)} />
+          if (entry.kind === 'activity') {
+            return <React.Fragment key={entry.key}>{divider}<li className="my-2">
+              <StepActivity event={entry.event} time={timeOf(entry.at)} lines={entry.lines} />
             </li></React.Fragment>
           }
-          const message = entry.message!
-          const previous = shown[index - 1]?.message
+          if (entry.kind === 'started') {
+            const line = stepLine(entry.message)
+            return <React.Fragment key={entry.key}>{divider}<li className="my-2"><SystemLine text={line?.text || entry.message.preview} time={timeOf(entry.at)} /></li></React.Fragment>
+          }
+          const message = entry.message
+          const row = (item: ChatMessage, first: boolean, key?: string) => <MessageRow key={key} message={item} first={first} topic={topic} orgslug={orgslug} token={token} thread={thread} room={room}
+            canShare={Boolean(feed?.can_share)} onReply={() => { if (item.sender?.user_uuid) setDraft((text) => `${userToken(item.sender!.user_uuid!)} ${text}`); input.current?.focus() }}
+            onShare={() => askShare(item)} onReport={() => setReporting(item)} onChanged={onChanged} conversation={conversation} />
+          // In a step's view (CN-38, CN-43) an update is a dated line, and a note given with it is that person's message.
+          const update = step ? stepLine(message) : null
+          if (update) {
+            const event = (message.card as any)?.events?.[0]?.event
+            const viewable = handIn && (event === 'turned_in' || event === 'approved' || event === 'changes')
+            return <React.Fragment key={entry.key}>{divider}
+              <li className="my-2"><SystemLine text={update.text} time={timeOf(entry.at)} action={viewable ? { label: tr('threads.plan.view_hand_in', 'View hand-in'), href: handIn } : null} /></li>
+              {update.note ? row({ ...message, kind: 'text', card: null, body: update.note, preview: update.note, refs: [], reactions: [] } as ChatMessage, true, `${entry.key}:note`) : null}
+            </React.Fragment>
+          }
+          const before = shown[index - 1]
+          const previous = before && before.kind === 'message' ? before.message : undefined
           const first = !previous || previous.sender?.id !== message.sender?.id || previous.kind === 'card' || day !== dayLabel(previous.creation_date)
-          return <React.Fragment key={entry.key}>{divider}<MessageRow message={message} first={first} topic={topic} orgslug={orgslug} token={token} thread={thread} room={room}
-            canShare={Boolean(feed?.can_share)} onReply={() => { if (message.sender?.user_uuid) setDraft((text) => `${userToken(message.sender!.user_uuid!)} ${text}`); input.current?.focus() }}
-            onShare={() => askShare(message)} onReport={() => setReporting(message)} onChanged={onChanged} conversation={conversation} /></React.Fragment>
+          return <React.Fragment key={entry.key}>{divider}{row(message, first)}</React.Fragment>
         })}
       </ol>
       <div ref={bottom} />
