@@ -100,7 +100,7 @@ export function ReviewCard({ item, reviewHref }: { item: ReviewItem; reviewHref?
 export function GradeCard({ title, count, href }: { title: string; count: number; href: string }) {
   return <Notice icon={ClipboardCheck}>
     <span><b>{count}</b> {count === 1 ? 'hand-in' : 'hand-ins'} to grade on <b>{title}</b></span>
-    <span><Link href={href} className={primary}><ClipboardCheck size={14} aria-hidden="true" />{count === 1 ? 'Review it' : `Review ${count}, one by one`}</Link></span>
+    <span><Link href={href} className={primary}><ClipboardCheck size={14} aria-hidden="true" />Grade</Link></span>
   </Notice>
 }
 

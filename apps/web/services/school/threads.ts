@@ -87,19 +87,6 @@ export interface GroupThread {
   asked: AskedItem[]
   /** On a focused assignment: hand-ins waiting on you, by template step key. */
   to_review?: Record<string, number>
-  /** On a focused assignment: each step's updates by template step key, as dated lines with a count and names (CN-95). */
-  step_activity?: Record<string, GroupStepLine[]>
-}
-
-/** One kind of update on a group step, by its learners or by one staff member, within a few hours. */
-export interface GroupStepLine {
-  event: 'finished' | 'turned_in' | 'approved' | 'changes' | 'marked_done' | 'excused'
-  first_at: string
-  last_at: string
-  count: number
-  /** The staff member who did it; none when learners did. */
-  by: PersonSummary | null
-  learners: PersonSummary[]
 }
 
 export interface StaffRoomThread { kind: 'staff_room'; title: string; chat_uuid: string; with: PersonSummary[]; counts: ThreadCounts }

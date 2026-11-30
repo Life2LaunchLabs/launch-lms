@@ -30,7 +30,7 @@ from src.security.rbac.constants import ADMIN_ROLE_ID
 from src.services.connect import chats, cohort, people, rooms, visibility, workspace
 from src.services.goals import assignment_messages, assignment_status, helper_requests, review as grading
 from src.services.goals.sharing_roles import _stamp
-from src.services.school import chats as school_chats, feed, group_activity, group_chats, plan_requests, roles, views
+from src.services.school import chats as school_chats, feed, group_chats, plan_requests, roles, views
 
 FILTERS = ("review", "questions", "requests", "past_due", "staff_only")
 # How far back open questions are looked for.
@@ -321,9 +321,7 @@ def group_thread(db: Session, current_user: PublicUser, org_id: int, group_id: i
               "past_due": len(past_due), "staff_only": staff_only}
     return {"kind": "group", "group": {"id": group.id, "name": group.name, "learner_count": learners}, "chat_uuid": chat.conversation_uuid if chat else None, "chat_note": note,
             "with": _people(db, [int(item) for item in staff], viewer), "plans": plans, "focus": focus.assignment_uuid if focus else None,
-            "counts": counts, "past_due": past_due, "asked": asked, "to_review": to_review,
-            # CN-95: each step's updates as dated lines with a count and the names behind it.
-            "step_activity": group_activity.step_lines(db, focus) if focus else {}}
+            "counts": counts, "past_due": past_due, "asked": asked, "to_review": to_review}
 
 
 # The all-staff room ----------------------------------------------------------------------
