@@ -90,7 +90,8 @@ def test_cn04_staff_and_a_learner_never_have_a_one_to_one_thread():
         with pytest.raises(HTTPException) as refused:
             _open(db, TEACHER, "lee")
         assert refused.value.status_code == 403 and "shared threads" in refused.value.detail
-        # The learner can't open one with staff either.
+        # The learner can't open one with staff either, even staff who let people find them.
+        people.update_settings(db, _user(TEACHER), True)
         with pytest.raises(HTTPException) as other_way:
             _open(db, LEARNER, "teach")
         assert other_way.value.status_code == 403

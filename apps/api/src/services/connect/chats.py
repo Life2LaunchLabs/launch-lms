@@ -280,15 +280,16 @@ def open_direct(db: Session, current_user: PublicUser, payload: DirectChatOpen) 
         school = school_chats.school_chat(db, *found)
         db.commit()
         return get_chat(db, current_user, school.conversation_uuid)
+    conversation = _direct(db, current_user.id, target_id)
+    known = bool(conversation) or people.knows(db, current_user.id, target_id)
+    if not known and not people.discoverable(target):
+        # Someone you can't find stays unfound, whatever the reason you couldn't message them.
+        raise HTTPException(status_code=404, detail="No one goes by that handle")
     reason = messaging.direct_block(db, current_user.id, target_id)
     if reason:
         raise HTTPException(status_code=403, detail=reason)
-    conversation = _direct(db, current_user.id, target_id)
     if not conversation:
-        known = people.knows(db, current_user.id, target_id)
-        if not known and not people.discoverable(target):
-            raise HTTPException(status_code=404, detail="No one goes by that handle")
-        conversation = _create_direct(db, current_user.id, target_id, "active" if known else "request")
+        conversation = _create_direct(db, current_user.id, target_id, "active" if people.knows(db, current_user.id, target_id) else "request")
     _, member = _membership(db, conversation.conversation_uuid, current_user.id)
     if member.status in ("request", "declined"):
         # Reaching out yourself answers their request.

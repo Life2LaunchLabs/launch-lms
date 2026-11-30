@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import useSWR, { useSWRConfig, type KeyedMutator } from 'swr'
 import toast from 'react-hot-toast'
+import { cn } from '@/lib/utils'
 import { ArrowLeft, Ban, Flag, MoreHorizontal, Users } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Checkbox } from '@components/ui/checkbox'
@@ -101,7 +102,7 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
         : opened ? <>{tr('connect.chat_pane.nothing_here_yet_say_hi', 'Nothing here yet. Say hi to')}{' '}{opened.title || tr('connect.chat_pane.the_group', 'the group')}{tr('connect.chat_pane.everyone_in_this_chat_sees', ': everyone in this chat sees what you send.')}</> : null}
       header={(chat, mutate) => chat ? <>
         {/* Bare, a direct chat keeps its options in a slim row above the messages. */}
-        {bare ? chat.kind === 'direct' ? <div className="flex shrink-0 justify-end px-2 pt-1 sm:px-4"><ChatOptions onSheet={setSheet} /></div> : null : <ChatHeader chat={chat} orgslug={orgslug} listHref={listHref} onSheet={setSheet} personHref={personHref} actions={actions} />}
+        {bare ? chat.kind === 'direct' ? <div className="flex shrink-0 justify-end px-2 pt-1 sm:px-4"><ChatOptions onSheet={setSheet} /></div> : null : <ChatHeader chat={chat} orgslug={orgslug} listHref={listHref} backOnDesktop={!list} onSheet={setSheet} personHref={personHref} actions={actions} />}
         {chat.status === 'request' ? <div className="border-b border-border bg-background/60 px-4 py-3">
           <p className="text-sm"><b>{chat.people[0]?.name || tr('connect.chat_pane.someone', 'Someone')}</b> wants to chat. Links stay off until you accept, and they won&rsquo;t know you&rsquo;ve seen this.</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -118,7 +119,9 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
 
 /** Who the chat is with, on the same line as Connect's own header: a person, or an organization and its people. */
 /* eslint-disable no-unused-vars */
-function ChatHeader({ chat, orgslug, listHref, onSheet, personHref, actions }: {
+function ChatHeader({ chat, orgslug, listHref, backOnDesktop, onSheet, personHref, actions }: {
+  /** Connect opens a chat on its own page, so the way back shows on desktop too; People keeps its list beside it. */
+  backOnDesktop?: boolean
   chat: Chat; orgslug: string; listHref: string; onSheet: (sheet: 'block' | 'report') => void
   personHref?: (person: PersonSummary) => string; actions?: React.ReactNode
 }) {
@@ -136,7 +139,7 @@ function ChatHeader({ chat, orgslug, listHref, onSheet, personHref, actions }: {
     {group ? <span className="block truncate text-xs text-muted-foreground">{chat.people.map((item) => item.name).join(', ')}</span> : person ? <span className="block truncate text-xs text-muted-foreground">@{person.username}</span> : null}
   </span>
   return <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-2 md:gap-3 md:px-6">
-    <Link href={listHref} aria-label={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-foreground/[0.06] md:hidden"><ArrowLeft size={20} /></Link>
+    <Link href={listHref} aria-label={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-foreground/[0.06]', !backOnDesktop && 'md:hidden')}><ArrowLeft size={20} /></Link>
     {profile ? <Link href={profile.href} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl hover:opacity-90">{mark}{who}</Link> : <div className="flex min-w-0 flex-1 items-center gap-3">{mark}{who}</div>}
     {profile ? <Link href={profile.href} className="hidden h-9 shrink-0 items-center rounded-xl bg-muted/70 px-3.5 text-sm font-semibold hover:bg-muted md:flex">{profile.label}</Link> : null}
     {actions}

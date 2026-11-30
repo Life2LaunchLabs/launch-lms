@@ -10,11 +10,13 @@ const orgPath = `/orgs/${fixture.org_slug}`
 const ACTIVE_PLAN = 'Focused learner path'
 const PENDING_PLAN = 'Organization invitation test'
 
-async function openChat(page: Page, title: string) {
-  await page.goto(`${orgPath}/connect`)
+/** Open a thread from All threads, in the room its latest messages are in (Main thread or My team). */
+async function openChat(page: Page, title: string, room: 'Main thread' | 'My team' = 'Main thread') {
+  await page.goto(`${orgPath}/connect/threads`)
   await assertActualApp(page)
-  // Match the row's title, not its preview: a preview can mention the same name ("A Life2Launch member invited you").
-  await page.getByRole('region', { name: 'Chats' }).getByRole('link').filter({ has: page.getByText(title, { exact: true }) }).first().click()
+  await page.getByRole('radio', { name: room }).click()
+  // Match the row's title, not its latest line: a line can mention the same name ("A Life2Launch member invited you").
+  await page.getByRole('list', { name: room }).getByRole('link').filter({ has: page.getByText(title, { exact: true }) }).first().click()
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible()
   // Nothing on the page scrolls sideways, on desktop or phone.
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
@@ -30,7 +32,7 @@ async function send(page: Page) {
 
 test('connect.direct: a friend\'s chat opens and a reply shows up', async ({ page }) => {
   // A friend from outside the organization: the seeded admin is staff, and staff never message a learner one to one (CN-04).
-  await openChat(page, fixture.outside_friend.name)
+  await openChat(page, fixture.outside_friend.name, 'My team')
   await expect(chatPane(page).getByText('Want to practice interview questions on Thursday?')).toBeVisible()
   const reply = `Thursday works ${randomUUID().slice(0, 8)}`
   await page.getByRole('textbox', { name: 'Message' }).click()
@@ -123,9 +125,10 @@ test('connect.reports: admins review a chat report in People and can reopen it',
 test('connect.plan_chat: a plan two people share has its own thread, with both sides in the plan\'s Chat', async ({ page, browser }, testInfo) => {
   const shared = fixture.shared_plan
   // The plan has its own thread in Connect (CN-32), and no direct chat with her parent stands in for it (CN-52).
-  await page.goto(`${orgPath}/connect`)
+  await page.goto(`${orgPath}/connect/threads`)
   await assertActualApp(page)
-  const list = page.getByRole('region', { name: 'Chats' })
+  await page.getByRole('radio', { name: 'My team' }).click()
+  const list = page.getByRole('list', { name: 'My team' })
   await expect(list.getByRole('link').filter({ has: page.getByText(shared.title, { exact: true }) })).toHaveCount(1)
   await expect(list.getByRole('link').filter({ has: page.getByText(shared.parent.name, { exact: true }) })).toHaveCount(0)
 
@@ -151,7 +154,7 @@ test('connect.plan_chat: a plan two people share has its own thread, with both s
   const parentContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const parentPage = await parentContext.newPage()
   await loginNormally(parentPage, { email: shared.parent.email, password: shared.parent.password } as UiTestEnvironment)
-  await openChat(parentPage, shared.title)
+  await openChat(parentPage, shared.title, 'My team')
   await expect(chatPane(parentPage).getByText(question)).toBeVisible()
   await expect(chatPane(parentPage).getByText(shared.parent_reply)).toBeVisible()
   const answer = `Start with the closest one ${randomUUID().slice(0, 8)}`
@@ -171,7 +174,7 @@ test('connect.plan_chat: a plan two people share has its own thread, with both s
       await page.screenshot({ path: testInfo.outputPath(`plan-chat-${scheme}.png`) })
     }
     await page.goto(`${orgPath}/connect`)
-    await expect(list.getByRole('link').first()).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Recent threads' }).getByRole('link').first()).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('connect-list-dark.png') })
   }
 })

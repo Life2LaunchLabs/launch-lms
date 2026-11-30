@@ -10,7 +10,7 @@ from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, workspace
+from src.services.connect import chats, cohort, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -222,3 +222,26 @@ async def answer_main_request(goal_uuid: str, request_uuid: str, payload: Decisi
 @router.post("/plans/{goal_uuid}/main-requests/{request_uuid}/decide")
 async def decide_main_request(goal_uuid: str, request_uuid: str, payload: Decision, current_user: PublicUser = USER, db_session: Session = DB):
     return plan_thread.decide_main(db_session, current_user, goal_uuid, request_uuid, payload.accept)
+
+
+# Connect's home (TH-1)
+
+
+@router.get("/home")
+async def connect_home(current_user: PublicUser = USER, db_session: Session = DB):
+    return home.home(db_session, current_user)
+
+
+@router.get("/threads")
+async def all_threads(room: Literal["main", "team", "staff"] | None = None, current_user: PublicUser = USER, db_session: Session = DB):
+    return home.threads(db_session, current_user, room)
+
+
+@router.get("/organizations/{org_uuid}")
+async def organization_page(org_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return home.organization(db_session, current_user, org_uuid)
+
+
+@router.get("/people/{username}/threads")
+async def person_page(username: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return home.person(db_session, current_user, username)

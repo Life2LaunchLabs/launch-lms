@@ -21,6 +21,7 @@ from src.services.school import roles
 
 FEED_NEEDS_STAFF = "needs_two_staff"
 HELPER_DM = "Helpers are reached only in the plan feed they were invited to."
+LEARNER_DM = "Learners don't message each other in Life2Launch."
 
 
 def _config(db: Session, org_id: int) -> OrganizationConfig | None:
@@ -77,14 +78,26 @@ def _on_their_team(db: Session, a: int, b: int) -> bool:
     return any(not workspace._external(goal) for goal in pairs.pair_goals(db, a, b))
 
 
+def _learner(db: Session, user_id: int) -> bool:
+    """Whether this person is a learner somewhere and on no organization's staff."""
+    from src.db.user_organizations import UserOrganization
+
+    org_ids = db.exec(select(UserOrganization.org_id).where(UserOrganization.user_id == user_id)).all()
+    found = {roles.org_role(db, int(org_id), user_id) for org_id in org_ids}
+    return "learner" in found and not found & set(roles.STAFF_ROLES)
+
+
 def direct_block(db: Session, a: int, b: int) -> str | None:
     """Why these two people can't chat one to one, or None when they can.
 
-    Staff never message an organization's helpers or learners directly (CN-04): those conversations
+    Learners never message each other (CN-03). Staff never message an organization's helpers or learners directly (CN-04): those conversations
     happen in threads the organization's other staff on that context can also read. The one exception
     is someone the learner brought onto their own personal plan: they're on the learner's team (CN-50),
     and team talk is the learner's, not the organization's.
     """
+    if _learner(db, a) and _learner(db, b):
+        # CN-03: never, not even on each other's team.
+        return LEARNER_DM
     if _on_their_team(db, a, b):
         return None
     for org_id in sorted(_shared_orgs(db, a, b)):
