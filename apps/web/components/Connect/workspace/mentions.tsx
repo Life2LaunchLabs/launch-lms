@@ -71,6 +71,13 @@ export function useMentionInput({ people, value, setValue, input }: {
   const [active, setActive] = React.useState(0)
   const [closed, setClosed] = React.useState<string | null>(null)
   const [picked, setPicked] = React.useState<PersonSummary[]>([])
+  const placeCaret = React.useRef<number | null>(null)
+  // After choosing someone the caret goes right after their name, before anything else is typed.
+  React.useLayoutEffect(() => {
+    if (placeCaret.current === null || !input.current) return
+    input.current.setSelectionRange(placeCaret.current, placeCaret.current)
+    placeCaret.current = null
+  }, [value, input])
   const id = React.useId()
   const typing = caret === null ? null : mentionQuery(value, caret)
   const options = typing ? matchPeople(people, typing.query) : []
@@ -84,7 +91,8 @@ export function useMentionInput({ people, value, setValue, input }: {
     setValue(next.text)
     setPicked((list) => list.some((item) => item.user_uuid === person.user_uuid) ? list : [...list, person])
     setCaret(null)
-    requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(next.caret, next.caret) })
+    placeCaret.current = next.caret
+    input.current?.focus()
   }
   /** Mention someone without typing, as Reply does: "@Name " at the start of the draft. */
   const add = (person: PersonSummary) => {
