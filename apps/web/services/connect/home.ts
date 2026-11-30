@@ -62,7 +62,7 @@ export const connectHomeKeys = {
 
 export const connectHomeApi = {
   home: (token?: string) => request<ConnectHome>(connectHomeKeys.home(), token),
-  threads: (room: Exclude<ThreadRoomFilter, 'coach'>, token?: string) => request<{ room: string; threads: ThreadRow[]; unread: number }>(connectHomeKeys.threads(room), token),
+  threads: (room: Exclude<ThreadRoomFilter, 'coach'>, token?: string) => request<{ room: string; staff?: boolean; threads: ThreadRow[]; unread: number }>(connectHomeKeys.threads(room), token),
   org: (orgUuid: string, token?: string) => request<OrgPage>(connectHomeKeys.org(orgUuid), token),
   person: (username: string, token?: string) => request<PersonPage>(connectHomeKeys.person(username), token),
 }

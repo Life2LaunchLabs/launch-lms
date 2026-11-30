@@ -43,16 +43,20 @@ export default function AllThreads({ orgslug, staff: staffProp }: { orgslug: str
   const token = useConnectToken()
   const org = useOrg() as any
   const hub = useHub()
-  const { isAdmin, userRoles } = useAdminStatus()
-  // Staff of this organization (Admin 1, Staff 2) see Staff only in place of My team (CN-20).
-  const staff = staffProp ?? (Boolean(isAdmin) || userRoles.some((item) => item.org?.id === org?.id && [1, 2].includes(Number(item.role?.id))))
-  const rooms: ThreadRoomFilter[] = staff ? ['main', 'staff', 'coach'] : ['main', 'team', 'coach']
+  const { userRoles } = useAdminStatus()
   const [room, setRoom] = React.useState<ThreadRoomFilter>('main')
+  const conversationRoom = room === 'coach' ? null : room
+  const { data, error, mutate } = useSWR(token && conversationRoom ? connectHomeKeys.threads(conversationRoom) : null, () => connectHomeApi.threads(conversationRoom!, token), { refreshInterval: 30_000 })
+  // Staff of any organization (Admin 1, Staff 2) see Staff only in place of My team (CN-20). The API says so
+  // with each list; until it does, the signed-in person's roles in every organization stand in, so a school's
+  // staff get their rooms on the main site too, where the current organization isn't their school.
+  const [serverStaff, setServerStaff] = React.useState<boolean | undefined>(undefined)
+  React.useEffect(() => { if (typeof data?.staff === 'boolean') setServerStaff(data.staff) }, [data?.staff])
+  const staff = staffProp ?? serverStaff ?? userRoles.some((item) => [1, 2].includes(Number(item.role?.id)))
+  const rooms: ThreadRoomFilter[] = staff ? ['main', 'staff', 'coach'] : ['main', 'team', 'coach']
   React.useEffect(() => setRoom(readRoom(rooms)), [staff]) // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (next: ThreadRoomFilter) => { setRoom(next); try { window.localStorage.setItem(STORE, next) } catch { /* private window */ } }
   const [narrow, setNarrow] = React.useState<Narrow>('all')
-  const conversationRoom = room === 'coach' ? null : room
-  const { data, error, mutate } = useSWR(token && conversationRoom ? connectHomeKeys.threads(conversationRoom) : null, () => connectHomeApi.threads(conversationRoom!, token), { refreshInterval: 30_000 })
   const label = (key: ThreadRoomFilter) => key === 'main' ? tr('connect.threads.main', 'Main thread') : key === 'team' ? tr('connect.threads.my_team', 'My team') : key === 'staff' ? tr('connect.threads.staff_only', 'Staff only') : tr('connect.threads.coach', 'Coach')
   const filtered = (rows: ThreadRow[]) => {
     const pick = NARROW.find((item) => item.key === narrow)
