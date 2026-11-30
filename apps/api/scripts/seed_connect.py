@@ -12,14 +12,14 @@ from config.config import get_launchlms_config
 from sqlalchemy import create_engine
 from sqlmodel import Session, select
 
-from src.db.conversations import ChatReportCreate, Conversation, ConversationReport
+from src.db.conversations import ChatReportCreate, ConversationReport
 from src.db.goal_sharing import PlanInvitationCreate
 from src.db.goals import Goal, GoalCreate
 from src.db.organizations import Organization
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.security.security import security_hash_password
-from src.services.connect import chats, people, workspace
+from src.services.connect import chats, people, rooms, workspace
 from src.services.goals import goals, sharing
 from src.services.school import chats as school_chats
 
@@ -65,20 +65,15 @@ def main():
         talk = chats.ensure_direct(db, outside.id, admin.id)
         chats.post(db, talk, outside.id, "Want to practice interview questions on Thursday?")
         db.commit()
-        # A plan the learner shares with a parent, whose earlier answer sits in a plan chat split
-        # from their direct chat (as before a plan only two people are on talked in their direct chat).
+        # A plan the learner shares with a parent: it has its own thread, and the parent's earlier answer is in its My team room.
         parent_password = f"parent-{uuid4().hex}"
         parent = _person(db, org.id, "Melissa", "Parent", parent_password)
         plan = goals.create_personal_goal(db, admin, GoalCreate(title="Explore jobs with animals and art"))
         invitation = sharing.create_invitation(db, admin, plan["goal_uuid"], PlanInvitationCreate(email=parent_row_email(db, parent), role_key="commenter"))
         sharing.respond_to_invitation(db, parent, invitation["invitation_uuid"], True)
         goal = db.exec(select(Goal).where(Goal.goal_uuid == plan["goal_uuid"])).one()
-        split = Conversation(conversation_uuid=f"chat_{uuid4()}", kind=workspace.GOAL, direct_key=workspace._goal_key(goal.id), title=goal.title,
-                             org_id=goal.org_id, created_by_user_id=admin.id, creation_date=NOW, update_date=NOW)
-        db.add(split)
-        db.flush()
-        workspace._set_members(db, split, {admin.id, parent.id})
-        chats.post(db, split, parent.id, "Yes! Let's look at vet tech programs this weekend.")
+        thread = workspace.chat_for_goal(db, goal)
+        chats.post(db, thread, parent.id, "Yes! Let's look at vet tech programs this weekend.", room=rooms.TEAM)
         db.commit()
         # Two members whose chat ended in a report, for the admin to review in Users.
         reporter, reported = _person(db, org.id, "Riley", "Reporter"), _person(db, org.id, "Casey", "Reported")

@@ -1,13 +1,8 @@
 """Chats as the shared workspace on someone's plans.
 
-Every plan with people on it talks in one chat. A plan an organization gave a learner (an
-assignment, a badge) talks in the learner's chat with that organization, alongside their other
-plans with it; a personal plan talks in a chat of its own once someone else is on it. A plan only
-two people are on talks in their direct chat, so the same two people never have two chats. A message
-tags plans, steps, people and organizations inline as tokens (``<step:goal_uuid/step_uuid>``),
-so the chat filters by plan and then by step: a comment on a step is just a message that tags
-it. The app posts each plan's progress there as cards (see progress.py), and older goal comments move in the
-first time their plan's chat is opened.
+Every plan with people on it talks in its own thread, with rooms (rooms.py). A message tags plans, steps, people and
+organizations inline as tokens (``<step:goal_uuid/step_uuid>``), so the chat filters by plan and then by step: a comment
+on a step is just a message that tags it. The app posts each plan's progress there as cards (see progress.py).
 """
 
 from __future__ import annotations
@@ -100,11 +95,7 @@ def _set_members(db: Session, conversation: Conversation, wanted: set[int]) -> N
 
 
 def _goal_chat(db: Session, goal: Goal, create: bool) -> Conversation | None:
-    """A plan's own thread, once someone besides its learner reads it, with its rooms' readers brought up to date (rooms.py).
-
-    Every plan has its own thread (CN-32): an organization's plan as soon as its staff are on it, a personal plan once
-    the learner gives someone on their team access. Plans no longer talk in a pair's direct chat (CN-52).
-    """
+    """A plan's own thread (CN-32, never a pair's direct chat, CN-52) once someone besides its learner reads it, readers synced (rooms.py)."""
     conversation = db.exec(select(Conversation).where(Conversation.direct_key == _goal_key(int(goal.id)))).first()  # type: ignore[arg-type]
     if not conversation:
         if not create or len(rooms.readers(db, goal)) < 2:
@@ -158,7 +149,7 @@ def sync_goal(db: Session, goal: Goal) -> None:
 
 
 def can_post_in(db: Session, conversation: Conversation, user_id: int, room: str) -> bool:
-    """Whether this person may write in a room of a plan thread: its learner and staff always, anyone else who can comment on the plan."""
+    """Whether this person may write in a plan thread's room: its learner and staff always, anyone else who can comment."""
     goal = rooms.goal_of(db, conversation)
     if not goal or room not in rooms.rooms_of(db, goal, user_id):
         return False
@@ -201,9 +192,8 @@ def _taggable(db: Session, goal_uuid: str, sender_id: int | None) -> Goal | None
 def prepare(db: Session, conversation: Conversation, body: str, sender_id: int | None = None, scope: dict | None = None) -> tuple[str, list[dict], list[tuple[int | None, str | None]]]:
     """A message's text with only the tags that resolve here kept, what it tags, and the plan rows to filter it by.
 
-    Plans outside the chat stay tagged when their sender can see them. ``scope`` is the plan or
-    step the chat was filtered to: the message is about it without saying so in its text. A
-    cohort chat's plan is its assignment, and its steps are the template's (see cohort.py).
+    Plans outside the chat stay tagged when their sender can see them. ``scope`` is the plan or step the chat was filtered
+    to: the message is about it unsaid. A cohort chat's plan is its assignment, its steps the template's (cohort.py).
     """
     goals = {goal.goal_uuid: goal for goal in goals_in(db, conversation)}
     in_cohort = conversation.kind == cohort.COHORT
@@ -272,10 +262,7 @@ def _step_status(db: Session, step: GoalStep) -> str:
 
 
 def resolve(db: Session, refs: list[dict] | None, cache: dict, viewer_id: int | None = None) -> list[dict]:
-    """Tags as the reader sees them now: current titles, names and states. Gone things drop out.
-
-    A plan from outside the chat shows only to readers it's shared with; others see that it's private.
-    """
+    """Tags as the reader sees them now; gone things drop out. A plan from outside the chat shows only to readers it's shared with."""
     resolved: list[dict] = []
     for ref in refs or []:
         kind = ref.get("kind")
