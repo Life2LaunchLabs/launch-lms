@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ArrowLeft, ChevronRight, Info, UserRound } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Info, MessageSquareText, UserRound } from 'lucide-react'
 import { tr } from '@/lib/tr'
 import { Skeleton } from '@components/ui/skeleton'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
@@ -44,6 +44,12 @@ export function ConnectOrgPage({ orgslug, orgUuid }: { orgslug: string; orgUuid:
       </header>
       {data.org.description && data.org.description !== data.org.name ? <p className="mb-7 text-sm leading-6 text-muted-foreground">{data.org.description}</p> : null}
       <div className="flex flex-col gap-7">
+        {data.org.inbox_uuid ? <Link href={getUriWithOrg(orgslug, routePaths.org.chat(data.org.inbox_uuid))} data-ask-org
+          className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"><MessageSquareText size={18} aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{tr('connect.org.ask', 'Ask {{org}} a question', { org: data.org.name })}</span><span className="block text-xs text-muted-foreground">{tr('connect.org.ask_line', 'A real person on their staff answers. Your team can’t see it.')}</span></span>
+          <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
+        </Link> : null}
         <section aria-label={tr('connect.org.your_plans', 'Your plans here')}>
           <SectionHeader title={tr('connect.org.your_plans', 'Your plans here')} />
           <ThreadList rows={plans} orgslug={orgslug} label={tr('connect.org.your_plans', 'Your plans here')} empty={<p className="rounded-3xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{tr('connect.org.no_plans', 'No plan threads with them yet.')}</p>} />

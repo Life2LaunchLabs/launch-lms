@@ -10,7 +10,7 @@ from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, workspace
+from src.services.connect import chats, cohort, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, topics, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -245,3 +245,35 @@ async def organization_page(org_uuid: str, current_user: PublicUser = USER, db_s
 @router.get("/people/{username}/threads")
 async def person_page(username: str, current_user: PublicUser = USER, db_session: Session = DB):
     return home.person(db_session, current_user, username)
+
+
+# An organization's inbox and its topics (TH-2)
+
+
+class TopicStart(BaseModel):
+    body: str
+    title: str | None = None
+
+
+class TopicReply(BaseModel):
+    body: str
+
+
+@router.get("/inboxes/{conversation_uuid}")
+async def get_inbox(conversation_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return topics.inbox(db_session, current_user, conversation_uuid)
+
+
+@router.get("/inboxes/{conversation_uuid}/topics/{topic_uuid}")
+async def get_topic(conversation_uuid: str, topic_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return topics.topic(db_session, current_user, conversation_uuid, None if topic_uuid == "earlier" else topic_uuid)
+
+
+@router.post("/inboxes/{conversation_uuid}/topics")
+async def start_topic(conversation_uuid: str, payload: TopicStart, current_user: PublicUser = USER, db_session: Session = DB):
+    return topics.start(db_session, current_user, conversation_uuid, payload.body, payload.title)
+
+
+@router.post("/inboxes/{conversation_uuid}/topics/{topic_uuid}/messages")
+async def reply_in_topic(conversation_uuid: str, topic_uuid: str, payload: TopicReply, current_user: PublicUser = USER, db_session: Session = DB):
+    return topics.reply(db_session, current_user, conversation_uuid, topic_uuid, payload.body)

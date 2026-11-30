@@ -17,6 +17,14 @@ STRANGER = 99
 KINDS = {"plan", "group_plan", "group", "inbox", "team", "staff"}
 
 
+@pytest.fixture(autouse=True)
+def _no_platform(monkeypatch):
+    """Studio holds the lowest id in these fixtures, which would make it Life2Launch (CN-11 is tested in test_inbox_topics)."""
+    from src.services.connect import topics
+
+    monkeypatch.setattr(topics, "platform_org", lambda db: None)
+
+
 def _denied(call, *args, **kwargs) -> int:
     with pytest.raises(HTTPException) as error:
         call(*args, **kwargs)

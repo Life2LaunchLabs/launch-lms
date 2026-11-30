@@ -25,6 +25,7 @@ from src.db.usergroups import UserGroup
 from src.db.users import PublicUser, User
 from src.services.connect import chats, people, rooms, visibility
 from src.services.goals.sharing_roles import org_summary
+from src.services.school import chats as school_chats, roles
 
 # Rooms a thread list can be narrowed to (CN-20). Coach isn't a conversation room: the web shows Coach's rooms.
 MAIN, TEAM, STAFF = "main", "team", "staff"
@@ -160,15 +161,26 @@ def organizations(db: Session, user_id: int, rows: list[dict] | None = None) -> 
         org = (row["context"] or {}).get("org")
         if org:
             unread_by_org[org["org_uuid"]] = unread_by_org.get(org["org_uuid"], 0) + row["unread"]
+    from src.services.connect import topics
+
+    platform = topics.platform_org(db)
+    staff_somewhere = any(roles.org_role(db, org_id, user_id) in roles.STAFF_ROLES for org_id in member_of)
+    # CN-11: Life2Launch is always there for a learner, even one with no organization.
+    listed = [*member_of, *helping, *([int(platform.id)] if platform and not staff_somewhere else [])]  # type: ignore[arg-type]
     out = []
-    for org_id in dict.fromkeys([*member_of, *helping]):
+    for org_id in dict.fromkeys(listed):
         summary = org_summary(db, org_id)
         if not summary:
             continue
         plans = len(_plans_from(db, org_id, user_id))
         new = unread_by_org.get(summary["org_uuid"], 0)
+        learner_here = org_id not in helping or org_id in member_of
+        inbox = school_chats.find(db, org_id, user_id) if learner_here and roles.org_role(db, org_id, user_id) not in roles.STAFF_ROLES else None
+        if learner_here and not inbox and roles.org_role(db, org_id, user_id) == "learner":
+            inbox = school_chats.school_chat(db, org_id, user_id)
+        fallback = "Helping on a plan" if not learner_here else "Ask us anything" if platform and org_id == platform.id else ""
         line = " · ".join(part for part in (f"{plans} plan{'' if plans == 1 else 's'}" if plans else None, f"{new} new" if new else None) if part)
-        out.append({**summary, "plans": plans, "unread": new, "line": line or ("Helping on a plan" if org_id in helping and org_id not in member_of else "")})
+        out.append({**summary, "plans": plans, "unread": new, "line": line or fallback, "inbox_uuid": inbox.conversation_uuid if inbox else None})
     return out
 
 
@@ -176,8 +188,12 @@ def home(db: Session, current_user: PublicUser) -> dict:
     """CN-10: the learner's team, then their organizations, then their recent threads (Opportunities near you is the web's)."""
     from src.services.connect import inbox
 
+    from src.services.connect import topics
+
     inbox.deliver(db, current_user)
     user_id = int(current_user.id)  # type: ignore[arg-type]
+    topics.ensure_platform_inbox(db, user_id)
+    db.commit()
     listed = threads(db, current_user)["threads"]
     return {"team": team(db, user_id), "organizations": organizations(db, user_id, listed), "recent": listed[:RECENT], "more": max(0, len(listed) - RECENT)}
 
@@ -192,7 +208,8 @@ def organization(db: Session, current_user: PublicUser, org_uuid: str) -> dict:
     if not org or org.id not in {item["id"] for item in organizations(db, user_id)}:
         raise HTTPException(status_code=404, detail="Organization not found")
     plans = [{"goal_uuid": goal.goal_uuid, "title": goal.title, "status": _value(goal.status), "icon": (goal.details or {}).get("icon")} for goal in _plans_from(db, int(org.id), user_id)]  # type: ignore[arg-type]
-    return {"org": {**org_summary(db, int(org.id)), "description": org.description or ""}, "plans": plans, "threads": threads(db, current_user, org_uuid=org_uuid)["threads"]}  # type: ignore[arg-type,dict-item]
+    inbox = next((item["inbox_uuid"] for item in organizations(db, user_id) if item["id"] == org.id), None)
+    return {"org": {**org_summary(db, int(org.id)), "description": org.description or "", "inbox_uuid": inbox}, "plans": plans, "threads": threads(db, current_user, org_uuid=org_uuid)["threads"]}  # type: ignore[arg-type,dict-item]
 
 
 def person(db: Session, current_user: PublicUser, username: str) -> dict:

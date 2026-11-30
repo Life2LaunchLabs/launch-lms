@@ -28,7 +28,7 @@ export interface ThreadRow {
   status: string
 }
 
-export interface HomeOrg extends OrgSummary { plans: number; unread: number; line: string }
+export interface HomeOrg extends OrgSummary { plans: number; unread: number; line: string; inbox_uuid: string | null }
 
 /** Connect home (CN-10): the learner's team, their organizations, then recent threads. */
 export interface ConnectHome { team: PersonSummary[]; organizations: HomeOrg[]; recent: ThreadRow[]; more: number }
@@ -36,7 +36,7 @@ export interface ConnectHome { team: PersonSummary[]; organizations: HomeOrg[]; 
 /** A room All threads can be narrowed to (CN-20). Coach shows Coach's rooms. */
 export type ThreadRoomFilter = 'main' | 'team' | 'staff' | 'coach'
 
-export interface OrgPage { org: OrgSummary & { description: string }; plans: Array<{ goal_uuid: string; title: string; status: string; icon?: string | null }>; threads: ThreadRow[] }
+export interface OrgPage { org: OrgSummary & { description: string; inbox_uuid: string | null }; plans: Array<{ goal_uuid: string; title: string; status: string; icon?: string | null }>; threads: ThreadRow[] }
 export interface PersonPage { person: PersonSummary; portfolio: { username: string } | null; threads: ThreadRow[] }
 
 export const connectHomeKeys = {

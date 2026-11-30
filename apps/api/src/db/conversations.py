@@ -63,6 +63,22 @@ class ConversationMessage(SQLModel, table=True):
     # The room it's in: "all" (Main thread), "team" (My team) or "staff" (Staff notes, Staff only).
     # See services/connect/rooms.py and visibility.py.
     visibility: str = Field(default="all", sa_column=Column(String, nullable=False, server_default="all"))
+    # In an organization's inbox: the topic it belongs to (services/connect/inbox.py).
+    topic_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("conversationtopic.id", ondelete="SET NULL"), nullable=True, index=True))
+    creation_date: str = ""
+    update_date: str = ""
+
+
+class ConversationTopic(SQLModel, table=True):
+    """A subject a learner starts in an organization's inbox (CN-60). Everyone who answers the inbox reads it (CN-62)."""
+
+    __tablename__ = "conversationtopic"
+
+    id: int | None = Field(default=None, primary_key=True)
+    topic_uuid: str = Field(index=True, unique=True)
+    conversation_id: int = Field(sa_column=Column(Integer, ForeignKey("conversation.id", ondelete="CASCADE"), nullable=False, index=True))
+    title: str = Field(sa_column=Column(String, nullable=False))
+    created_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
     creation_date: str = ""
     update_date: str = ""
 
