@@ -29,7 +29,7 @@ export default function EditSheet({ open, onOpenChange, color, title, descriptio
         {description ? <DialogDescription>{description}</DialogDescription> : <DialogDescription className="sr-only">{tr('goals.edit_sheet.changes_save_when_you_press', 'Changes save when you press the button below.')}</DialogDescription>}
       </div>
       {children}
-      {footer ? <div className="sticky bottom-0 -mx-5 -mb-5 flex justify-end gap-2 border-t border-border/60 bg-popover px-5 py-3 sm:static sm:m-0 sm:border-0 sm:p-0 sm:pt-1">{footer}</div> : null}
+      {footer ? <div className="sticky bottom-[calc(-1*max(1.25rem,env(safe-area-inset-bottom)))] -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex justify-end gap-2 border-t border-border/60 bg-popover px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:m-0 sm:border-0 sm:p-0 sm:pt-1">{footer}</div> : null}
     </DialogContent>
   </Dialog>
 }
