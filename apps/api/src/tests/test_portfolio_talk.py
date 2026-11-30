@@ -28,6 +28,9 @@ def _portfolio(db) -> dict:
     project = portfolio_service.create_project(ProjectItemCreate(title="Barn rebuild"), _user(LEARNER), db)
     portfolio_service.create_project(ProjectItemCreate(title="Diary", visibility=PortfolioVisibility.PRIVATE), _user(LEARNER), db)
     portfolio_people.add_person(db, _user(LEARNER), PortfolioPersonCreate(handle="sam", role="commenter"))
+    from src.services.connect import team
+
+    team.answer(db, _user(OTHER), "user_2", True)  # CN-51: Sam joins once he accepts.
     return {"portfolio_uuid": portfolio.portfolio_uuid, "experience": entry["timeline_uuid"], "project": project["project_uuid"]}
 
 

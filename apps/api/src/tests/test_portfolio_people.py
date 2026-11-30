@@ -22,7 +22,19 @@ def _session():
 
 
 def _add(db, handle: str, role: str = "viewer") -> dict:
-    return portfolio_people.add_person(db, _user(LEARNER), PortfolioPersonCreate(handle=handle, role=role))
+    """The learner adds someone, and they accept (CN-51: an invited person joins only once they accept)."""
+    from sqlmodel import col, select
+
+    from src.db.portfolio_people import PortfolioPerson
+    from src.db.users import User
+    from src.services.connect import team
+
+    added = portfolio_people.add_person(db, _user(LEARNER), PortfolioPersonCreate(handle=handle, role=role))
+    user = db.exec(select(User).where((col(User.username) == handle.lstrip("@")) | (col(User.email) == handle))).first()
+    if user and db.exec(select(PortfolioPerson).where(PortfolioPerson.user_id == user.id, PortfolioPerson.status == "invited")).first():
+        team.answer(db, _user(int(user.id)), "user_2", True)
+        added = portfolio_people.list_people(db, _user(LEARNER))
+    return added
 
 
 def test_a_private_portfolio_opens_only_for_the_people_on_it():
@@ -36,9 +48,9 @@ def test_a_private_portfolio_opens_only_for_the_people_on_it():
         assert [choice["key"] for choice in listed["choices"]] == ["viewer", "commenter"]
         shell = portfolio_people.shared_shell(db, _user(OTHER), 1, "lee")
         assert shell["access"] == {"role": "viewer", "can_comment": False, "shared_privately": True, "plans": False}
-        # They hear about it in their chat, which also means they can now message each other.
-        assert chats.list_chats(db, _user(OTHER))["chats"][0]["last_message"]["card"]["type"] == "portfolio_shared"
+        # Once they accept they know each other, without a direct chat of their own (CN-52: they talk in the team thread).
         assert people.knows(db, OTHER, LEARNER)
+        assert chats._direct(db, LEARNER, OTHER) is None
         with pytest.raises(HTTPException):
             portfolio_people.shared_shell(db, _user(ADMIN), 1, "lee")
         portfolio_people.remove_person(db, _user(LEARNER), "user_3")
@@ -50,8 +62,9 @@ def test_blocking_the_owner_takes_away_access():
     with _session() as db:
         portfolio_service.get_or_create_portfolio(_user(LEARNER), db)
         _add(db, "s@example.com", "commenter")
-        chat = chats.list_chats(db, _user(LEARNER))["chats"][0]
-        chats.block(db, _user(LEARNER), chat["conversation_uuid"])
+        chat = chats.ensure_direct(db, LEARNER, OTHER)
+        db.commit()
+        chats.block(db, _user(LEARNER), chat.conversation_uuid)
         assert portfolio_people.role_for(db, db.exec(select(Portfolio)).one(), OTHER) is None
         with pytest.raises(HTTPException):
             _add(db, "@sam")

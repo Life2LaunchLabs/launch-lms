@@ -12,7 +12,7 @@ import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { OrgMark } from '@components/Connect/ConnectOrgs'
 import { MessageText } from '@components/Connect/workspace/tags'
 import { chatTime } from '@components/Connect/chatTime'
-import { connectApi } from '@services/connect/connect'
+import { connectApi, type ChatMessage } from '@services/connect/connect'
 import { EARLIER, topicApi, topicKeys, type Inbox, type InboxTopic, type InboxTopicRow } from '@services/connect/topics'
 
 const REFRESH_MS = 5_000
@@ -26,14 +26,14 @@ function dayLabel(iso: string) {
 }
 
 /** Each item's day label, only where the day changes. */
-function headers(stamps: string[]): Array<string | null> {
+export function headers(stamps: string[]): Array<string | null> {
   return stamps.map((stamp, index) => {
     const day = dayLabel(stamp)
     return index && dayLabel(stamps[index - 1]) === day ? null : day
   })
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
+export function Notice({ children }: { children: React.ReactNode }) {
   return <p className="mx-auto flex w-full max-w-[760px] items-start gap-2 rounded-xl bg-muted/70 px-3 py-2 text-[13px] leading-5 text-muted-foreground"><Lock size={14} className="mt-[3px] shrink-0" aria-hidden="true" />{children}</p>
 }
 
@@ -181,28 +181,37 @@ function TopicCard({ row, onOpen }: { row: InboxTopicRow; onOpen: () => void }) 
 
 function TopicMessages({ topic }: { topic?: InboxTopic }) {
   if (!topic) return <div className="mx-auto flex max-w-[760px] flex-col gap-3"><Skeleton className="h-10 rounded-xl" /><Skeleton className="h-24 rounded-2xl" /></div>
-  const days = headers(topic.messages.map((message) => message.creation_date))
   return <div className="mx-auto flex max-w-[760px] flex-col gap-2">
     <Notice>{topic.readers}</Notice>
-    <ol className="flex flex-col" aria-label={topic.title}>
-      {topic.messages.map((message, index) => {
-        const header = days[index]
-        const previous = topic.messages[index - 1]
-        const first = !previous || previous.sender?.id !== message.sender?.id || Boolean(header)
-        const mine = message.mine
-        return <li key={message.message_uuid} className="flex flex-col">
-          {header ? <p className="my-3 text-center text-xs font-medium text-muted-foreground">{header}</p> : null}
-          <div className={cn('flex items-end gap-2', mine ? 'justify-end' : 'justify-start', first ? 'mt-2' : 'mt-0.5')}>
-            {!mine ? <span className="w-7 shrink-0">{first ? <PersonAvatar user={message.sender as any} size="xs" /> : null}</span> : null}
-            <div className={cn('flex max-w-[80%] flex-col', mine ? 'items-end' : 'items-start')}>
-              {first && !mine ? <span className="mb-0.5 px-1 text-xs text-muted-foreground">{message.sender?.name}</span> : null}
-              <div className={cn('rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed', mine ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-muted text-foreground')} title={chatTime(message.creation_date)}>
-                <MessageText body={message.body} refs={message.refs} />
-              </div>
+    <MessageList messages={topic.messages} label={topic.title} />
+  </div>
+}
+
+/** A topic's messages, oldest first, with a day label where the day changes. `byline` adds to a sender's name. */
+export function MessageList({ messages, label, byline }: {
+  messages: ChatMessage[]; label: string
+  byline?: (message: ChatMessage) => string | null // eslint-disable-line no-unused-vars
+}) {
+  const days = headers(messages.map((message) => message.creation_date))
+  return <ol className="flex flex-col" aria-label={label}>
+    {messages.map((message, index) => {
+      const header = days[index]
+      const previous = messages[index - 1]
+      const first = !previous || previous.sender?.id !== message.sender?.id || Boolean(header)
+      const mine = message.mine
+      const extra = byline?.(message)
+      return <li key={message.message_uuid} className="flex flex-col">
+        {header ? <p className="my-3 text-center text-xs font-medium text-muted-foreground">{header}</p> : null}
+        <div className={cn('flex items-end gap-2', mine ? 'justify-end' : 'justify-start', first ? 'mt-2' : 'mt-0.5')}>
+          {!mine ? <span className="w-7 shrink-0">{first ? <PersonAvatar user={message.sender as any} size="xs" /> : null}</span> : null}
+          <div className={cn('flex max-w-[80%] flex-col', mine ? 'items-end' : 'items-start')}>
+            {first && !mine ? <span className="mb-0.5 px-1 text-xs text-muted-foreground">{message.sender?.name}{extra ? ` · ${extra}` : ''}</span> : null}
+            <div className={cn('rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed', mine ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-muted text-foreground')} title={chatTime(message.creation_date)}>
+              <MessageText body={message.body} refs={message.refs} />
             </div>
           </div>
-        </li>
-      })}
-    </ol>
-  </div>
+        </div>
+      </li>
+    })}
+  </ol>
 }

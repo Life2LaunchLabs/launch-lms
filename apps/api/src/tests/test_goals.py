@@ -6,7 +6,7 @@ from sqlmodel import SQLModel, Session, create_engine, select
 
 from src.db.canvas import CanvasConnection, CanvasCourseGroup
 from src.db.coach import CoachPlaybook, CoachPolicy, CoachProviderKey
-from src.db.conversations import Conversation, ConversationMember, ConversationMessage, ConversationMessageRef, ConversationReaction, ConversationTopic
+from src.db.conversations import Conversation, ConversationMember, ConversationMessage, ConversationMessageRef, ConversationReaction, ConversationTopic, ConversationTopicMember
 from src.db.coach_notes import CoachNote
 from src.db.organization_join_requests import OrganizationJoinRequest
 from src.db.organization_removals import OrganizationRemoval
@@ -69,7 +69,7 @@ def _session() -> Session:
         GoalStep.__table__, StepProgress.__table__, StepEntry.__table__, GoalStory.__table__, CoachNote.__table__, Portfolio.__table__,
         CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, UserGroupStaff.__table__, OrganizationConfig.__table__,
         # Goals keep their chats in step (services/connect/workspace.py).
-        Conversation.__table__, ConversationMember.__table__, ConversationMessage.__table__, ConversationMessageRef.__table__, ConversationReaction.__table__, ConversationTopic.__table__,
+        Conversation.__table__, ConversationMember.__table__, ConversationMessage.__table__, ConversationMessageRef.__table__, ConversationReaction.__table__, ConversationTopic.__table__, ConversationTopicMember.__table__,
         # Marketplace permission to use another organization's template (services/goals/template_marketplace.py).
         GoalTemplateListing.__table__, GoalTemplateAuthorization.__table__, GoalTemplateLearnerAccess.__table__,
         # Learners asking for a plan show in Threads (services/school/plan_requests.py).

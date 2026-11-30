@@ -3,7 +3,9 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ChevronRight, MessagesSquare } from 'lucide-react'
+import { ChevronRight, MessagesSquare, Users } from 'lucide-react'
+import toast from 'react-hot-toast'
+import { Button } from '@components/ui/button'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 import { Skeleton } from '@components/ui/skeleton'
@@ -14,6 +16,7 @@ import ThreadList from '@components/Connect/home/ThreadList'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { getOrgLogoMediaDirectory } from '@services/media/media'
 import { connectHomeApi, connectHomeKeys, type ConnectHome as HomeData, type HomeOrg } from '@services/connect/home'
+import { teamApi } from '@services/connect/team'
 import type { PersonSummary } from '@services/goals/types'
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'
@@ -43,6 +46,34 @@ function TeamCard({ team, href }: { team: PersonSummary[]; href: string }) {
     {count ? <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">{team.slice(0, 3).map((person) => <span key={person.id} className="rounded-full ring-2 ring-card"><PersonAvatar user={person as any} size="md" /></span>)}</span>
       : <ChevronRight size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />}
   </Link>
+}
+
+/** Someone invited the viewer onto their team (CN-51): they join only once they accept. */
+function Invitation({ learner, token, onAnswered }: { learner: PersonSummary; token?: string; onAnswered: () => void }) {
+  const [busy, setBusy] = React.useState(false)
+  const answer = async (accept: boolean) => {
+    setBusy(true)
+    try {
+      await teamApi.answer(String(learner.user_uuid), accept, token)
+      if (accept) toast.success(tr('connect.home.joined', 'You’re on {{name}}’s team', { name: learner.name }))
+      onAnswered()
+    } catch (answerError: any) {
+      toast.error(answerError?.message || tr('connect.chat_pane.that_didn_t_work', 'That didn’t work'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <article className="flex flex-wrap items-center gap-3 rounded-3xl border border-border bg-card p-4" data-team-invitation>
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><Users size={18} aria-hidden="true" /></span>
+    <span className="min-w-0 flex-1 basis-48">
+      <span className="block font-semibold">{tr('connect.home.invited_you', '{{name}} invited you to their team', { name: learner.name })}</span>
+      <span className="block text-[13px] text-muted-foreground">{tr('connect.home.invited_line', 'You’ll see only what they choose to share.')}</span>
+    </span>
+    <span className="flex shrink-0 gap-2">
+      <Button type="button" variant="outline" size="sm" className="rounded-full" disabled={busy} onClick={() => answer(false)}>{tr('connect.home.decline', 'Decline')}</Button>
+      <Button type="button" size="sm" className="rounded-full font-bold" disabled={busy} onClick={() => answer(true)}>{tr('connect.home.accept', 'Accept')}</Button>
+    </span>
+  </article>
 }
 
 function OrgTile({ org, href }: { org: HomeOrg; href: string }) {
@@ -87,7 +118,20 @@ export default function ConnectHome({ orgslug, settings }: { orgslug: string; se
     {error && !data ? <p className="rounded-2xl border border-border p-6 text-center text-sm text-muted-foreground">{tr('connect.home.didnt_load', 'Connect didn’t load.')} <button type="button" className="font-semibold underline" onClick={() => mutate()}>{tr('connect.connect_view.try_again', 'Try again')}</button></p>
       : !data ? <HomeSkeleton />
       : <div className="flex flex-col gap-8">
-        <TeamCard team={data.team} href={href(routePaths.org.portfolio() + '/people')} />
+        {data.invitations.length ? <section aria-label={tr('connect.home.invitations', 'Invitations')} className="flex flex-col gap-2.5">
+          {data.invitations.map((item) => <Invitation key={item.learner.user_uuid} learner={item.learner} token={token} onAnswered={() => mutate()} />)}
+        </section> : null}
+        <TeamCard team={data.team} href={href(routePaths.org.team())} />
+        {data.teams.length ? <section aria-label={tr('connect.home.teams_you_are_on', 'Teams you’re on')}>
+          <SectionHeader title={tr('connect.home.teams_you_are_on', 'Teams you’re on')} />
+          <ul className="flex flex-col gap-2.5">
+            {data.teams.map((person) => <li key={person.user_uuid}><Link href={href(routePaths.org.connectPerson(person.username))} className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
+              <PersonAvatar user={person as any} size="md" />
+              <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{person.name}</span><span className="block truncate text-xs text-muted-foreground">{tr('connect.home.on_their_team', 'You’re on their team')}</span></span>
+              <ChevronRight size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link></li>)}
+          </ul>
+        </section> : null}
         {data.organizations.length ? <section aria-label={tr('connect.home.your_organizations', 'Your organizations')}>
           <SectionHeader title={tr('connect.home.your_organizations', 'Your organizations')} />
           <div className={cn('-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0')}>
