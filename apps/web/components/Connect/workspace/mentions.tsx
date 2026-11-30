@@ -112,7 +112,8 @@ export function useMentionInput({ people, value, setValue, input }: {
   }
   const optionId = (index: number) => `${id}-option-${index}`
   const inputProps = {
-    role: 'combobox' as const, 'aria-autocomplete': 'list' as const, 'aria-expanded': open, 'aria-controls': open ? id : undefined,
+    // Still a textbox (its name and role stay what people and tests know it by), pointing at the list while it's open.
+    'aria-autocomplete': 'list' as const, 'aria-controls': open ? id : undefined,
     'aria-activedescendant': open ? optionId(current) : undefined,
     onSelect: track, onClick: track, onKeyUp: (event: React.KeyboardEvent) => { if (!['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key) || !open) track() },
   }
