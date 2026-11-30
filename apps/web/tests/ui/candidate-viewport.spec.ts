@@ -10,7 +10,8 @@ test('BOT-217 populated Coach and candidate viewport', async ({ page }, testInfo
     if (path.endsWith('/announcements')) return route.fulfill({ json: { unread: [], items: [{ id: 'viewport', title: longText, message: longText.repeat(8), published_at: '2026-09-10T17:00:00Z' }] } })
     return route.fulfill({ json: [] })
   })
-  await page.route('**/api/v1/hub/conversations?*', route => route.fulfill({ json: Array.from({ length: 12 }, (_, i) => ({ conversation_uuid: `viewport-${i}`, title: `Synthetic recent conversation ${i + 1}: ${longText}`, updated_at: '2026-09-10T17:00:00Z', resource_count: i })) }))
+  // Coach home lists the learner's Coach rooms and Unfiled chats (CN-21); fill it with long synthetic chats.
+  await page.route('**/api/v1/hub/coach/rooms?*', route => route.fulfill({ json: { rooms: [], unfiled: Array.from({ length: 12 }, (_, i) => ({ conversation_uuid: `viewport-${i}`, title: `Synthetic recent conversation ${i + 1}: ${longText}`, created_at: '2026-09-10T17:00:00Z', updated_at: '2026-09-10T17:00:00Z', message_count: i + 1, latest: { role: 'assistant', text: longText }, contexts: [] })) } }))
   for (const theme of ['light', 'dark']) {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme)
     for (const viewport of [{ width: 1280, height: 551 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
