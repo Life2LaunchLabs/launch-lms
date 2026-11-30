@@ -82,6 +82,30 @@ def test_a_finished_goal_gets_its_story_as_an_activity():
         assert len(db.exec(select(GoalStory).where(GoalStory.goal_id == goal.id)).all()) == 2
 
 
+def test_along_the_way_needs_real_stages_not_a_lone_default_one():
+    """FEED-712: a plan with no stages of its own has one default stage; its name alone is no milestone."""
+    with _session() as db:
+        goal = _finished_goal(db)
+        stage = db.exec(select(GoalStage).where(GoalStage.goal_id == goal.id)).one()
+        stage.title, stage.milestone = "This week", ""
+        db.add(stage)
+        db.commit()
+        assert "milestones" not in [slide["kind"] for slide in story.write_slides(db, goal)]
+
+        # A lone stage with its own milestone text still has something to say.
+        stage.milestone = "Ran 5k without stopping"
+        db.add(stage)
+        db.commit()
+        assert next(slide for slide in story.write_slides(db, goal) if slide["kind"] == "milestones")["items"] == ["Ran 5k without stopping"]
+
+        # Two named stages show both.
+        stage.milestone = ""
+        db.add(stage)
+        db.add(GoalStage(stage_uuid="goal_stage_second", goal_id=int(goal.id), position=1, title="Race week"))
+        db.commit()
+        assert next(slide for slide in story.write_slides(db, goal) if slide["kind"] == "milestones")["items"] == ["This week", "Race week"]
+
+
 def test_only_a_finished_goal_its_learner_can_see_has_a_story():
     with _session() as db:
         goal = _finished_goal(db)
