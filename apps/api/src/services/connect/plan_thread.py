@@ -130,6 +130,7 @@ def thread(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
         "org": {"org_uuid": org.org_uuid, "name": org.name, "slug": org.slug} if org else None, "learner": learner,
         "mine": viewer == rooms.learner_of(goal), "external": rooms.external(goal),
         "rooms": _room_rows(db, goal, conversation, viewer, readable),
+        "default_room": workspace.default_room(db, conversation, viewer) if conversation and readable else None,
         "progress": topic["progress"], "status": topic["status"], "steps": steps,
         "main_request": _request_dict(db, goal, request) if request else None,
         "team_options": viewer == rooms.learner_of(goal),
