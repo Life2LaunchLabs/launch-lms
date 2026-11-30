@@ -166,6 +166,16 @@ def test_cn20_staff_have_no_my_team_so_their_own_chats_sit_in_main_thread():
         assert chat.conversation_uuid not in uuids(PARENT, "main")
 
 
+def test_cn20_all_threads_tells_staff_from_any_organization_their_room_choice():
+    """CN-20: the list says whether the viewer is staff anywhere, so a school's staff get Staff only even on the
+    main site, where the current organization isn't their school; learners keep My team."""
+    with _session() as db:
+        _setup(db)
+        assert home.threads(db, _user(COACH), "main")["staff"] is True
+        assert home.threads(db, _user(LEARNER), "main")["staff"] is False
+        assert home.threads(db, _user(PARENT), "team")["staff"] is False
+
+
 def test_the_safety_rules_hold_over_the_api_for_the_wrong_person():
     """CN-03, CN-04, CN-05, CN-33, CN-112 through the routes: nothing leaks to the wrong person."""
     import asyncio

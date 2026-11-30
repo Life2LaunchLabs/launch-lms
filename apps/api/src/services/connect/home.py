@@ -136,7 +136,8 @@ def threads(db: Session, current_user: PublicUser, room: str | None = None, org_
             raise HTTPException(status_code=404, detail="Organization not found")
         org_id = int(org.id)  # type: ignore[arg-type]
     user_id = int(current_user.id)  # type: ignore[arg-type]
-    direct_room = MAIN if _staff_anywhere(db, user_id) else TEAM
+    staff = _staff_anywhere(db, user_id)
+    direct_room = MAIN if staff else TEAM
     rows = []
     for conversation, member in _my_threads(db, user_id):
         if org_id is not None and conversation.org_id != org_id:
@@ -144,7 +145,8 @@ def threads(db: Session, current_user: PublicUser, room: str | None = None, org_
         row = thread_row(db, conversation, member, user_id, room, direct_room)
         if row:
             rows.append(row)
-    return {"room": room or MAIN, "threads": rows, "unread": sum(row["unread"] for row in rows)}
+    # `staff` decides the room choice (CN-20) wherever All threads opens, the main site included.
+    return {"room": room or MAIN, "staff": staff, "threads": rows, "unread": sum(row["unread"] for row in rows)}
 
 
 # Home
