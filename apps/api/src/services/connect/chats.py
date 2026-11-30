@@ -106,12 +106,12 @@ def ensure_direct(db: Session, a: int, b: int) -> Conversation | None:
 
 
 def post(db: Session, conversation: Conversation, sender_id: int | None, body: str, kind: str = "text", card: dict | None = None, refs: list[dict] | None = None,
-         message_uuid: str | None = None, staff_only: bool = False, room: str | None = None) -> ConversationMessage:
+         message_uuid: str | None = None, staff_only: bool = False, room: str | None = None, topic_id: int | None = None) -> ConversationMessage:
     now = _stamp()
     room = visibility.STAFF if staff_only else room or visibility.ALL
     message = ConversationMessage(
         message_uuid=message_uuid or f"chat_message_{uuid4()}", conversation_id=int(conversation.id), sender_user_id=sender_id,  # type: ignore[arg-type]
-        kind=kind, body=body, card=card, refs=refs or None, visibility=room, creation_date=now, update_date=now,
+        kind=kind, body=body, card=card, refs=refs or None, visibility=room, topic_id=topic_id, creation_date=now, update_date=now,
     )
     # A staff-only message doesn't move the chat up learners' lists.
     if room != visibility.STAFF:
@@ -314,19 +314,14 @@ def open_direct(db: Session, current_user: PublicUser, payload: DirectChatOpen) 
     return get_chat(db, current_user, conversation.conversation_uuid)
 
 
-def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: str, scope: dict | None = None, share: dict[str, list[str]] | None = None,
-         staff_only: bool = False, room: str | None = None) -> dict:
-    """Send a message. Tagging your plan from elsewhere asks first whether to share it with the people here who can't see it.
+def writing_room(db: Session, conversation: Conversation, user_id: int, staff_only: bool = False, room: str | None = None) -> tuple[bool, str | None]:
+    """Where a message this person writes goes: (staff only, the room it's stored in). Refuses a room they can't write in."""
+    from src.services.connect import workspace
 
-    Staff can send it staff only, in a learner's chat with the organization or an assignment's group chat.
-    """
-    from src.services.connect import linking, workspace
-
-    conversation, member = _membership(db, conversation_uuid, current_user.id)
     if conversation.kind == "goal":
-        room = visibility.STAFF if staff_only else room or workspace.default_room(db, conversation, current_user.id)
+        room = visibility.STAFF if staff_only else room or workspace.default_room(db, conversation, user_id)
         staff_only = room == visibility.STAFF
-        if not workspace.can_post_in(db, conversation, current_user.id, room):
+        if not workspace.can_post_in(db, conversation, user_id, room):
             raise HTTPException(status_code=403, detail="You can't write in that room of this thread")
     elif room not in (None, visibility.ALL, visibility.STAFF):
         raise HTTPException(status_code=422, detail="Only plan threads have that room")
@@ -337,10 +332,25 @@ def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: st
             from src.services.connect import group_thread
 
             # How learners reply in a group thread is the group's setting (CN-92).
-            room = group_thread.learner_room(db, conversation, current_user.id)
-    if staff_only and not visibility.sees_staff(db, conversation, current_user.id):
+            room = group_thread.learner_room(db, conversation, user_id)
+    if staff_only and not visibility.sees_staff(db, conversation, user_id):
         raise HTTPException(status_code=403, detail="Only staff can send staff-only messages, in a learner's or a group's messages")
+    return staff_only, room
+
+
+def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: str, scope: dict | None = None, share: dict[str, list[str]] | None = None,
+         staff_only: bool = False, room: str | None = None, topic_id: int | None = None) -> dict:
+    """Send a message (in an inbox's or a team thread's topic, when ``topic_id`` says which). Tagging your plan from elsewhere asks first whether to share it with the people here who can't see it.
+
+    Staff can send it staff only, in a learner's chat with the organization or an assignment's group chat.
+    """
+    from src.services.connect import linking, mentions, workspace
+
+    conversation, member = _membership(db, conversation_uuid, current_user.id)
+    staff_only, room = writing_room(db, conversation, int(current_user.id), staff_only, room)  # type: ignore[arg-type]
     text, refs, rows = workspace.prepare(db, conversation, body or "", current_user.id, scope)
+    # A mention only of someone who can read the room it's written in (CN-121, CN-122): anyone else is dropped unnamed.
+    text, refs = mentions.keep_readers(db, conversation, int(current_user.id), text, refs, visibility.STAFF if staff_only else room or visibility.ALL, topic_id)  # type: ignore[arg-type]
     if not text:
         raise HTTPException(status_code=422, detail="Write a message first")
     if not workspace.can_post(db, conversation, current_user.id):
@@ -366,7 +376,7 @@ def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: st
         raise HTTPException(status_code=409, detail={"code": "needs_access", "plans": blind})
     shared = {item["goal_uuid"]: linking.share(db, current_user, conversation, item["goal_uuid"], (share or {}).get(item["goal_uuid"]) or [])
               for item in blind if (share or {}).get(item["goal_uuid"])}
-    message = post(db, conversation, current_user.id, text, refs=refs, staff_only=staff_only, room=room)
+    message = post(db, conversation, current_user.id, text, refs=refs, staff_only=staff_only, room=room, topic_id=topic_id)
     workspace.attach(db, message, rows)
     if conversation.kind == "cohort":
         from src.services.connect import group_thread

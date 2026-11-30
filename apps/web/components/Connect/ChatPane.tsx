@@ -55,6 +55,10 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
   const token = useConnectToken()
   const router = useRouter()
   const initialFilter = useLinkedFilter()
+  // A link to a message in its room, as a mention's email gives (CN-123): `?message=…&room=…`.
+  const search = useSearchParams()
+  const linkedRoom = search?.get('room')
+  const linkedMessage = search?.get('message') || null
   const { mutate: mutateGlobal } = useSWRConfig()
   const [sheet, setSheet] = React.useState<'block' | 'report' | null>(null)
   const [opened, setOpened] = React.useState<Chat | undefined>()
@@ -95,7 +99,8 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
 
   // A plan's own thread opens as a plan thread: its rooms, steps and thread info (TH-7).
   const planGoal = probe?.kind === 'goal' ? probe.topics[0]?.goal_uuid : undefined
-  if (planGoal && !bare) return <PlanThread goalUuid={planGoal} token={token} orgslug={orgslug} initialStep={initialFilter.goal_uuid === planGoal ? initialFilter.step_uuid || null : null}
+  if (planGoal && !bare) return <PlanThread goalUuid={planGoal} token={token} orgslug={orgslug} focusMessage={linkedMessage}
+    initialRoom={linkedRoom === 'team' || linkedRoom === 'staff' || linkedRoom === 'all' ? linkedRoom : linkedMessage ? 'all' : undefined} initialStep={initialFilter.goal_uuid === planGoal ? initialFilter.step_uuid || null : null}
     planHref={getUriWithOrg(orgslug, routePaths.org.plan(planGoal))} onBack={() => router.push(listHref)} backLabel={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} />
 
   // An organization's inbox opens as its topics (TH-2).

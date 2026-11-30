@@ -18,7 +18,7 @@ from src.db.conversations import Conversation, ConversationMember, ConversationM
 from src.db.goals import DONE_STEP_STATUSES, Goal, GoalOwnership, GoalSource, GoalStage, GoalStatus, GoalStep, StepProgress, StepStatus
 from src.db.organizations import Organization
 from src.db.resources import Resource
-from src.db.goal_sharing import PlanCollaborator, PlanCollaboratorRequestCreate, PlanInvitationCreate, PlanRole
+from src.db.goal_sharing import PlanCollaborator, PlanRole
 from src.db.users import PublicUser, User
 from src.services.connect import chats, cohort, pairs, people, portfolio_talk, rooms, visibility
 from src.services.goals import access
@@ -34,7 +34,6 @@ ORG_MENTION = "org_mention"
 TOKEN = re.compile(r"<(plan|step|user|org|resource):([A-Za-z0-9_.-]+)(?:/([A-Za-z0-9_.-]+))?>")
 # Plans a chat is about: waiting to be accepted, under way, or finished.
 LIVE = (GoalStatus.PENDING.value, GoalStatus.ACTIVE.value, GoalStatus.FINISHED.value)
-INVITE_ROLE = "commenter"
 ORG_SOURCES = (GoalSource.ASSIGNMENT.value, GoalSource.JOINED.value)
 
 
@@ -435,50 +434,18 @@ def goal_chat(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
 # Sending
 
 
-def _bring_in(db: Session, current_user: PublicUser, goal: Goal, target: User, body: str) -> str:
-    """Someone tagged who can't see the plan: invite them as a Commenter, or ask the plan's admins to."""
-    from src.services.goals import sharing
-
-    granted = access.capabilities(db, goal, current_user.id)
-    try:
-        if "manage_collaborators" in granted:
-            sharing.create_invitation(db, current_user, goal.goal_uuid, PlanInvitationCreate(email=target.email, role_key=INVITE_ROLE))
-            return "invited"
-        if "request_collaborators" in granted:
-            sharing.create_collaborator_request(db, current_user, goal.goal_uuid, PlanCollaboratorRequestCreate(email=target.email, role_key=INVITE_ROLE, message=body[:200]))
-            return "requested"
-    except HTTPException as error:
-        # Already invited or already asked for: the earlier invitation or request still stands.
-        if error.status_code == 409:
-            return "invited" if "manage_collaborators" in granted else "requested"
-        raise
-    return "no_access"
-
-
 def after_send(db: Session, current_user: PublicUser, conversation: Conversation, message: ConversationMessage) -> list[dict]:
-    """What tagging people and organizations does: bring in people who can't see the plan, and tell a tagged organization."""
-    about_plans = conversation.kind in KINDS or conversation.kind == portfolio_talk.DIRECT
-    if not about_plans and not any(ref.get("kind") == "org" for ref in message.refs or []):
-        return []
-    members = {member.user_id for member in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id)).all()}
-    goals = {goal.goal_uuid: goal for goal in goals_in(db, conversation)} if about_plans else {}
-    tagged = [goals[ref["goal_uuid"]] for ref in message.refs or [] if ref.get("goal_uuid") in goals]
-    goal = tagged[0] if tagged else (next(iter(goals.values())) if len(goals) == 1 else None)
-    outcomes = []
-    staff_only = message.visibility == visibility.STAFF
-    for ref in message.refs or []:
-        if ref.get("kind") == "user":
-            user = db.exec(select(User).where(User.user_uuid == ref["user_uuid"])).first()
-            if not user or user.id == current_user.id:
-                continue
-            if staff_only:
-                # A staff-only message reaches staff alone: nobody else is told or brought in.
-                outcomes.append({"user": people.person(db, user.id), "status": "notified" if visibility.sees_staff(db, conversation, user.id) else "staff_only"})
-                continue
-            status = "notified" if user.id in members else _bring_in(db, current_user, goal, user, message.body) if goal else "not_here"
-            outcomes.append({"user": people.person(db, user.id), "status": status})
-        elif ref.get("kind") == "org" and not staff_only:
-            _tell_org(db, current_user, conversation, message, ref["org_uuid"])
+    """What tagging people and organizations does: tell the people mentioned (CN-123), and tell a tagged organization.
+
+    Everyone still mentioned can read the room (chats.send kept only them, CN-121), so nobody is brought in by a mention.
+    """
+    from src.services.connect import mentions
+
+    outcomes = mentions.tell(db, conversation, message, int(current_user.id))  # type: ignore[arg-type]
+    if message.visibility != visibility.STAFF:
+        for ref in message.refs or []:
+            if ref.get("kind") == "org":
+                _tell_org(db, current_user, conversation, message, ref["org_uuid"])
     return outcomes
 
 

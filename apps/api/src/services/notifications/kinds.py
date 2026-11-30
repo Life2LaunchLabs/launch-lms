@@ -104,6 +104,13 @@ def _message_unread(db: Session, event: NotificationEvent, org: Organization | N
     return Item(line=line, link=_org_path(org, path), link_label=label, subject=subject)
 
 
+def _mentioned(db: Session, event: NotificationEvent, org: Organization | None) -> Item:
+    from src.services.connect import notify
+
+    line, path, label, subject = notify.render_mention(db, event)
+    return Item(line=line, link=_org_path(org, path), link_label=label, subject=subject)
+
+
 def _team_step_done(db: Session, event: NotificationEvent, org: Organization | None) -> Item:
     from src.services.connect import notify
 
@@ -115,6 +122,12 @@ def _message_unread_check(db: Session, event: NotificationEvent) -> bool:
     from src.services.connect import notify
 
     return notify.still_unread(db, event)
+
+
+def _mention_check(db: Session, event: NotificationEvent) -> bool:
+    from src.services.connect import notify
+
+    return notify.still_mentioned(db, event)
 
 
 def _team_step_check(db: Session, event: NotificationEvent) -> bool:
@@ -160,12 +173,14 @@ RENDER: dict[str, Callable[[NotificationEvent, Organization | None], Item]] = {
 # Kinds whose wording reads the database (the message itself, checked readable just before).
 RENDER_WITH_DB: dict[str, Callable[[Session, NotificationEvent, Organization | None], Item]] = {
     "message_unread": _message_unread,
+    "mentioned": _mentioned,
     "team_step_done": _team_step_done,
 }
 
 STILL_RELEVANT: dict[str, Callable[[Session, NotificationEvent], bool]] = {
     "step_submitted": _still_waiting,
     "message_unread": _message_unread_check,
+    "mentioned": _mention_check,
     "team_step_done": _team_step_check,
     "support_requested": _support_still_open,
 }
