@@ -245,7 +245,7 @@ def post(db: Session, current_user: PublicUser, conversation_uuid: str, body: st
     """A message to everyone on the team, or in a topic this person reads."""
     conversation, member, learner = _open(db, current_user, conversation_uuid)
     found = _find(db, conversation, topic_uuid, learner, member.user_id) if topic_uuid else None
-    sent = chats.send(db, current_user, conversation_uuid, body)
+    sent = chats.send(db, current_user, conversation_uuid, body, topic_id=found.id if found else None)
     if found:
         message = db.exec(select(ConversationMessage).where(ConversationMessage.message_uuid == sent["message_uuid"])).one()
         message.topic_id, found.update_date = found.id, message.creation_date

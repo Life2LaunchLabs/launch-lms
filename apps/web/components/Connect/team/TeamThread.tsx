@@ -17,6 +17,7 @@ import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { MessageList, Notice, headers } from '@components/Connect/inbox/InboxThread'
 import { connectApi, type ChatMessage } from '@services/connect/connect'
 import { teamApi, teamKeys, type TeamMessage, type TeamThread as TeamThreadData, type TeamTopic, type TeamTopicRow } from '@services/connect/team'
+import { useMentionable, useMentionInput } from '@components/Connect/workspace/mentions'
 
 const REFRESH_MS = 5_000
 
@@ -38,6 +39,10 @@ export default function TeamThread({ conversationUuid, token, onBack, backLabel 
   const { data: topic, mutate: mutateTopic } = useSWR<TeamTopic>(token && open ? teamKeys.topic(conversationUuid, open) : null, () => teamApi.topic(conversationUuid, open!, token), { refreshInterval: REFRESH_MS })
   const [draft, setDraft] = React.useState('')
   const [sending, setSending] = React.useState(false)
+  const box = React.useRef<HTMLTextAreaElement>(null)
+  // @ offers the people who read where you're writing: everyone on the team, or the topic's people (CN-120).
+  const mentionable = useMentionable(conversationUuid, token, null, open)
+  const mention = useMentionInput({ people: mentionable, value: draft, setValue: setDraft, input: box })
 
   // A link can open a topic: /connect/{thread}?topic={topic}.
   React.useEffect(() => {
@@ -50,12 +55,13 @@ export default function TeamThread({ conversationUuid, token, onBack, backLabel 
   }, [conversationUuid, token, topic?.messages.length, thread?.messages.length])
 
   const send = async () => {
-    const body = draft.trim()
+    const body = mention.toBody(draft)
     if (!body || sending) return
     setSending(true)
     try {
       await teamApi.post(conversationUuid, body, open, token)
       setDraft('')
+      mention.reset()
       await (open ? mutateTopic() : mutate())
     } catch {
       toast.error(tr('connect.inbox.not_sent', 'That didn’t send. Try again.'))
@@ -119,9 +125,10 @@ export default function TeamThread({ conversationUuid, token, onBack, backLabel 
     </div>
 
     {canWrite ? <div className="shrink-0 px-3 pb-3 pt-2 md:px-6">
-      <form className="mx-auto flex max-w-[760px] items-end gap-2 rounded-[28px] border border-border bg-background py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[var(--org-primary-color)]" onSubmit={(event) => { event.preventDefault(); send() }}>
-        <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} aria-label={tr('connect.inbox.message', 'Message')} placeholder={placeholder}
-          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }}
+      <form className="relative mx-auto flex max-w-[760px] items-end gap-2 rounded-[28px] border border-border bg-background py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[var(--org-primary-color)]" onSubmit={(event) => { event.preventDefault(); send() }}>
+        {mention.menu}
+        <textarea ref={box} value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} aria-label={tr('connect.inbox.message', 'Message')} placeholder={placeholder} {...mention.inputProps}
+          onKeyDown={(event) => { if (mention.onKeyDown(event)) return; if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }}
           className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[15px] outline-none placeholder:text-muted-foreground" />
         <button type="submit" disabled={!draft.trim() || sending} aria-label={tr('connect.team.send', 'Send')}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white disabled:opacity-40 dark:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] focus-visible:ring-offset-2"><Send size={17} /></button>

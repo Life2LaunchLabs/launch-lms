@@ -14,6 +14,7 @@ import { MessageText } from '@components/Connect/workspace/tags'
 import { chatTime } from '@components/Connect/chatTime'
 import { connectApi, type ChatMessage } from '@services/connect/connect'
 import { EARLIER, topicApi, topicKeys, type Inbox, type InboxTopic, type InboxTopicRow } from '@services/connect/topics'
+import { useMentionable, useMentionInput } from '@components/Connect/workspace/mentions'
 
 const REFRESH_MS = 5_000
 
@@ -51,6 +52,9 @@ export default function InboxThread({ conversationUuid, token, onBack, backLabel
   const [draft, setDraft] = React.useState('')
   const [sending, setSending] = React.useState(false)
   const composer = React.useRef<HTMLTextAreaElement>(null)
+  // @ offers the people who read the topic you're writing in (CN-120).
+  const mentionable = useMentionable(conversationUuid, token, null, open && open !== EARLIER ? open : null)
+  const mention = useMentionInput({ people: mentionable, value: draft, setValue: setDraft, input: composer })
 
   React.useEffect(() => {
     if (!token) return
@@ -58,7 +62,7 @@ export default function InboxThread({ conversationUuid, token, onBack, backLabel
   }, [conversationUuid, token, topic?.messages.length])
 
   const send = async () => {
-    const body = draft.trim()
+    const body = mention.toBody(draft)
     if (!body || sending) return
     setSending(true)
     try {
@@ -70,6 +74,7 @@ export default function InboxThread({ conversationUuid, token, onBack, backLabel
         setOpen(started.topic_uuid)
       }
       setDraft('')
+      mention.reset()
       await mutate()
     } catch {
       toast.error(tr('connect.inbox.not_sent', 'That didn’t send. Try again.'))
@@ -129,9 +134,10 @@ export default function InboxThread({ conversationUuid, token, onBack, backLabel
     </div>
 
     {canWrite ? <div className="shrink-0 px-3 pb-3 pt-2 md:px-6">
-      <form className="mx-auto flex max-w-[760px] items-end gap-2 rounded-[28px] border border-border bg-background py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[var(--org-primary-color)]" onSubmit={(event) => { event.preventDefault(); send() }}>
-        <textarea ref={composer} value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} aria-label={tr('connect.inbox.message', 'Message')} placeholder={placeholder}
-          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }}
+      <form className="relative mx-auto flex max-w-[760px] items-end gap-2 rounded-[28px] border border-border bg-background py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[var(--org-primary-color)]" onSubmit={(event) => { event.preventDefault(); send() }}>
+        {mention.menu}
+        <textarea ref={composer} value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} aria-label={tr('connect.inbox.message', 'Message')} placeholder={placeholder} {...mention.inputProps}
+          onKeyDown={(event) => { if (mention.onKeyDown(event)) return; if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }}
           className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[15px] outline-none placeholder:text-muted-foreground" />
         <button type="submit" disabled={!draft.trim() || sending} aria-label={open ? tr('connect.inbox.send_reply', 'Send reply') : tr('connect.inbox.send_question', 'Send question')}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-600 text-white disabled:opacity-40 dark:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] focus-visible:ring-offset-2"><Send size={17} /></button>

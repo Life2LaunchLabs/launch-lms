@@ -10,7 +10,7 @@ from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, group_thread, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
+from src.services.connect import chats, cohort, group_thread, home, inbox, linking, mentions, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -153,6 +153,12 @@ async def unblock(user_uuid: str, current_user: PublicUser = USER, db_session: S
 async def taggable_plans(current_user: PublicUser = USER, db_session: Session = DB):
     """Your plans, to tag from any chat."""
     return linking.my_plans(db_session, current_user)
+
+
+@router.get("/chats/{conversation_uuid}/mentionable")
+async def mentionable_people(conversation_uuid: str, room: str | None = None, topic: str | None = None, current_user: PublicUser = USER, db_session: Session = DB):
+    """CN-120: who you can mention in a room (and topic) of a thread: the people who read it."""
+    return mentions.offered(db_session, current_user, conversation_uuid, room, topic)
 
 
 @router.get("/search")

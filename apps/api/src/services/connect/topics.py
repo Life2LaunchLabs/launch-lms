@@ -152,7 +152,7 @@ def start(db: Session, current_user: PublicUser, conversation_uuid: str, body: s
                               created_by_user_id=current_user.id, creation_date=now, update_date=now)
     db.add(found)
     db.flush()
-    sent = chats.send(db, current_user, conversation_uuid, body)
+    sent = chats.send(db, current_user, conversation_uuid, body, topic_id=found.id)
     _file(db, sent, found)
     return topic(db, current_user, conversation_uuid, found.topic_uuid)
 
@@ -161,6 +161,6 @@ def reply(db: Session, current_user: PublicUser, conversation_uuid: str, topic_u
     """A message in a topic, from the learner or anyone who answers the inbox."""
     conversation, _ = _inbox(db, current_user, conversation_uuid)
     found = _find(db, conversation, topic_uuid, int(current_user.id))  # type: ignore[arg-type]
-    sent = chats.send(db, current_user, conversation_uuid, body)
+    sent = chats.send(db, current_user, conversation_uuid, body, topic_id=found.id)
     _file(db, sent, found)
     return {**sent, "topic_uuid": found.topic_uuid}

@@ -7,7 +7,6 @@ from sqlmodel import select
 from src.db.conversations import DirectChatOpen
 from src.db.goals import Goal, GoalStatus, GoalStep, StepStatus, StepStatusChange
 from src.db.organizations import Organization
-from src.db.goal_sharing import PlanInvitation
 from src.services.connect import chats, legacy_comments, rooms, workspace
 from src.services.goals import goals, sharing
 from src.services.messages import create_inbox_message
@@ -144,21 +143,6 @@ def test_cn32_a_plan_shared_with_one_person_talks_in_its_own_thread_not_their_di
         answered = chats.send(db, _user(OTHER), found["conversation_uuid"], "Yes! Let's look tonight.")
         assert (asked["room"], answered["room"]) == ("team", "team")
         assert workspace.goal_chat(db, _user(OTHER), uuid)["conversation_uuid"] == found["conversation_uuid"]
-
-
-def test_tagging_someone_who_cant_see_the_plan_invites_them_as_a_commenter():
-    with _session() as db:
-        uuid = _personal(db)["goal_uuid"]
-        _join(db, uuid, ADMIN, "t@example.com", "commenter")
-        chat = workspace.goal_chat(db, _user(LEARNER), uuid)["conversation_uuid"]
-        sent = chats.send(db, _user(LEARNER), chat, f"<plan:{uuid}> <user:user_3> can you look at this?")
-        assert [(item["user"]["username"], item["status"]) for item in sent["mentions"]] == [("sam", "invited")]
-        invitation = db.exec(select(PlanInvitation)).all()[-1]
-        sharing.respond_to_invitation(db, _user(OTHER), invitation.invitation_uuid, True)
-        # Three people on it now: still the plan's one thread.
-        group = workspace.goal_chat(db, _user(OTHER), uuid)["conversation_uuid"]
-        assert group == chat
-        assert chats.send(db, _user(OTHER), group, "Looks good!")["sender"]["username"] == "sam"
 
 
 def test_the_migration_moves_older_comments_into_the_plans_chat_on_their_step():

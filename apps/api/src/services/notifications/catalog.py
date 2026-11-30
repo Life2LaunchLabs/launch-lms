@@ -51,7 +51,7 @@ STREAMS: dict[str, Stream] = {stream.key: stream for stream in (
     ),
     Stream(
         key="messages", label="Messages",
-        description="When someone writes in a thread you're in and you haven't read it yet. Several arrive as one email, at most one an hour.",
+        description="When someone writes in a thread you're in and you haven't read it yet, or mentions you. Several arrive as one email, at most one an hour.",
         audience="everyone", settle=timedelta(minutes=10), window=timedelta(hours=1),
     ),
     Stream(
@@ -75,6 +75,7 @@ KINDS: dict[str, str] = {
     "support_requested": "school_requests",
     "seat_limit_reached": "org_alerts",
     "message_unread": "messages",
+    "mentioned": "messages",
     "team_step_done": "team_updates",
 }
 

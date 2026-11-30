@@ -71,7 +71,50 @@ def still_unread(db: Session, event: NotificationEvent) -> bool:
     )).first()
     if not member or member.status != "active" or not readable(db, conversation, message, int(event.recipient_user_id)):
         return False
+    if _mentions(db, message, int(event.recipient_user_id)):
+        # They're told they were mentioned instead (CN-123), so not twice.
+        return False
     return member.last_read_at is None or member.last_read_at < message.update_date
+
+
+def _mentions(db: Session, message: ConversationMessage, user_id: int) -> bool:
+    from src.db.users import User
+
+    uuids = [ref.get("user_uuid") for ref in message.refs or [] if ref.get("kind") == "user"]
+    return bool(uuids) and db.exec(select(User.id).where(User.id == user_id, User.user_uuid.in_(uuids))).first() is not None  # type: ignore[attr-defined]
+
+
+def still_mentioned(db: Session, event: NotificationEvent) -> bool:
+    """A mention is worth an email only while the message still names them and they can still read it (CN-121)."""
+    found = _found(db, event)
+    if not found:
+        return False
+    conversation, message = found
+    from src.services.connect import rooms
+
+    member = db.exec(select(ConversationMember).where(
+        ConversationMember.conversation_id == conversation.id, ConversationMember.user_id == event.recipient_user_id,
+    )).first()
+    if conversation.kind != rooms.GOAL and (not member or member.status != "active"):
+        return False
+    return _mentions(db, message, int(event.recipient_user_id)) and readable(db, conversation, message, int(event.recipient_user_id))
+
+
+def render_mention(db: Session, event: NotificationEvent) -> tuple[str, str, str, str]:
+    """(line, path, link label, subject) for a mention: who, where, what they wrote, and a link to the message in its room."""
+    from src.services.connect import home, mentions, people, workspace
+
+    found = _found(db, event)
+    if not found:
+        return "Someone mentioned you.", "/connect", "Open Connect", "You were mentioned"
+    conversation, message = found
+    title = home.context(db, conversation, int(event.recipient_user_id)).get("title") or "a thread"
+    who = (people.person(db, message.sender_user_id) or {}).get("name") or "Someone"
+    text = " ".join(workspace.plain(db, message.body or "", message.refs, int(event.recipient_user_id)).split())
+    text = text if len(text) <= EXCERPT else text[: EXCERPT - 1].rstrip() + "…"
+    line = (f"{html.escape(who)} mentioned you in <b>{html.escape(title)}</b>:<br>"
+            f"<span style=\"color:#555\">“{html.escape(text)}”</span>")
+    return line, mentions.link(conversation, message), "See the message", f"{who} mentioned you in {title}"
 
 
 def render_message(db: Session, event: NotificationEvent) -> tuple[str, str, str, str]:

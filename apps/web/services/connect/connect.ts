@@ -270,6 +270,8 @@ export const connectKeys = {
   groupReplies: (orgId: number, assignmentUuid: string) => connectUrl(`/orgs/${orgId}/assignments/${q(assignmentUuid)}/replies`),
   settings: () => connectUrl('/settings'),
   plans: () => connectUrl('/plans'),
+  /** Who can be mentioned in a room (and topic) of a thread: the people who read it (CN-120). */
+  mentionable: (uuid: string, room?: string | null, topic?: string | null) => connectUrl(`/chats/${q(uuid)}/mentionable${room || topic ? `?${[room ? `room=${q(room)}` : '', topic ? `topic=${q(topic)}` : ''].filter(Boolean).join('&')}` : ''}`),
   blocked: () => connectUrl('/blocked'),
 }
 
@@ -301,6 +303,7 @@ export const connectApi = {
     body, goal_uuid: options.scope?.goal_uuid, step_uuid: options.scope?.goal_uuid ? options.scope.step_uuid : undefined, share: options.share, staff_only: options.staffOnly || undefined, room: options.room,
   }),
   plans: (token?: string) => request<ChatTopic[]>(connectKeys.plans(), token),
+  mentionable: (uuid: string, token?: string, room?: string | null, topic?: string | null) => request<PersonSummary[]>(connectKeys.mentionable(uuid, room, topic), token),
   /** The chat holding your invitation to a plan (404 when it was sent to another address). */
   invitation: (invitationUuid: string, token?: string) =>
     request<{ conversation_uuid: string; message_uuid: string; state: string }>(connectUrl(`/invitations/${q(invitationUuid)}`), token),

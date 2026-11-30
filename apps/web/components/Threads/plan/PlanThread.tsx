@@ -13,7 +13,8 @@ import { Button } from '@components/ui/button'
 import EditSheet from '@components/Goals/edit/EditSheet'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { CardMessage } from '@components/Connect/workspace/ChatCards'
-import { MessageText, userToken } from '@components/Connect/workspace/tags'
+import { MessageText } from '@components/Connect/workspace/tags'
+import { useMentionable, useMentionInput } from '@components/Connect/workspace/mentions'
 import StepItem from '@components/Threads/library/StepItem'
 import { connectApi, type ChatMessage, type ChatTopic, type PlanRoom } from '@services/connect/connect'
 import { planThreadApi, planThreadKeys, type MainRequest, type PlanRoomFeed, type PlanThread as PlanThreadData } from '@services/connect/planThread'
@@ -43,7 +44,7 @@ type Entry = { key: string; at: string; message?: ChatMessage; step?: PlanRoomFe
  * notes) and steps as subthreads, a step's messages grouped into one item, who will read before you
  * send, each message's own actions, and thread info. Opened full screen in Connect or beside the plan.
  */
-export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack, backLabel, onClose, initialStep = null, initialRoom }: {
+export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack, backLabel, onClose, initialStep = null, initialRoom, focusMessage = null }: {
   goalUuid: string
   token?: string
   orgslug: string
@@ -55,6 +56,8 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
   onClose?: () => void
   initialStep?: string | null
   initialRoom?: PlanRoom
+  /** A message to open at, such as the one someone was mentioned in (CN-123). */
+  focusMessage?: string | null
 }) {
   const session = useLHSession() as any
   const viewerId: number | undefined = session?.data?.user?.id
@@ -130,7 +133,7 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
 
     {thread.main_request ? <HelperAnswer request={thread.main_request} thread={thread} token={token} onDone={refresh} /> : null}
 
-    {current && conversation ? <RoomBody key={`${current}:${step || ''}`} thread={thread} feed={feed} room={current} stepTitle={chosen?.title} step={step} others={others} topic={topic}
+    {current && conversation ? <RoomBody key={`${current}:${step || ''}`} thread={thread} feed={feed} room={current} focus={focusMessage} stepTitle={chosen?.title} step={step} others={others} topic={topic}
       orgslug={orgslug} token={token} query={query} onStep={setStep} onChanged={refresh} viewerId={viewerId} /> : <div className="grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
       {tr('threads.plan.waiting_room', 'You’ll read the Main thread once staff approve you.')}
     </div>}
@@ -141,10 +144,11 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
 }
 
 /** A room's feed and composer. */
-function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug, token, query, onStep, onChanged, viewerId }: {
+function RoomBody({ thread, feed, room, focus, step, stepTitle, others, topic, orgslug, token, query, onStep, onChanged, viewerId }: {
   thread: PlanThreadData
   feed: PlanRoomFeed | undefined
   room: PlanRoom
+  focus?: string | null
   step: string | null
   stepTitle?: string
   others: string[]
@@ -163,6 +167,9 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
   const input = React.useRef<HTMLTextAreaElement>(null)
   const bottom = React.useRef<HTMLDivElement>(null)
   const conversation = thread.conversation_uuid!
+  // @ offers the people who read this room, and only them (CN-120, CN-121).
+  const mentionable = useMentionable(conversation, token, room)
+  const mention = useMentionInput({ people: mentionable, value: draft, setValue: setDraft, input })
 
   const entries: Entry[] = React.useMemo(() => {
     const list: Entry[] = (feed?.messages || []).map((message) => ({ key: message.message_uuid, at: message.creation_date, message }))
@@ -173,15 +180,25 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
   const needle = query.trim().toLowerCase()
   const shown = needle ? entries.filter((entry) => (entry.message?.preview || entry.step?.title || entry.step?.latest.preview || '').toLowerCase().includes(needle)) : entries
   const newest = entries[entries.length - 1]?.key
-  React.useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }) }, [newest])
+  const landed = React.useRef(!focus)
+  React.useEffect(() => {
+    // Opened at a message (a mention, CN-123): show it once it's here, then follow new messages as usual.
+    if (!landed.current && feed) {
+      landed.current = true
+      const row = focus && feed.messages.some((message) => message.message_uuid === focus) ? document.querySelector(`[data-message="${CSS.escape(focus)}"]`) : null
+      if (row) { row.scrollIntoView({ block: 'center' }); return }
+    }
+    bottom.current?.scrollIntoView({ block: 'end' })
+  }, [newest, feed, focus])
 
   const send = async () => {
-    const body = draft.trim()
+    const body = mention.toBody(draft)
     if (!body || sending) return
     setSending(true)
     try {
       await connectApi.send(conversation, body, token, { room, scope: step ? { goal_uuid: thread.goal_uuid, step_uuid: step } : undefined })
       setDraft('')
+      mention.reset()
       onChanged()
     } catch (err: any) {
       toast.error(err?.message || tr('threads.plan.not_sent', 'Your message wasn’t sent'))
@@ -227,8 +244,8 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
           const message = entry.message!
           const previous = shown[index - 1]?.message
           const first = !previous || previous.sender?.id !== message.sender?.id || previous.kind === 'card' || day !== dayLabel(previous.creation_date)
-          return <React.Fragment key={entry.key}>{divider}<MessageRow message={message} first={first} topic={topic} orgslug={orgslug} token={token} thread={thread} room={room}
-            canShare={Boolean(feed?.can_share)} onReply={() => { if (message.sender?.user_uuid) setDraft((text) => `${userToken(message.sender!.user_uuid!)} ${text}`); input.current?.focus() }}
+          return <React.Fragment key={entry.key}>{divider}<MessageRow message={message} first={first} focused={message.message_uuid === focus} topic={topic} orgslug={orgslug} token={token} thread={thread} room={room}
+            canShare={Boolean(feed?.can_share)} onReply={() => { if (message.sender?.user_uuid) mention.add(message.sender); input.current?.focus() }}
             onShare={() => askShare(message)} onReport={() => setReporting(message)} onChanged={onChanged} conversation={conversation} /></React.Fragment>
         })}
       </ol>
@@ -236,9 +253,10 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
     </div>
     {feed?.can_post ? <form className="shrink-0 border-t border-border bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-5" onSubmit={(event) => { event.preventDefault(); void send() }}>
       <p className="mx-auto mb-1.5 flex max-w-3xl items-center gap-1.5 text-xs text-muted-foreground"><Users size={12} aria-hidden="true" />{readers}</p>
-      <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-3xl border border-border bg-card py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[var(--org-primary-color)]">
-        <textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} placeholder={placeholder} aria-label={placeholder}
-          onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }}
+      <div className="relative mx-auto flex max-w-3xl items-end gap-2 rounded-3xl border border-border bg-card py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[var(--org-primary-color)]">
+        {mention.menu}
+        <textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} placeholder={placeholder} aria-label={placeholder} {...mention.inputProps}
+          onKeyDown={(event) => { if (mention.onKeyDown(event)) return; if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }}
           className="max-h-40 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground" />
         <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="h-9 w-9 shrink-0 rounded-full" aria-label={tr('threads.plan.send_message', 'Send message')}><Send className="h-4 w-4" /></Button>
       </div>
@@ -259,8 +277,8 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
 }
 
 /** One message with its own actions (CN-39): react, reply, share to the Main thread from My team, copy, report. */
-function MessageRow({ message, first, topic, orgslug, token, thread, room, canShare, onReply, onShare, onReport, onChanged, conversation }: {
-  message: ChatMessage; first: boolean; topic: ChatTopic; orgslug: string; token?: string; thread: PlanThreadData; room: PlanRoom; canShare: boolean
+function MessageRow({ message, first, focused, topic, orgslug, token, thread, room, canShare, onReply, onShare, onReport, onChanged, conversation }: {
+  message: ChatMessage; first: boolean; focused?: boolean; topic: ChatTopic; orgslug: string; token?: string; thread: PlanThreadData; room: PlanRoom; canShare: boolean
   onReply: () => void; onShare: () => void; onReport: () => void; onChanged: () => void; conversation: string
 }) {
   const card = message.card as any
@@ -271,7 +289,7 @@ function MessageRow({ message, first, topic, orgslug, token, thread, room, canSh
   const react = async (emoji: string) => { try { await connectApi.react(conversation, message.message_uuid, token, emoji); onChanged() } catch { toast.error(tr('threads.plan.not_reacted', 'Couldn’t add that')) } }
   const copy = async () => { try { await navigator.clipboard.writeText(message.preview); toast.success(tr('threads.plan.copied', 'Copied')) } catch { toast.error(tr('threads.plan.not_copied', 'Couldn’t copy')) } }
   const mine = message.mine
-  return <li className={cn('group flex items-end gap-2', mine ? 'justify-end' : 'justify-start', first ? 'mt-2' : 'mt-0.5')}>
+  return <li data-message={message.message_uuid} aria-current={focused ? 'true' : undefined} className={cn('group flex items-end gap-2', mine ? 'justify-end' : 'justify-start', first ? 'mt-2' : 'mt-0.5', focused && 'rounded-2xl py-1 ring-2 ring-[var(--org-primary-color)] ring-offset-2 ring-offset-background')}>
     {!mine ? <span className="w-7 shrink-0">{first ? <PersonAvatar user={message.sender as any} size="xs" /> : null}</span> : null}
     <div className={cn('flex max-w-[80%] flex-col', mine ? 'items-end' : 'items-start')}>
       {first && !mine ? <span className="mb-0.5 px-1 text-xs text-muted-foreground">{message.sender?.name}{(message as ChatMessage & { former?: boolean }).former ? ` · ${tr('connect.team.no_longer', 'no longer on the team')}` : ''}</span> : null}
