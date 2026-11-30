@@ -3,7 +3,7 @@
 import React from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
-import { BarChart3, Building2, Check, DoorOpen, Lock, Route, UserPlus, Users, X } from 'lucide-react'
+import { ArrowLeft, BarChart3, Building2, Check, DoorOpen, Lock, Route, UserPlus, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ChatWorkspace from '@components/Connect/workspace/ChatWorkspace'
 import type { TimelineItem } from '@components/Connect/workspace/feed'
@@ -23,7 +23,7 @@ import { firstNameOf, goesBy, rosterName } from '@/lib/names'
 
 /** Whose thread: a person (a learner, or someone on staff), a group, all staff, or the organization itself. */
 export type ThreadTarget =
-  | { kind: 'person'; userId: number; plan?: string | null; step?: string | null; /** Opened from an assignment: its plan, and a step by its template key. */ assignment?: string | null; stepKey?: string | null }
+  | { kind: 'person'; userId: number; plan?: string | null; step?: string | null; /** Opened from an assignment: its plan, and a step by its template key. */ assignment?: string | null; stepKey?: string | null; /** Opened from a group's thread: a way back to it (CN-110). */ fromGroup?: number | null }
   | { kind: 'group'; groupId: number; plan?: string | null; step?: string | null }
   | { kind: 'staff_room' }
   | { kind: 'org' }
@@ -60,6 +60,14 @@ function Header({ art, title, sub, actions, onProfile }: { art: React.ReactNode;
 
 const Mark = ({ icon: Icon }: { icon: React.ElementType }) => <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-foreground"><Icon size={17} aria-hidden="true" /></span>
 const Shell = ({ children }: { children: React.ReactNode }) => <div className="flex h-full min-h-0 flex-col">{children}</div>
+/** Back to the group a learner's thread was opened from, named for the group (CN-110). */
+function BackToGroup({ orgId, groupId, token, onBack }: { orgId: number; groupId: number; token?: string; onBack: () => void }) {
+  const { data } = useSWR(token ? threadKeys.group(orgId, groupId, null) : null, () => threadsApi.group(orgId, groupId, token, null))
+  const name = data?.group.name
+  return <button type="button" onClick={onBack} className="mx-3 mt-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground sm:mx-5">
+    <ArrowLeft size={14} aria-hidden="true" />{name ? `Back to ${name}` : 'Back to the group'}
+  </button>
+}
 const Loading = ({ actions }: { actions?: React.ReactNode }) => <Shell><Header art={<span className="h-9 w-9 rounded-full bg-muted" />} title="" actions={actions} /><div className="flex-1" /></Shell>
 
 /**
@@ -122,6 +130,7 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
   }, [thread, filter, step, focus, orgId, token, mutate])
 
   if (!thread) return <Loading actions={actions} />
+  const back = target.fromGroup && onOpen ? <BackToGroup orgId={orgId} groupId={target.fromGroup} token={token} onBack={() => onOpen({ kind: 'group', groupId: target.fromGroup as number })} /> : null
   const art = <PersonAvatar user={thread.person as any} size="md" />
   const others = thread.with.filter((person) => person.id !== thread.person.id)
   const sub = [goesBy(thread.person) ? `Goes by ${goesBy(thread.person)}` : '', thread.kind === 'staff' ? ROLE_LABELS[thread.role] : others.length ? `With ${names(others, me)}` : ROLE_LABELS[thread.role]].filter(Boolean).join(' · ')
@@ -130,7 +139,7 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
   // A supported learner's EPP report, one step from their thread (FEED-212).
   const epp = thread.kind === 'learner' && schoolRecords ? <EppReportLink icon orgId={orgId} orgslug={orgslug} userId={thread.person.id} username={thread.person.username} name={thread.person.name} token={token} /> : null
   const header = <Header art={art} title={rosterName(thread.person)} sub={sub} actions={<>{epp}{insights}{actions}</>} onProfile={onProfile ? () => onProfile({ username: thread.person.username }) : undefined} />
-  if (thread.kind === 'staff' || !thread.chat_uuid) return <Shell>{header}<div className="border-b border-border" />
+  if (thread.kind === 'staff' || !thread.chat_uuid) return <Shell>{back}{header}<div className="border-b border-border" />
     {thread.chat_uuid ? <ChatWorkspace key={thread.chat_uuid} source={{ chatUuid: thread.chat_uuid }} orgslug={orgslug} token={token} hideTopics empty="Nothing here yet. Say hello." />
       : <p className="m-auto max-w-xs text-center text-sm text-muted-foreground">You can’t message {firstNameOf(thread.person.name)} directly.</p>}
   </Shell>
@@ -144,7 +153,7 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
   }
   const pick = (next: ChatFilter) => { if (next.goal_uuid !== focus) context.setFocus(next.goal_uuid || null); if (next.goal_uuid) context.setStep(next.step_uuid || null) }
   return <Shell>
-    {header}
+    {back}{header}
     <ContextBar plans={thread.plans} focus={focus} onFocus={context.setFocus} steps={steps} step={step} onStep={context.setStep} />
     <FilterChips counts={thread.counts} value={filter} onChange={context.setFilter} />
     {thread.counts && !Object.values(thread.counts).some(Boolean) && filter === 'all' ? <div className="border-b border-border" /> : null}
@@ -155,7 +164,7 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
       stepHref={(goalUuid, stepUuid) => `${getUriWithOrg(orgslug, routePaths.org.admin.livePlan(goalUuid))}?step=${encodeURIComponent(stepUuid)}`}
       reviewHref={reviewOf}
       empty={filter === 'all' ? `Nothing here yet. Say hello to ${firstNameOf(thread.person.name)}.` : 'Nothing left here. Nice.'}
-      onOpenPlan={(goalUuid) => onOpen?.({ kind: 'person', userId: target.userId, plan: goalUuid })} />
+      onOpenPlan={(goalUuid) => onOpen?.({ kind: 'person', userId: target.userId, plan: goalUuid, fromGroup: target.fromGroup })} />
   </Shell>
 }
 
@@ -167,7 +176,7 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   // An assignment's own chat with the whole group, with its template's steps to filter by.
   const { data: cohort } = useSWR(token && focus ? connectKeys.cohortChat(orgId, focus, 'group') : null, () => connectApi.cohortChat(orgId, focus as string, 'group', token))
   const me = (useLHSession() as any)?.data?.user?.id as number | undefined
-  const openPerson = React.useCallback((person: PersonSummary) => onOpen?.({ kind: 'person', userId: person.id, plan: null }), [onOpen])
+  const openPerson = React.useCallback((person: PersonSummary) => onOpen?.({ kind: 'person', userId: person.id, plan: null, fromGroup: target.groupId }), [onOpen, target.groupId])
   const hideAll = React.useCallback(() => false, [])
 
   const timeline = React.useMemo<TimelineItem[]>(() => {
