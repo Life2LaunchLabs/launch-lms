@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { groupDot, groupFeed, groupLineText, nameList, opensToNames, timeRange } from '@components/Threads/group/groupFeed'
+import { groupDot, groupFeed, groupLineText, nameList, opensToNames, personFromGroup, timeRange } from '@components/Threads/group/groupFeed'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { ActivityLine } from '@components/Threads/library/StepItem'
+import { routePaths } from '@services/routing/paths'
 import type { AssignmentStep } from '@services/assignments/assignments'
 import type { GroupStepLine } from '@services/school/threads'
 
@@ -27,6 +31,13 @@ describe('TH-4 group thread (DEV-267)', () => {
     expect(feed[0].lines[0].progress).toEqual({ done: 4, total: 30, toReview: 6, pastDue: 3 })
     expect(feed[0].lines[0].state).toBe('review')
     expect(feed[1].lines[0].latest).toBe('Can I go Friday?')
+  })
+
+  test('CN-91: a step item says, in words, done out of total, how many wait for review and how many are past due', () => {
+    const [item] = groupFeed({ steps: [step('resume', 'Draft your resume', { review: 5 })], total: 5, ended: false, toReview: { resume: 5 }, pastDue: { resume: 3 }, latest: {},
+      activity: { resume: [line('turned_in', [maya, jordan, ana, omar])] } })
+    const html = renderToStaticMarkup(createElement(ActivityLine, item.lines[0]))
+    expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('0 of 5 done · 5 to review · 3 past due')
   })
 
   test('CN-91: steps the same learners updated the same way together are one item with a line per step', () => {
@@ -59,5 +70,16 @@ describe('TH-4 group thread (DEV-267)', () => {
     expect(groupLineText(line('approved', [maya], undefined, coach), 1)).toBe('You approved it for Maya')
     expect(groupLineText(line('changes', [maya, jordan], undefined, coach))).toBe('Tea asked Maya and Jordan for changes')
     expect(nameList(['Maya'])).toBe('Maya')
+  })
+
+  test('CN-96: a learner opened from a group step’s past-due card opens on their plan from the assignment and on that step', () => {
+    const target = personFromGroup(423, 24, 'assignment_abc', 'resume')
+    expect(target).toEqual({ kind: 'person', userId: 423, plan: null, assignment: 'assignment_abc', stepKey: 'resume', fromGroup: 24 })
+    const path = routePaths.org.admin.threads.person(target.userId, target.plan, null, target.fromGroup, { assignment: target.assignment, stepKey: target.stepKey })
+    expect(path).toContain('assignment=assignment_abc')
+    expect(path).toContain('step_key=resume')
+    expect(path).toContain('from_group=24')
+    // Outside an assignment there is no plan to open on: the learner's whole thread, with the way back.
+    expect(personFromGroup(423, 24, null, 'resume')).toEqual({ kind: 'person', userId: 423, plan: null, assignment: null, stepKey: null, fromGroup: 24 })
   })
 })
