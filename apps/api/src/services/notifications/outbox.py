@@ -121,7 +121,8 @@ def render(db: Session, user: User, stream_key: str, rows: list[NotificationEven
     for row in rows:
         if row.org_id not in orgs:
             orgs[row.org_id] = db.get(Organization, row.org_id) if row.org_id else None
-        items.append(kinds.RENDER[row.kind](row, orgs[row.org_id]))
+        with_db = kinds.RENDER_WITH_DB.get(row.kind)
+        items.append(with_db(db, row, orgs[row.org_id]) if with_db else kinds.RENDER[row.kind](row, orgs[row.org_id]))
     subject = items[0].subject if len(items) == 1 else kinds.DIGEST_SUBJECTS[stream_key](len(items))
     names = sorted({org.name for org in orgs.values() if org and org.name})
     stream = STREAMS[stream_key]
@@ -176,11 +177,15 @@ def _send_group(db: Session, recipient_user_id: int, stream_key: str, rows: list
     # The same thing twice (handed in, taken back, handed in again) is said once, as it is now.
     latest: dict[tuple, NotificationEvent] = {}
     for row in rows:
-        latest[(row.kind, row.data.get("step_uuid") or row.data.get("goal_uuid") or row.id)] = row
-    stale = [row for row in rows if row not in latest.values() or not kinds.still_relevant(db, row)]
+        # Several messages in one thread are said once, as its newest.
+        latest[(row.kind, row.data.get("conversation_uuid") or row.data.get("step_uuid") or row.data.get("goal_uuid") or row.id)] = row
+    keep = {id(row) for row in latest.values()}  # by identity, as below
+    stale = [row for row in rows if id(row) not in keep or not kinds.still_relevant(db, row)]
     if stale:
         _settle(db, stale, "skipped", now, error="no longer relevant")
-    rows = [row for row in rows if row not in stale]
+    # By identity: rows compare equal once a commit has expired them.
+    dropped = {id(row) for row in stale}
+    rows = [row for row in rows if id(row) not in dropped]
     if not rows:
         return False
     subject, body = render(db, user, stream_key, rows)

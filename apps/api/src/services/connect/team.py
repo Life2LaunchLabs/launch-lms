@@ -89,6 +89,11 @@ def _plan_level(db: Session, goal: Goal, user_id: int) -> str:
     return "comment" if "comment" in access.normalized(found[1].capabilities) or found[1].key == "commenter" else "view"
 
 
+def plan_viewers(db: Session, learner_id: int, goal: Goal) -> list[int]:
+    """The people on the learner's team who can see this plan (CN-131)."""
+    return [user_id for user_id in member_ids(db, learner_id) if _plan_level(db, goal, user_id) != "off"]
+
+
 def _sees(db: Session, learner_id: int, row: PortfolioPerson) -> str:
     plans = sum(1 for goal in _goals(db, learner_id) if _plan_level(db, goal, row.user_id) != "off")
     parts = [part for part in ("portfolio" if row.portfolio else None, f"{plans} plan{'' if plans == 1 else 's'}" if plans else None) if part]
