@@ -9,9 +9,9 @@ import { inOrgWords } from '@/lib/people'
 
 const admin = routePaths.org.admin
 
-type Space = 'Plans' | 'Organization' | 'Threads' | 'Assignments' | 'Insights' | 'Profile'
+type Space = 'Plans' | 'Organization' | 'Connect' | 'Assignments' | 'Insights' | 'Profile'
 const SPACE_TONE: Record<Space, string> = {
-  Plans: 'bg-orange-50 text-orange-700', Organization: 'bg-gray-100 text-gray-600', Threads: 'bg-violet-50 text-violet-700',
+  Plans: 'bg-orange-50 text-orange-700', Organization: 'bg-gray-100 text-gray-600', Connect: 'bg-violet-50 text-violet-700',
   Assignments: 'bg-blue-50 text-blue-700', Insights: 'bg-emerald-50 text-emerald-700', Profile: 'bg-gray-100 text-gray-600',
 }
 
@@ -22,10 +22,10 @@ interface Row { key: string; title: string; detail: string; space: Space; action
 const ADMIN_STEPS: Record<GettingStartedStepKey, { title: string; detail: string; action: string; space: Space; href: () => string }> = {
   plan: { title: 'Add plans to your library', detail: 'Start from Discover or build your own.', action: 'Browse', space: 'Plans', href: () => admin.discover() },
   organization: { title: 'Add your logo and details', detail: 'So people know who invited them.', action: 'Add', space: 'Organization', href: () => admin.organization.branding() },
-  staff: { title: 'Add your staff', detail: 'Pick their permissions and assignments.', action: 'Invite', space: 'Threads', href: () => admin.people.root({ invite: 'staff' }) },
-  groups: { title: 'Set up groups', detail: 'Cohorts, classes or teams.', action: 'Add', space: 'Threads', href: () => admin.people.root() },
+  staff: { title: 'Add your staff', detail: 'Pick their permissions and assignments.', action: 'Invite', space: 'Connect', href: () => admin.people.root({ invite: 'staff' }) },
+  groups: { title: 'Set up groups', detail: 'Cohorts, classes or teams.', action: 'Add', space: 'Connect', href: () => admin.people.root() },
   requirements: { title: 'Add requirements', detail: 'Link steps to what you report on.', action: 'Add', space: 'Plans', href: () => admin.requirements() },
-  learners: { get title() { return inOrgWords('Bring in learners') }, detail: 'Send an email invite or share a join link.', action: 'Invite', space: 'Threads', href: () => admin.people.root({ invite: 'learner' }) },
+  learners: { get title() { return inOrgWords('Bring in learners') }, detail: 'Send an email invite or share a join link.', action: 'Invite', space: 'Connect', href: () => admin.people.root({ invite: 'learner' }) },
   assign: { title: 'Hand out your first plan', detail: 'They get their own copy and start on step one.', action: 'Assign', space: 'Assignments', href: () => admin.plans() },
 }
 
@@ -45,11 +45,11 @@ function staffRows(data: StaffFirstSteps, orgslug: string, onTick: (step: Tickab
     try: { title: 'Try the step they’re on', detail: inOrgWords(`See ${focus?.plan || 'the plan'} the way learners do.`), space: 'Plans', action: 'Try it',
       href: focus ? admin.template(focus.template_uuid) : admin.plans(), onOpen: () => onTick('try') },
     hello: { title: target?.type === 'group' ? `Say hello to ${target.name}` : 'Say hello to the team',
-      detail: target?.type === 'group' ? inOrgWords('Learners’ progress and questions land in their threads.') : 'Post in the Staff thread, where staff talk.', space: 'Threads', action: 'Write', href: threadOf },
+      detail: target?.type === 'group' ? inOrgWords('Learners’ progress and questions land in their threads.') : 'Post in the Staff thread, where staff talk.', space: 'Connect', action: 'Write', href: threadOf },
     review: { title: 'Review a hand-in', detail: 'Hand-ins waiting on you show in Needs you, below.', space: 'Assignments', action: 'Review', href: admin.assignments() },
     plans: { title: 'Open a draft in Plans', detail: 'Your library, drafts and Discover live there.', space: 'Plans', action: 'Open', href: admin.plans(), onOpen: () => onTick('plans') },
     preview: { title: inOrgWords('Try a plan as a learner'), detail: inOrgWords('Preview any step the way learners see it.'), space: 'Plans', action: 'Preview', href: admin.plans(), onOpen: () => onTick('preview') },
-    people: { title: inOrgWords('Find your learners'), detail: 'Profiles, groups and invites are in Threads.', space: 'Threads', action: 'Open', href: admin.threads.root(), onOpen: () => onTick('people') },
+    people: { title: inOrgWords('Find your learners'), detail: 'Profiles, groups and invites are in Connect.', space: 'Connect', action: 'Open', href: admin.threads.root(), onOpen: () => onTick('people') },
     insights: { title: 'Pin an insight to Home', detail: 'Open Insights and pin a card you want every day.', space: 'Insights', action: 'Open', href: admin.insights() },
   }
   return data.steps.map((step) => {

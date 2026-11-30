@@ -98,7 +98,7 @@ export default function PeopleList({ orgslug, selection, onOpen, panel = false }
 
   return <OpenContext.Provider value={{ orgslug, onOpen }}>
     {panel ? null : <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4 md:border-b md:border-border md:px-5">
-      <h1 className="text-2xl font-black tracking-tight md:text-xl">Threads</h1>
+      <h1 className="text-2xl font-black tracking-tight md:text-xl">Connect</h1>
       <div className="flex items-center gap-1">
         {isAdmin && groupsEnabled ? <>
           <button type="button" onClick={() => setCreatingGroup(true)} aria-haspopup="dialog" aria-label="New group" title="New group" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"><Plus size={19} /></button>
