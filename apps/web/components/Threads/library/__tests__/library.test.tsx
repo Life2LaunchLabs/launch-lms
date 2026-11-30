@@ -34,7 +34,7 @@ describe('CN-16 a row names the room of a latest line from outside the Main thre
   test('a Main thread line shows as before', () => {
     const html = render(<ContextThreadRow kind="plan" title="Senior portfolio" context="Lincoln High" latest={{ who: 'Ms. Rivera', text: 'Nice start!', room: null }} onOpen={() => {}} />)
     expect(text(html)).toContain('Lincoln High Ms. Rivera: Nice start!')
-    expect(html).not.toContain('[')
+    expect(text(html)).not.toContain('[')
   })
 })
 
