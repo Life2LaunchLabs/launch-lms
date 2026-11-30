@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { CoachRoomsList } from '@components/Hub/coach/CoachRooms'
 import { CoachRoomBar, CoachRoomView, roomTimeline } from '@components/Hub/coach/CoachRoom'
 import { toggledTags } from '@components/Hub/coach/ChatTags'
-import { coachListRows, newChatPlaceholder, type CoachChat, type CoachRoomsList as List } from '@services/hub/coachRooms'
+import { coachListRows, newChatPlaceholder, newChatStart, planContext, type CoachChat, type CoachRoomsList as List } from '@services/hub/coachRooms'
+import { askHubAdvisor, recordHubSearch } from '@services/hub/advisor'
 
 const noop = () => {}
 const plan = { key: 'plan:goal_1', kind: 'plan' as const, label: 'Senior portfolio' }
@@ -86,5 +87,40 @@ describe('CN-73 A chat can be tagged with several contexts; untagged is Unfiled'
     const tagged = coachListRows({ rooms: list.rooms, unfiled: [] }, 'all')
     expect(tagged.unfiled).toEqual([])
     expect(coachListRows(list, 'all').unfiled.map((item) => item.contexts.length)).toEqual([0])
+  })
+})
+
+describe('CN-75 A chat started from a plan, a step, the portfolio or an organization starts tagged with it', () => {
+  test('a chat started from a plan’s step (or a Coach note on the plan) starts from the plan', () => {
+    expect(planContext('goal_1')).toBe('plan:goal_1')
+    expect(newChatStart(null, null, planContext('goal_1'))).toBe('plan:goal_1')
+    expect(newChatStart(null, null, 'portfolio')).toBe('portfolio')
+  })
+
+  test('a chat started from Coach’s home starts Unfiled', () => {
+    expect(newChatStart(null, null, null)).toBe(undefined)
+  })
+
+  test('only a new chat starts from a context: an open chat keeps its tags, and a room’s chat takes the room’s tag', () => {
+    expect(newChatStart('conversation_1', null, planContext('goal_1'))).toBe(undefined)
+    expect(newChatStart(null, 'portfolio', planContext('goal_1'))).toBe(undefined)
+  })
+
+  test('the first message of a new chat tells the API where it was started, and later messages don’t', async () => {
+    const bodies: any[] = []
+    const realFetch = globalThis.fetch
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)))
+      return new Response(JSON.stringify({ conversation_uuid: 'conversation_1', title: 't' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }) as typeof fetch
+    try {
+      await askHubAdvisor(7, [{ role: 'user', content: 'Help me with this step' }], 'token', [], undefined, [], undefined, undefined, undefined, [], 'plan:goal_1')
+      await askHubAdvisor(7, [{ role: 'user', content: 'And then?' }], 'token', [], 'conversation_1', [], undefined, undefined, undefined, [], 'plan:goal_1')
+      await recordHubSearch(7, 'jobs at the pool', 'token', { startedFrom: 'plan:goal_1' })
+      await askHubAdvisor(7, [{ role: 'user', content: 'What is a FAFSA?' }], 'token')
+    } finally {
+      globalThis.fetch = realFetch
+    }
+    expect(bodies.map((body) => body.started_from)).toEqual(['plan:goal_1', undefined, 'plan:goal_1', undefined])
   })
 })

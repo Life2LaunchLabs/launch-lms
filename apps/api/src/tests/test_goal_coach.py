@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from sqlmodel import select
 
 from src.db.goals import GoalCreate, GoalStep, StepStatus, StepSubmission
-from src.db.hub import HubConversation, HubEditObjectState, HubEditRun, HubEditRunEvent
+from src.db.hub import HubConversation, HubConversationContext, HubEditObjectState, HubEditRun, HubEditRunEvent
 from src.services import hub_edit_runs
 from src.services.goals import coach_apply, goals, structure
 from src.services.goals.coach_apply import CoachStageCreate, CoachStepCreate, add_stage_once, add_step_once, bind_created_goal
@@ -26,7 +26,7 @@ from src.tests.test_goals import ADMIN, LEARNER, OTHER, _issue, _published, _ses
 
 
 def _hub(db):
-    for model in (HubConversation, HubEditRun, HubEditRunEvent, HubEditObjectState):
+    for model in (HubConversation, HubConversationContext, HubEditRun, HubEditRunEvent, HubEditObjectState):
         model.__table__.create(db.get_bind(), checkfirst=True)
 
 
@@ -300,6 +300,51 @@ def test_a_session_starts_only_on_the_learners_own_goal_and_is_picked_back_up(mo
         db.commit()
         fresh = start_goal_session(db, org_id=1, user_id=LEARNER, goal_uuid=goal_uuid, conversation_uuid="conversation_busy")
         assert fresh["run_uuid"] != run["run_uuid"] and fresh["conversation_uuid"] not in {"conversation_busy", run["conversation_uuid"]}
+
+
+def _chat_tags(db, conversation_uuid):
+    from src.db.hub import HubConversationContext
+    chat = db.exec(select(HubConversation).where(HubConversation.conversation_uuid == conversation_uuid)).one()
+    return list(db.exec(select(HubConversationContext.context_key).where(HubConversationContext.conversation_id == chat.id)).all())
+
+
+def test_cn75_a_chat_coach_starts_about_a_plan_starts_tagged_with_the_plan(monkeypatch):
+    # "Plan with Coach" on the plan, a Coach note's "Talk it through", and the set-up's "Help me plan it" (Coach's first
+    # look once the plan is created) all start Coach's session on the plan in a new chat.
+    with _session() as db:
+        goal_uuid, _ = _goal_session(db, monkeypatch)
+        run = start_goal_session(db, org_id=1, user_id=LEARNER, goal_uuid=goal_uuid)
+        assert _chat_tags(db, run["conversation_uuid"]) == [f"plan:{goal_uuid}"]
+
+
+def test_cn75_a_session_picked_up_in_an_existing_chat_leaves_its_tags_alone(monkeypatch):
+    # Only a chat started about the plan is tagged; a chat started elsewhere keeps the tags it has (CN-73 unchanged).
+    with _session() as db:
+        goal_uuid, _ = _goal_session(db, monkeypatch)
+        existing = HubConversation(conversation_uuid="conversation_home", org_id=1, user_id=LEARNER, title="From Coach home")
+        db.add(existing)
+        db.commit()
+        run = start_goal_session(db, org_id=1, user_id=LEARNER, goal_uuid=goal_uuid, conversation_uuid="conversation_home")
+        assert run["conversation_uuid"] == "conversation_home"
+        assert _chat_tags(db, "conversation_home") == []
+
+
+def test_cn75_a_chat_started_while_setting_up_a_plan_is_tagged_with_it_once_created(monkeypatch):
+    monkeypatch.setattr(hub_edit_runs, "require_org_membership", lambda *_args: None)
+    monkeypatch.setattr(coach_apply, "require_org_membership", lambda *_args: None)
+    with _session() as db:
+        _hub(db)
+        conversation = HubConversation(conversation_uuid="conversation_setup", org_id=1, user_id=LEARNER, title="New goal")
+        db.add(conversation)
+        db.commit()
+        run = hub_edit_runs.begin_edit_run(
+            db, conversation_uuid=conversation.conversation_uuid, org_id=1, user_id=LEARNER, action_id="hub_action_setup",
+            route="/plans?hub_action=create-plan", scope_kind="new_plan", target_label="New personal goal", goal="Create a goal together",
+        )
+        assert _chat_tags(db, "conversation_setup") == []  # no plan yet, so nothing to tag it with
+        goal_uuid, _ = _personal(db)
+        bind_created_goal(db, run["run_uuid"], 1, LEARNER, goal_uuid)
+        assert _chat_tags(db, "conversation_setup") == [f"plan:{goal_uuid}"]
 
 
 def test_change_suggestions_name_real_rows_and_carry_what_they_change(monkeypatch):

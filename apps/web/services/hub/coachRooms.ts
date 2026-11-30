@@ -67,3 +67,14 @@ export function newChatPlaceholder(context: CoachContext): string {
   if (context.kind === 'group') return 'Start a new chat about this group'
   return 'Start a new chat about this organization'
 }
+
+/** A plan's context key: what a chat started from the plan, one of its steps or a Coach note on it is tagged with (CN-75). */
+export const planContext = (goalUuid: string) => `plan:${goalUuid}`
+
+/**
+ * The context a chat being sent now was started from, if it is a new chat started outside a room (CN-75). A chat in a
+ * room starts with the room's tag instead (CN-71), an open chat keeps its tags, and one from Coach's home starts Unfiled.
+ */
+export function newChatStart(conversationUuid: string | null, roomKey: string | null, start: string | null): string | undefined {
+  return !conversationUuid && !roomKey && start ? start : undefined
+}

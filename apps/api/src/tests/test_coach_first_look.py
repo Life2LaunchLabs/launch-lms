@@ -9,7 +9,7 @@ from sqlmodel import SQLModel, select
 
 from src.db.coach_notes import CoachNote
 from src.db.goals import Goal, GoalCreate, GoalUpdate
-from src.db.hub import HubConversation, HubConversationMessage, HubEditObjectState, HubEditRun, HubEditRunEvent
+from src.db.hub import HubConversation, HubConversationContext, HubConversationMessage, HubEditObjectState, HubEditRun, HubEditRunEvent
 from src.services.coach import first_look
 from src.services.coach import policy as coach_policy
 from src.services.coach.policy import CoachRuntime
@@ -44,7 +44,7 @@ def db(monkeypatch):
     monkeypatch.setattr(coach_policy, "runtime", lambda *_args: CoachRuntime(True, abilities, {}))
     with _session() as session:
         SQLModel.metadata.create_all(session.get_bind(), tables=[
-            HubConversation.__table__, HubConversationMessage.__table__, HubEditRun.__table__, HubEditRunEvent.__table__, HubEditObjectState.__table__,
+            HubConversation.__table__, HubConversationContext.__table__, HubConversationMessage.__table__, HubEditRun.__table__, HubEditRunEvent.__table__, HubEditObjectState.__table__,
         ])
         session.abilities = abilities  # type: ignore[attr-defined]
         yield session

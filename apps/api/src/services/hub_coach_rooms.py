@@ -28,9 +28,11 @@ _PLAN_STATUSES = (GoalStatus.ACTIVE, GoalStatus.FINISHED, GoalStatus.PENDING)
 
 
 class NewChatTags(BaseModel):
-    """A request that can start a chat: the tags it starts with when sent from a context's Coach room (CN-71)."""
+    """A request that can start a chat: the tags it starts with when sent from a context's Coach room (CN-71), and the
+    context it was started from, such as a plan's step (CN-75)."""
 
     contexts: list[str] = Field(default_factory=list, max_length=MAX_TAGS)
+    started_from: str | None = Field(default=None, max_length=200)
 
 
 def context_kind(key: str) -> str:
@@ -92,6 +94,32 @@ def checked_tags(db: Session, org_id: int, user_id: int, keys: list[str]) -> lis
     if unknown:
         raise HTTPException(status_code=422, detail="That isn't something you can tag this chat with")
     return wanted
+
+
+def starting_tags(db: Session, org_id: int, user_id: int, body: NewChatTags) -> list[str]:
+    """The tags a new chat starts with: its room's (checked, CN-71) and the context it was started from (CN-75).
+
+    The context a chat was started from is kept only when it is one of this learner's own; otherwise the chat starts
+    Unfiled rather than failing, and it never tags a chat with someone else's plan (CN-74).
+    """
+    tags = checked_tags(db, org_id, user_id, body.contexts)
+    start = (body.started_from or "").strip()
+    if start and start not in tags and len(tags) < MAX_TAGS and start in learner_contexts(db, org_id, user_id):
+        tags.append(start)
+    return tags
+
+
+def tag_with_context(db: Session, org_id: int, user_id: int, conversation_id: int, key: str) -> None:
+    """Add one tag to a chat when the context is the learner's own and the chat doesn't have it yet (CN-75).
+
+    For chats the server starts about a plan (Coach's session on it, the set-up's "Help me plan it"); the caller commits.
+    """
+    if key not in learner_contexts(db, org_id, user_id):
+        return
+    rows = db.exec(select(HubConversationContext).where(HubConversationContext.conversation_id == conversation_id)).all()
+    if len(rows) >= MAX_TAGS or any(row.context_key == key for row in rows):
+        return
+    db.add(HubConversationContext(conversation_id=conversation_id, context_key=key))
 
 
 def tag_new_chat(db: Session, conversation_id: int, keys: list[str]) -> None:
