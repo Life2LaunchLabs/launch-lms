@@ -43,8 +43,9 @@ test('connect.direct: a friend\'s chat opens and a reply shows up', async ({ pag
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport()
 })
 
-test('connect.tagging: / lists only active plans, and a tagged message files under that plan', async ({ page }) => {
-  await openChat(page, fixture.org_name)
+test('connect.tagging: / lists only active plans, and a tagged message carries that plan', async ({ page }) => {
+  // A chat with tagging: an organization's inbox has topics instead (CN-60), so this uses the friend's chat.
+  await openChat(page, fixture.outside_friend.name, 'My team')
   const box = page.getByRole('textbox', { name: 'Message' })
   await box.click()
   await page.keyboard.type('/')
@@ -55,14 +56,14 @@ test('connect.tagging: / lists only active plans, and a tagged message files und
   await page.keyboard.press('Tab')
   const note = `can I start ${randomUUID().slice(0, 8)}?`
   await page.keyboard.type(` ${note}`)
-  await send(page)
-  await expect(chatPane(page).getByText(note)).toBeVisible()
-  // The plan now has messages, so its chip shows in the filter; picking it keeps the message.
-  const filters = page.getByRole('group', { name: 'Show messages about' })
-  await filters.getByRole('button', { name: new RegExp(ACTIVE_PLAN) }).click()
-  await expect(page.getByRole('group', { name: `Show messages about ${ACTIVE_PLAN}` })).toBeVisible()
-  await expect(chatPane(page).getByText(note)).toBeVisible()
-  await expect(filters.getByRole('button', { name: new RegExp(PENDING_PLAN) })).toHaveCount(0)
+  // The friend can't see the plan, so sending first asks whether to share it; this sends without sharing.
+  await page.getByRole('button', { name: 'Send message' }).click()
+  const sent = page.waitForResponse((response) => /\/connect\/chats\/[^/]+\/messages$/.test(new URL(response.url()).pathname) && response.request().method() === 'POST' && response.ok())
+  await page.getByRole('button', { name: 'Send without sharing' }).click()
+  await sent
+  // The message shows with the plan's tag. Talk about a plan is filed in the plan's own thread (CN-35), not filtered here.
+  const message = chatPane(page).getByText(note).locator('xpath=ancestor::*[contains(., "' + ACTIVE_PLAN + '")][1]')
+  await expect(message).toBeVisible()
 })
 
 test('people.feed: one list with conversations on top, and a row opens that person\'s thread', async ({ page }) => {
