@@ -35,7 +35,8 @@ def readable(db: Session, conversation: Conversation, message: ConversationMessa
 
 def queue_message(db: Session, conversation: Conversation, message: ConversationMessage) -> None:
     """Called when a message is sent: one notification for each other person in the thread who can read it."""
-    if message.kind != "text" or not message.sender_user_id:
+    if message.kind != "text" or not message.sender_user_id or (message.card or {}).get("type") == "group_post":
+        # A group post's copies in each plan thread: the group thread's own email already covers it.
         return
     try:
         with db.begin_nested():

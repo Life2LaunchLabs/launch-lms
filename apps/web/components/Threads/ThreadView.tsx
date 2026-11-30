@@ -3,6 +3,7 @@
 import React from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
+import toast from 'react-hot-toast'
 import { BarChart3, Building2, Check, DoorOpen, Lock, Route, UserPlus, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ChatWorkspace from '@components/Connect/workspace/ChatWorkspace'
@@ -10,7 +11,7 @@ import type { TimelineItem } from '@components/Connect/workspace/feed'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import { getUriWithOrg, routePaths } from '@services/config/config'
-import { connectApi, connectKeys, type ChatFilter, type ChatMessage } from '@services/connect/connect'
+import { connectApi, connectKeys, type ChatFilter, type ChatMessage, type GroupReplies } from '@services/connect/connect'
 import type { PersonSummary } from '@services/goals/types'
 import { ROLE_LABELS } from '@services/school/people'
 import { threadKeys, threadsApi, type OrgLogEntry, type PersonThread, type ThreadFilter } from '@services/school/threads'
@@ -159,10 +160,38 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
   </Shell>
 }
 
+const REPLY_CHOICES: { value: GroupReplies; label: string; hint: string }[] = [
+  { value: 'staff', label: 'Replies go to staff', hint: 'Each learner’s reply is seen by staff only, not the rest of the group.' },
+  { value: 'everyone', label: 'Replies go to everyone', hint: 'The whole group sees each other’s replies.' },
+  { value: 'staff_post', label: 'Only staff post', hint: 'Learners read here and ask in their own plan’s thread.' },
+]
+
+/** CN-92: how learners reply in a group assignment's thread. Only the assignment's staff (and admins) see it. */
+function GroupReplyPicker({ orgId, assignmentUuid, token }: { orgId: number; assignmentUuid: string; token?: string }) {
+  const { data, mutate } = useSWR(token ? connectKeys.groupReplies(orgId, assignmentUuid) : null, () => connectApi.groupReplies(orgId, assignmentUuid, token), { shouldRetryOnError: false })
+  const [busy, setBusy] = React.useState(false)
+  const id = React.useId()
+  if (!data) return null
+  const current = REPLY_CHOICES.find((item) => item.value === data.replies) || REPLY_CHOICES[0]
+  const change = async (value: GroupReplies) => {
+    setBusy(true)
+    try { await mutate(await connectApi.setGroupReplies(orgId, assignmentUuid, value, token), { revalidate: false }) }
+    catch (err: any) { toast.error(err?.message || 'Couldn’t change that') } finally { setBusy(false) }
+  }
+  return <div className="mx-auto flex w-full max-w-[46rem] flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-2 text-xs text-muted-foreground">
+    <label htmlFor={id} className="sr-only">How learners reply</label>
+    <select id={id} value={current.value} disabled={busy} onChange={(event) => change(event.target.value as GroupReplies)}
+      className="h-8 rounded-full border border-border bg-background px-3 text-[13px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
+      {REPLY_CHOICES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+    </select>
+    <span className="min-w-0 flex-1">{current.hint}</span>
+  </div>
+}
+
 function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onProfile }: ThreadViewProps & { target: Extract<ThreadTarget, { kind: 'group' }> }) {
   const context = useContext(target.plan, target.step)
   const { focus, step, filter } = context
-  const { data: thread } = useSWR(token ? threadKeys.group(orgId, target.groupId, focus) : null,
+  const { data: thread, mutate: refresh } = useSWR(token ? threadKeys.group(orgId, target.groupId, focus) : null,
     () => threadsApi.group(orgId, target.groupId, token, focus), { keepPreviousData: true, refreshInterval: 15_000 })
   // An assignment's own chat with the whole group, with its template's steps to filter by.
   const { data: cohort } = useSWR(token && focus ? connectKeys.cohortChat(orgId, focus, 'group') : null, () => connectApi.cohortChat(orgId, focus as string, 'group', token))
@@ -187,11 +216,13 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
     <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} actions={actions} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined} />
     <ContextBar plans={thread.plans} focus={focus} onFocus={context.setFocus} steps={steps} step={step} onStep={context.setStep} />
     <FilterChips counts={thread.counts} value={filter} onChange={context.setFilter} />
+    {focus ? <GroupReplyPicker orgId={orgId} assignmentUuid={focus} token={token} /> : null}
     {chatUuid ? <ChatWorkspace key={chatUuid} source={{ chatUuid, audience: focus ? 'group' : undefined }} orgslug={orgslug} token={token} hideTopics
       filter={focus ? { goal_uuid: focus, step_uuid: step || undefined } : {}} onFilter={(next) => context.setStep(next.step_uuid || null)}
       steps={cohort?.topic} audience={filter === 'staff_only' ? 'staff' : undefined}
       only={filter === 'past_due' || filter === 'questions' ? hideAll : undefined} timeline={timeline} timelineFiltered
-      footer={asked.length && (filter === 'all' || filter === 'questions') ? <div className="mx-auto mb-4 flex w-full max-w-[46rem] flex-col gap-2">{asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson} />)}</div> : null}
+      footer={asked.length && (filter === 'all' || filter === 'questions') ? <div className="mx-auto mb-4 flex w-full max-w-[46rem] flex-col gap-2">{asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson}
+        onAnswer={focus && chatUuid ? async (body) => { await connectApi.send(chatUuid, body, token, { scope: { goal_uuid: focus, step_uuid: item.step_key || undefined } }); await refresh() } : undefined} />)}</div> : null}
       empty={filter === 'all' ? 'Nothing here yet. Say hello to the group.' : 'Nothing left here. Nice.'} />
       : <><div className="border-b border-border" /><div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col gap-2 overflow-y-auto p-4">
         {timeline.map((item) => <div key={item.key}>{item.node}</div>)}

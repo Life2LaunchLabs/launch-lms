@@ -237,6 +237,9 @@ export type SentMessage = ChatMessage & { mentions: MentionOutcome[]; shared?: R
 /** A plan you tagged from elsewhere that people here can't see yet. */
 export interface BlindPlan { goal_uuid: string; title: string; how: 'share' | 'request' | 'none'; people: PersonSummary[] }
 
+/** CN-92: learners' replies go to staff only, to the whole group, or only staff post. */
+export type GroupReplies = 'staff' | 'everyone' | 'staff_post'
+
 export interface SendOptions {
   /** The plan, or step, the chat is filtered to: the message is about it. */
   scope?: ChatFilter
@@ -262,6 +265,7 @@ export const connectKeys = {
   goalChat: (goalUuid: string) => connectUrl(`/goals/${q(goalUuid)}/chat`),
   portfolioChats: (portfolioUuid: string, itemUuid?: string) => connectUrl(`/portfolios/${q(portfolioUuid)}/chats${itemUuid ? `?item_uuid=${q(itemUuid)}` : ''}`),
   cohortChat: (orgId: number, assignmentUuid: string, audience: ChatAudience) => connectUrl(`/orgs/${orgId}/assignments/${q(assignmentUuid)}/chat?audience=${audience}`),
+  groupReplies: (orgId: number, assignmentUuid: string) => connectUrl(`/orgs/${orgId}/assignments/${q(assignmentUuid)}/replies`),
   settings: () => connectUrl('/settings'),
   plans: () => connectUrl('/plans'),
   blocked: () => connectUrl('/blocked'),
@@ -278,6 +282,10 @@ export const connectApi = {
    * error and no chat button. Its messages are read, filtered and sent like any other chat's.
    */
   cohortChat: (orgId: number, assignmentUuid: string, audience: ChatAudience, token?: string) => request<CohortChat>(connectKeys.cohortChat(orgId, assignmentUuid, audience), token),
+  /** How learners reply in a group assignment's thread (CN-92). Only its staff read or change it. */
+  groupReplies: (orgId: number, assignmentUuid: string, token?: string) => request<{ assignment_uuid: string; replies: GroupReplies }>(connectKeys.groupReplies(orgId, assignmentUuid), token),
+  setGroupReplies: (orgId: number, assignmentUuid: string, replies: GroupReplies, token?: string) =>
+    request<{ assignment_uuid: string; replies: GroupReplies }>(connectKeys.groupReplies(orgId, assignmentUuid), token, 'PUT', { replies }),
   portfolioChats: (portfolioUuid: string, itemUuid?: string, token?: string) => request<PortfolioChats>(connectKeys.portfolioChats(portfolioUuid, itemUuid), token),
   /** The chat to talk about a portfolio or one item in it, started if needed: the owner names who with. */
   openPortfolioChat: (target: { portfolio_uuid: string; user_uuid?: string; item_uuid?: string }, token?: string) =>

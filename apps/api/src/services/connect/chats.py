@@ -321,6 +321,11 @@ def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: st
     else:
         staff_only = staff_only or room == visibility.STAFF
         room = None
+        if conversation.kind == "cohort" and not staff_only:
+            from src.services.connect import group_thread
+
+            # How learners reply in a group thread is the group's setting (CN-92).
+            room = group_thread.learner_room(db, conversation, current_user.id)
     if staff_only and not visibility.sees_staff(db, conversation, current_user.id):
         raise HTTPException(status_code=403, detail="Only staff can send staff-only messages, in a learner's or a group's messages")
     text, refs, rows = workspace.prepare(db, conversation, body or "", current_user.id, scope)
@@ -351,6 +356,11 @@ def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: st
               for item in blind if (share or {}).get(item["goal_uuid"])}
     message = post(db, conversation, current_user.id, text, refs=refs, staff_only=staff_only, room=room)
     workspace.attach(db, message, rows)
+    if conversation.kind == "cohort":
+        from src.services.connect import group_thread
+
+        # A staff post to the whole group also lands in each learner's plan thread (CN-97).
+        group_thread.mirror(db, conversation, message)
     outcomes = workspace.after_send(db, current_user, conversation, message)
     db.commit()
     return {**_message_dict(db, message, current_user.id), "mentions": outcomes, "shared": shared}
