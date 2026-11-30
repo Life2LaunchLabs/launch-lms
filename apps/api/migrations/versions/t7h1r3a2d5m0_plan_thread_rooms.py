@@ -1,7 +1,7 @@
 """Plan thread rooms: when each member could first read each room (CN-05), and helpers staff approved for the Main thread (CN-42)
 
 Revision ID: t7h1r3a2d5m0
-Revises: c4n7v5gr4d3s
+Revises: c0ach7a9r00m
 Create Date: 2026-11-30
 """
 
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "t7h1r3a2d5m0"
-down_revision = "c4n7v5gr4d3s"
+down_revision = "c0ach7a9r00m"
 branch_labels = None
 depends_on = None
 

@@ -1,10 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Check, ChevronDown, Lock, MessagesSquare, Search, ShieldCheck, Users, X } from 'lucide-react'
+import { Check, ChevronDown, Lock, MessagesSquare, Search, ShieldCheck, Sparkles, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import EditSheet from '@components/Goals/edit/EditSheet'
 import { StepStatusMark, stepStatusLabel, type StepItemStatus } from '@components/Threads/library/StepItem'
 import type { PlanRoom } from '@services/connect/connect'
@@ -39,14 +39,16 @@ export function roomLine(room: PlanThreadRoom, viewerId: number | undefined, org
   return orgName ? tr('threads.plan.main_line', 'You and {{org}} staff on this plan', { org: orgName }) : names(others)
 }
 
-/** The room chip and its menu (CN-31). One room: just its name, no choice. */
-export function RoomPicker({ rooms, room, onRoom, unread, viewerId, orgName }: {
+/** The room chip and its menu (CN-31), with this plan's Coach room last (CN-72). One room and no Coach: just its name, no choice. */
+export function RoomPicker({ rooms, room, onRoom, unread, viewerId, orgName, onCoach }: {
   rooms: PlanThreadRoom[]
   room: PlanRoom
   onRoom: (room: PlanRoom) => void // eslint-disable-line no-unused-vars
   unread: Partial<Record<PlanRoom, number>>
   viewerId?: number
   orgName?: string | null
+  /** Opens Coach on this plan, when Coach is there to open. */
+  onCoach?: () => void
 }) {
   const current = rooms.find((item) => item.key === room) || rooms[0]
   if (!current) return null
@@ -57,7 +59,7 @@ export function RoomPicker({ rooms, room, onRoom, unread, viewerId, orgName }: {
     {othersUnread ? <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400" aria-label={tr('threads.plan.unread_elsewhere', 'New messages in another room')} /> : null}
   </>
   const shell = 'flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-[13px] font-semibold'
-  if (rooms.length < 2) return <span className={shell}>{chip}</span>
+  if (rooms.length < 2 && !onCoach) return <span className={shell}>{chip}</span>
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
       <button type="button" className={cn(shell, 'hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]')} aria-label={tr('threads.plan.room_is', 'Room: {{room}}. Change room', { room: current.name })}>
@@ -76,6 +78,16 @@ export function RoomPicker({ rooms, room, onRoom, unread, viewerId, orgName }: {
           {item.key === room ? <Check size={15} className="mt-0.5 shrink-0" aria-hidden="true" /> : (unread[item.key] || 0) > 0 ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" aria-label={tr('threads.plan.new', 'New')} /> : null}
         </DropdownMenuItem>
       })}
+      {onCoach ? <>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onCoach} className="flex items-start gap-3 py-2.5">
+          <Sparkles size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{tr('threads.plan.coach', 'Coach')}</span>
+            <span className="block truncate text-xs text-muted-foreground">{tr('threads.plan.coach_line', 'Your chats with Coach about this plan. Only you see them')}</span>
+          </span>
+        </DropdownMenuItem>
+      </> : null}
     </DropdownMenuContent>
   </DropdownMenu>
 }

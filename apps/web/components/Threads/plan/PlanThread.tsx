@@ -7,6 +7,7 @@ import { ArrowLeft, ClipboardList, Copy, CornerUpLeft, Flag, Info, MoreVertical,
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
+import { useHub } from '@components/Hub/HubContext'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { Button } from '@components/ui/button'
 import EditSheet from '@components/Goals/edit/EditSheet'
@@ -57,6 +58,7 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
 }) {
   const session = useLHSession() as any
   const viewerId: number | undefined = session?.data?.user?.id
+  const hub = useHub()
   const { data: thread, error, mutate: mutateThread } = useSWR<PlanThreadData>(token ? planThreadKeys.thread(goalUuid) : null, () => planThreadApi.thread(goalUuid, token), { refreshInterval: REFRESH_MS * 3 })
   const [room, setRoom] = React.useState<PlanRoom | null>(initialRoom || null)
   const [step, setStep] = React.useState<string | null>(initialStep)
@@ -112,7 +114,8 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
         {onClose ? <Button type="button" size="icon" variant="ghost" className="h-10 w-10 shrink-0" onClick={onClose} aria-label={tr('threads.plan.close', 'Close thread')}><X className="h-5 w-5" /></Button> : null}
       </div>
       <div className="flex items-center gap-2 overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] sm:px-4">
-        {current ? <RoomPicker rooms={rooms} room={current} onRoom={setRoom} unread={unread} viewerId={viewerId} orgName={thread.org?.name} /> : null}
+        {current ? <RoomPicker rooms={rooms} room={current} onRoom={setRoom} unread={unread} viewerId={viewerId} orgName={thread.org?.name}
+          onCoach={hub ? () => { onClose?.(); hub.open({ room: `plan:${thread.goal_uuid}` }) } : undefined} /> : null}
         {steps.length && current ? <StepChip steps={steps} step={step} room={current} onPick={() => setPicking(true)} onClear={() => setStep(null)} /> : null}
       </div>
       {searching ? <div className="flex items-center gap-2 px-3 pb-2.5 sm:px-4">
