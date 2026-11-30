@@ -27,7 +27,7 @@ export { chatTime }
 export default function ConnectView({ orgslug, chatUuid }: { orgslug: string; chatUuid?: string }) {
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   if (chatUuid) {
-    return <div className="flex h-[calc(100dvh-var(--candidate-experience-height,0px)-var(--demo-bar-height,0px)-4rem)] w-full flex-col overflow-hidden md:h-[calc(100dvh-var(--candidate-experience-height,0px)-var(--demo-bar-height,0px))] md:border-l md:border-border" data-connect>
+    return <div className="flex h-[calc(100dvh-var(--candidate-experience-height,0px)-var(--demo-bar-height,0px)-var(--join-banner-h,0px)-4rem)] w-full flex-col overflow-hidden md:h-[calc(100dvh-var(--candidate-experience-height,0px)-var(--demo-bar-height,0px)-var(--join-banner-h,0px))] md:border-l md:border-border" data-connect>
       <section aria-label={tr('connect.connect_view.chat', 'Chat')} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <ChatPane key={chatUuid} orgslug={orgslug} chatUuid={chatUuid} />
       </section>

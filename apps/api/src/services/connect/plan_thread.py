@@ -170,16 +170,39 @@ def room(db: Session, current_user: PublicUser, goal_uuid: str, room_key: str, s
     items = [] if step_uuid else _step_items(db, goal, conversation, viewer, room_key)
     # CN-55: in My team, someone taken off the team keeps their earlier messages, marked.
     current = {rooms.learner_of(goal), *rooms.room_people(db, goal)[rooms.TEAM]} if room_key == rooms.TEAM else None
+    messages = [_former(chats._message_dict(db, message, viewer, cache), message.sender_user_id, current) for message in page]
+    if step_uuid:
+        # CN-43: narrowed to a step, an update gathered with other steps shows only this step's part.
+        messages = [_only_step(message, step_uuid) for message in messages]
     return {
         "goal_uuid": goal.goal_uuid, "conversation_uuid": conversation.conversation_uuid, "room": room_key, "step_uuid": step_uuid,
-        "messages": [_former(chats._message_dict(db, message, viewer, cache), message.sender_user_id, current) for message in page], "has_more": len(page) == chats.PAGE,
+        "messages": messages, "has_more": len(page) == chats.PAGE,
         "step_items": items, "can_post": workspace.can_post_in(db, conversation, viewer, room_key),
         "can_share": room_key == rooms.TEAM and viewer == rooms.learner_of(goal) and rooms.MAIN in readable,
     }
 
 
+def _progress_events(message: dict) -> list[dict] | None:
+    card = message.get("card") or {}
+    return card.get("events") or [] if message.get("kind") == "card" and card.get("type") == workspace.PROGRESS else None
+
+
+def _only_step(message: dict, step_uuid: str) -> dict:
+    """A progress update as one step's view shows it: only that step's event, its body and refs, never the other steps changed with it."""
+    events = _progress_events(message)
+    if events is None:
+        return message
+    from src.services.connect.progress import _progress_body
+
+    card = {**message["card"], "events": [event for event in events if event.get("step_uuid") == step_uuid]}
+    body = _progress_body(card) if card["events"] else message.get("body") or ""
+    refs = [ref for ref in message.get("refs") or [] if ref.get("kind") != "step" or ref.get("step_uuid") == step_uuid]
+    return {**message, "card": card, "body": body, "preview": body, "refs": refs}
+
+
 def _step_items(db: Session, goal: Goal, conversation: Conversation, viewer: int, room_key: str) -> list[dict]:
-    """Each step's messages in a room as one item: its status, how many, how many unread, and the newest line."""
+    """Each step once, at its newest activity in a room (CN-35): its status, how many messages, how many unread, the newest
+    line and, when that line is a progress update, what happened to this step (so steps changed together gather into one item)."""
     topic = {step["step_uuid"]: step for step in workspace.topic(db, goal)["steps"]}
     counts = _step_counts(db, goal, conversation, viewer)
     items = []
@@ -192,8 +215,10 @@ def _step_items(db: Session, goal: Goal, conversation: Conversation, viewer: int
         if not latest:
             continue
         step = topic[step_uuid]
+        line = chats._message_dict(db, latest, viewer)
+        event = next((item for item in _progress_events(line) or [] if item.get("step_uuid") == step_uuid), None)
         items.append({"step_uuid": step_uuid, "title": step["title"], "status": step["status"], "count": total, "unread": unread,
-                      "latest": chats._message_dict(db, latest, viewer), "at": latest.creation_date})
+                      "latest": line, "event": {"event": event["event"], "note": event.get("note")} if event else None, "at": latest.creation_date})
     return sorted(items, key=lambda item: item["at"])
 
 
