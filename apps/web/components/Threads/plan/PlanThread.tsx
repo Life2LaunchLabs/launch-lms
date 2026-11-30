@@ -134,7 +134,7 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
       {/* CN-44: progress shows here only, never on each update. Narrowed to a step, the step's own status. */}
       {chosen ? <div className="flex items-center gap-2 px-4 pb-2.5 text-xs" data-step-status="">
         <StatusDot state={stepDotState(chosen.status)} size={16} />
-        <span className="min-w-0 flex-1 truncate"><span className="font-medium">{chosen.title}</span><span className="text-muted-foreground"> · {statusLabel(chosen.status)}</span></span>
+        <span className="min-w-0 flex-1 truncate font-medium">{statusLabel(chosen.status)}</span>
         {action ? action.href ? <a href={action.href} className="shrink-0 rounded font-semibold text-[var(--org-primary-color,#2563eb)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">{action.label}</a>
           : <button type="button" onClick={action.onClick} className="shrink-0 rounded font-semibold text-[var(--org-primary-color,#2563eb)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">{action.label}</button> : null}
       </div> : progress?.total ? <ProgressLine label={tr('threads.plan.plan_progress', 'Plan progress')} detail={tr('threads.plan.n_of_steps', '{{done}} of {{total}} steps', { done: progress.done, total: progress.total })}

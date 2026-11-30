@@ -72,6 +72,11 @@ function BackToGroup({ orgId, groupId, token, onBack }: { orgId: number; groupId
     <ArrowLeft size={14} aria-hidden="true" />{name ? `Back to ${name}` : 'Back to the group'}
   </button>
 }
+/** Back from one of a learner's plans to everything with them. */
+const BackTo = ({ label, onBack }: { label: string; onBack: () => void }) => <button type="button" onClick={onBack}
+  className="mx-3 mt-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[13px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] sm:mx-5">
+  <ArrowLeft size={14} aria-hidden="true" />{label}
+</button>
 const Loading = ({ actions }: { actions?: React.ReactNode }) => <Shell><Header art={<span className="h-9 w-9 rounded-full bg-muted" />} title="" actions={actions} /><div className="flex-1" /></Shell>
 
 /**
@@ -166,7 +171,7 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
     if (landing) return <Loading actions={actions} />
     const planHref = getUriWithOrg(orgslug, routePaths.org.admin.livePlan(focus))
     return <PlanThread key={focus} goalUuid={focus} token={token} orgslug={orgslug} planHref={planHref} initialStep={step}
-      onBack={() => context.setFocus(null)} backLabel={`Back to ${firstNameOf(thread.person.name)}`} above={back} headerActions={actions}
+      above={<div className="flex flex-wrap">{back}<BackTo label={`Back to ${firstNameOf(thread.person.name)}`} onBack={() => context.setFocus(null)} /></div>} headerActions={actions}
       stepAction={(item) => { const href = item.status === 'submitted' ? reviewOf(focus, item.step_uuid) : undefined; return href ? { label: 'Review', href } : null }} />
   }
   const steps: StepOption[] = thread.steps.map((item) => ({ id: item.step_uuid, title: item.title, updates: item.updates, done: ['done', 'approved', 'excused'].includes(item.state) }))

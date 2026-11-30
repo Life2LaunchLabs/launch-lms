@@ -3,8 +3,8 @@ import { buildPlanFeed, stepLine } from '@components/Threads/plan/planFeed'
 import type { ChatMessage } from '@services/connect/connect'
 import type { PlanStepItem } from '@services/connect/planThread'
 
-const salah = { id: 2, name: 'Salah Haddad', user_uuid: 'user_2' }
-const coach = { id: 1, name: 'Tea Cher', user_uuid: 'user_1' }
+const salah = { id: 2, name: 'Salah Haddad', username: 'salah', user_uuid: 'user_2' }
+const coach = { id: 1, name: 'Tea Cher', username: 'tea', user_uuid: 'user_1' }
 
 function message(uuid: string, at: string, extra: Partial<ChatMessage> = {}): ChatMessage {
   return { message_uuid: uuid, kind: 'text', body: '', preview: '', creation_date: at, mine: false, sender: salah, refs: [], reactions: [], ...extra } as unknown as ChatMessage
@@ -41,7 +41,7 @@ describe('TH-7 plan thread feed (DEV-266)', () => {
     if (together.kind !== 'activity' || wrote.kind !== 'activity') throw new Error('expected activity')
     expect(together.event).toBe('Salah updated 2 steps')
     expect(wrote.event).toBe('You wrote about a step')
-    expect(wrote.lines[0]).toMatchObject({ title: 'Budget', label: 'In progress', latest: 'One page is plenty' })
+    expect([wrote.lines[0].title, wrote.lines[0].label, wrote.lines[0].latest]).toEqual(['Budget', 'In progress', 'One page is plenty'])
   })
 
   test('CN-38: a note given with a review is on the step’s line', () => {
@@ -49,13 +49,13 @@ describe('TH-7 plan thread feed (DEV-266)', () => {
     const [entry] = buildPlanFeed([], [item('s2', 'Essay', 'completed', card, { event: 'approved', note: 'Strong opening' })])
     if (entry.kind !== 'activity') throw new Error('expected activity')
     expect(entry.event).toBe('Tea approved a step')
-    expect(entry.lines[0]).toMatchObject({ label: 'Approved', latest: 'Strong opening', state: 'done' })
+    expect([entry.lines[0].label, entry.lines[0].latest, entry.lines[0].state]).toEqual(['Approved', 'Strong opening', 'done'])
     expect(stepLine(card)).toEqual({ text: 'Tea approved it', note: 'Strong opening' })
   })
 
   test('CN-43: in a step’s view an update is one dated line about that step', () => {
     expect(stepLine(progress('m1', '2026-11-30T09:00:00Z', [{ step_uuid: 's2', title: 'Essay', event: 'turned_in' }], salah, true))).toEqual({ text: 'You turned it in', note: null })
-    expect(stepLine(message('m9', '2026-11-30T09:00:00Z', { preview: 'Question' }))).toBeNull()
+    expect(stepLine(message('m9', '2026-11-30T09:00:00Z', { preview: 'Question' }))).toBe(null)
   })
 
   test('CN-44: the feed carries no progress, only what happened', () => {
