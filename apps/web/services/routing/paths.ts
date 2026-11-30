@@ -218,7 +218,9 @@ export const routePaths = {
        */
       threads: {
         root: (params?: { invite?: 'learner' | 'staff' }) => withQuery('/admin/threads', params),
-        person: (userId: number, plan?: string | null, step?: string | null, fromGroup?: number | null) => withQuery(`/admin/threads/people/${userId}`, { plan, step, from_group: fromGroup ? String(fromGroup) : null }),
+        /** A learner's thread; from an assignment, its plan there and a step by template key (CN-96). */
+        person: (userId: number, plan?: string | null, step?: string | null, fromGroup?: number | null, from?: { assignment?: string | null; stepKey?: string | null }) =>
+          withQuery(`/admin/threads/people/${userId}`, { plan, step, from_group: fromGroup ? String(fromGroup) : null, assignment: from?.assignment, step_key: from?.assignment ? from.stepKey : null }),
         group: (groupId: number, plan?: string | null, step?: string | null) => withQuery(`/admin/threads/groups/${groupId}`, { plan, step }),
         staff: () => '/admin/threads/staff',
         org: () => '/admin/threads/org',

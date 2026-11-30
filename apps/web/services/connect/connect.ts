@@ -229,6 +229,8 @@ export interface CohortChat {
   count: number
   /** The assignment's plan as a chat topic, keyed by the assignment, its steps the template's. */
   topic: ChatTopic
+  /** The newest line about each template step (CN-91). */
+  latest?: Record<string, { who: string | null; text: string; at: string }>
 }
 
 export type MentionOutcome = { user: PersonSummary; status: 'notified' | 'invited' | 'requested' | 'no_access' | 'not_here' }

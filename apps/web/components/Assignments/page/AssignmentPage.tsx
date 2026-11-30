@@ -73,7 +73,7 @@ export default function AssignmentPage({ orgslug, assignmentUuid, initialTab = '
     detail, orgId, orgslug, token,
     reviewHref: (stepKey: string) => getUriWithOrg(orgslug, routePaths.org.admin.planReview({ assignment: assignmentUuid, objective: stepKey, from: 'assignment' })),
     onMessageStep: (stepKey: string) => groupId ? openThread({ kind: 'group', groupId, plan: assignmentUuid, step: stepKey }) : detail.target.type === 'person' ? learnerOf(detail.target.person, stepKey) : undefined,
-    onMessageLearner: (person: AssignmentPerson) => learnerOf(person),
+    onMessageLearner: (person: AssignmentPerson, stepKey?: string) => learnerOf(person, stepKey),
   }
   const canVersion = detail.can_change_version && detail.status !== 'ended' && Boolean(detail.plan.live_version && detail.plan.live_version !== detail.plan.version)
   const invited = people?.learners.filter((row) => !row.person).length || 0
