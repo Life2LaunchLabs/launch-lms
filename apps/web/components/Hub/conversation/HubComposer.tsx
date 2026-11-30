@@ -42,6 +42,8 @@ type HubComposerProps = {
   // eslint-disable-next-line no-unused-vars
   onReview: (targetId: string) => void
   conversationStarted: boolean
+  /** What the empty box says; a context's Coach room asks for a new chat about it. */
+  placeholder?: string
   contextResources: HubAdvisorResource[]
   onOpenTray: () => void
   libraryOpen: boolean
@@ -54,7 +56,7 @@ type HubComposerProps = {
 }
 
 /** The composer and everything docked above it: review prompt, resources in this chat. The memory notice sits in the conversation itself (FEED-239). */
-const HubComposer = forwardRef<HubComposerHandle, HubComposerProps>(function HubComposer({ orgslug, orgId, accessToken, draft, setDraft, onSubmit, onStop, sending, loading, onHeightChange, onOverlayHeightChange, reviewItems, onReview, conversationStarted, contextResources, onOpenTray, libraryOpen, setLibraryOpen, onAddResource, onBrowse }, ref) {
+const HubComposer = forwardRef<HubComposerHandle, HubComposerProps>(function HubComposer({ orgslug, orgId, accessToken, draft, setDraft, onSubmit, onStop, sending, loading, onHeightChange, onOverlayHeightChange, reviewItems, onReview, conversationStarted, placeholder, contextResources, onOpenTray, libraryOpen, setLibraryOpen, onAddResource, onBrowse }, ref) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
   const [fades, setFades] = useState({ top: false, bottom: false })
@@ -107,7 +109,7 @@ const HubComposer = forwardRef<HubComposerHandle, HubComposerProps>(function Hub
               onScroll={(event) => updateFades(event.currentTarget)}
               maxLength={2000}
               rows={1}
-              placeholder={tr('coach.hub_composer.message_coach', 'Message Coach')}
+              placeholder={placeholder || tr('coach.hub_composer.message_coach', 'Message Coach')}
               disabled={loading}
               className="min-h-11 resize-none border-0 bg-transparent px-3 py-2.5 text-base leading-6 shadow-none focus-visible:ring-0"
               onKeyDown={(event) => {

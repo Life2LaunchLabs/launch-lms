@@ -32,9 +32,9 @@ const MAX_WIDTH = 720
 const PAGE_MIN = 560
 
 /** The query parameters other pages (and the old /hub and /coach URLs) use to hand something to Coach. */
-export const HUB_INTENT_PARAMS = { open: 'coach', conversation: 'coach_conversation', prompt: 'coach_prompt', resource: 'coach_resource' } as const
+export const HUB_INTENT_PARAMS = { open: 'coach', conversation: 'coach_conversation', prompt: 'coach_prompt', resource: 'coach_resource', room: 'coach_room' } as const
 /** Links shared before the rename to Coach still use the ``hub`` names. */
-const LEGACY_INTENT_PARAMS = { open: 'hub', conversation: 'hub_conversation', prompt: 'hub_prompt', resource: 'hub_resource' } as const
+const LEGACY_INTENT_PARAMS = { open: 'hub', conversation: 'hub_conversation', prompt: 'hub_prompt', resource: 'hub_resource', room: 'hub_room' } as const
 
 /** The Threads tab's content, given whether it shows and the thread it has open. */
 export type HubThreadsTab = (state: { active: boolean; target: unknown; setTarget: (target: unknown) => void; close: () => void }) => ReactNode // eslint-disable-line no-unused-vars
@@ -102,7 +102,7 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     setState('open')
     setTab('coach')
     setUnread(false)
-    if (next && (next.prompt || next.starter || next.conversation || next.resource)) setIntent({ ...next, id: Date.now() })
+    if (next && (next.prompt || next.starter || next.conversation || next.resource || next.room)) setIntent({ ...next, id: Date.now() })
   }, [])
   const openThreads = useCallback((target?: unknown) => {
     if (!threads) return
@@ -137,7 +137,7 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     if (!names) return
     // The URL is the external source here: a link asked for Coach, so bring it out once.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    open({ conversation: search.get(names.conversation) || undefined, prompt: search.get(names.prompt) || undefined, resource: search.get(names.resource) || undefined })
+    open({ conversation: search.get(names.conversation) || undefined, prompt: search.get(names.prompt) || undefined, resource: search.get(names.resource) || undefined, room: search.get(names.room) || undefined })
     const next = new URLSearchParams(search.toString())
     ;[...Object.values(HUB_INTENT_PARAMS), ...Object.values(LEGACY_INTENT_PARAMS)].forEach((key) => next.delete(key))
     window.history.replaceState({}, '', `${pathname}${next.size ? `?${next}` : ''}`)

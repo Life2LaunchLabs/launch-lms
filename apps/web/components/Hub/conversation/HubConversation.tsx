@@ -28,6 +28,8 @@ import { buildHubRunTimeline, mergePendingHubEditOperations, placeHubRunTimeline
 import EndSessionDialog from './EndSessionDialog'
 import useHubMemory from './useHubMemory'
 import useHubEditRun from './useHubEditRun'
+import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
+import useCoachRoom from '../coach/useCoachRoom'
 
 import { tr } from '@/lib/tr'
 function advisorErrorMessage(error: any) {
@@ -97,6 +99,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
   const reportError = useCallback((message: string) => setError(message), [])
   const memory = useHubMemory(org?.id, accessToken, reportError)
   const editing = useHubEditRun({ hub, orgslug, orgId: org?.id, accessToken, messages, onError: reportError })
+  const coach = useCoachRoom({ orgId: org?.id, token: accessToken, onError: reportError })
 
   useEffect(() => { onStartedChange(conversationStarted) }, [conversationStarted, onStartedChange])
 
@@ -136,6 +139,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       setConversationUuid(conversation.conversation_uuid)
       setConversationTitle(conversation.title)
       setContextResources(conversation.context_resources)
+      coach.setChatTags(conversation.contexts || [])
       setPendingResources([])
       setTrayUuid(openResources ? conversation.context_resources.at(-1)?.resource_uuid ?? null : null)
       introducedResourceUuidsRef.current = new Set(restored.flatMap((message) => (message.resources || []).map((resource) => resource.resource_uuid)))
@@ -195,6 +199,10 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
   useEffect(() => {
     if (!intent || !accessToken || !org?.id || !memory.loaded) return
     onIntentConsumed()
+    if (intent.room) {
+      const key = intent.room
+      endingSession(() => { resetChat(); coach.openRoom(key) })
+    }
     if (intent.conversation && intent.conversation !== conversationUuid) void openConversation(intent.conversation)
     if (intent.resource) {
       const uuid = intent.resource.startsWith('resource_') ? intent.resource : `resource_${intent.resource}`
@@ -235,7 +243,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
     // A conversation still loading (a resumed one) must not land over the new chat.
     loadSequence.current += 1
     setConversationLoading(false)
-    setMessages([]); setConversationUuid(null); setConversationTitle(''); setContextResources([]); setPendingResources([]); setTrayUuid(null)
+    setMessages([]); setConversationUuid(null); setConversationTitle(''); setContextResources([]); setPendingResources([]); setTrayUuid(null); coach.setChatTags([])
     introducedResourceUuidsRef.current.clear()
     setDraft(''); setError('')
     starterRef.current = null
@@ -283,6 +291,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    const newChatContexts = coach.newChatTags(conversationUuid)  // a new chat sent from a room starts tagged with it (CN-71)
     const pending = pendingSubmissionRef.current
     pendingSubmissionRef.current = null
     const content = (pending?.content || draft).trim()
@@ -317,6 +326,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         const persisted = await recordHubSearch(org.id, content, accessToken, {
           conversationUuid: conversationUuid || undefined, resourceUuids: contextResources.map((resource) => resource.resource_uuid),
           learnerResourceUuids: submittedResources.map((resource) => resource.resource_uuid), surface: pageSurface(), signal: controller.signal,
+          contexts: newChatContexts,
         })
         if (!alive.current) return
         setMessages([...previousMessages,
@@ -325,7 +335,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         ])
         setConversationUuid(persisted.conversation_uuid); setConversationTitle(persisted.title); rememberConversation(persisted.conversation_uuid)
       } else {
-        const response = await askHubAdvisor(org.id, [...history, { role: 'user', content }], accessToken, contextResources.map((resource) => resource.resource_uuid), conversationUuid || undefined, submittedResources.map((resource) => resource.resource_uuid), pageSurface(), controller.signal, starter || undefined)
+        const response = await askHubAdvisor(org.id, [...history, { role: 'user', content }], accessToken, contextResources.map((resource) => resource.resource_uuid), conversationUuid || undefined, submittedResources.map((resource) => resource.resource_uuid), pageSurface(), controller.signal, starter || undefined, newChatContexts)
         if (!alive.current) return
         if (starter && starterRef.current === starter) starterRef.current = null
         const transcriptResources = newHubTranscriptResources(introducedResourceUuidsRef.current, response.resources)
@@ -343,6 +353,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
           continuationInFlightRef.current = null
         }
       }
+      coach.sent(newChatContexts.length > 0)
       onReply()
       await refreshHistory()
     } catch (requestError: any) {
@@ -454,7 +465,11 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
     <div ref={scrollRef} className={`scrollbar-subtle absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain scroll-smooth ${hub?.editRun?.status === 'active' ? 'top-[5.25rem]' : 'top-14'}`}>
       <div className="min-h-full w-full px-3 pt-4 sm:px-4" style={{ paddingBottom: Math.max(composerHeight + 88 + (libraryOpen ? 290 : 0) + (hub?.editReviewItems.length ? 58 : 0), overlayHeight + 40) }}>
         <div className="space-y-6" aria-live="polite" aria-busy={busy}>
-          {!conversationStarted ? <>{memoryNotice}{notes}<HubHome orgslug={orgslug} token={accessToken} disabled={busy} conversations={conversations} historyLoading={historyLoading} onHistoryOpen={refreshHistory} onSelect={openConversation} onOpenResources={(uuid) => void openConversation(uuid, true)} onPick={pick} /></> : null}
+          {coach.barContext ? <CoachRoomBar context={coach.barContext} chatTitle={conversationStarted ? conversationTitle || tr('coach.room.new_chat', 'New chat') : null} chatCount={coach.roomChatCount}
+            onBack={() => endingSession(() => { resetChat(); coach.openRoom(null) })} onAllChats={() => endingSession(resetChat)} /> : null}
+          {conversationUuid ? <ChatTags orgId={org?.id} token={accessToken} tags={coach.chatTags} disabled={busy} onChange={(keys) => coach.saveTags(conversationUuid, keys, () => alive.current)} /> : null}
+          {!conversationStarted && coach.roomKey ? <CoachRoom orgId={org?.id} token={accessToken} contextKey={coach.roomKey} disabled={busy} refreshKey={coach.refresh} onOpenChat={(uuid) => void openConversation(uuid)} onLoaded={coach.roomLoaded} /> : null}
+          {!conversationStarted && !coach.roomKey ? <>{memoryNotice}{notes}<HubHome orgslug={orgslug} orgId={org?.id} token={accessToken} disabled={busy} roomsRefresh={coach.refresh} onOpenRoom={(context) => coach.openRoom(context.key, context)} onSelect={openConversation} onPick={pick} /></> : null}
           {conversationLoading ? <div className="py-16 text-center text-sm text-muted-foreground" role="status">{tr('coach.hub_conversation.loading_conversation', 'Loading conversation…')}</div> : null}
           <HubThread
             messages={messages} timelineSlots={timelineSlots} editRun={hub?.editRun || null} editObjects={hub?.editRun?.objects || []}
@@ -475,6 +490,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       ref={composerRef} orgslug={orgslug} orgId={org?.id} accessToken={accessToken} draft={draft} setDraft={setDraft} onSubmit={submit}
       onStop={() => advisorAbortRef.current?.abort()} sending={sending} loading={conversationLoading} onHeightChange={setComposerHeight} onOverlayHeightChange={setOverlayHeight}
       reviewItems={hub?.editReviewItems || []} onReview={editing.pointTo} conversationStarted={conversationStarted}
+      placeholder={conversationStarted ? undefined : coach.placeholder}
       contextResources={contextResources} onOpenTray={() => setTrayUuid(contextResources.at(-1)?.resource_uuid ?? null)}
       libraryOpen={libraryOpen} setLibraryOpen={setLibraryOpen} onAddResource={addResource}
       onBrowse={() => { router.push(getUriWithOrg(orgslug, '/discover?type=resources')); if (window.matchMedia('(max-width: 767px)').matches) hub?.tuck() }}

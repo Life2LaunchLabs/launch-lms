@@ -44,7 +44,7 @@ learningpageprogress usersavedresourcechannel portfoliosection
 projectitem projectitemblock timelineentry timelineentryblock timelineprojectlink
 portfoliolink profiletrait planrole goal_stage goal_step step_progress step_entry goal_story
 planattachment planactivity hubconversationmessage hubconversationmessageresource
-hubconversationresource hubmemorysource hubconversationmessagememory hubeditrunevent
+hubconversationresource hubconversationcontext hubmemorysource hubconversationmessagememory hubeditrunevent
 hubeditobjectstate requirementattainmentsource
 portfolioresult portfolioperson portfolioquote portfoliocontact portfoliocredential
 portfoliodocument portfolioimport resumeversion
@@ -97,6 +97,7 @@ ANCHORS = {
     "hubconversationmessage": "conversation_id",
     "hubconversationmessageresource": "message_id",
     "hubconversationresource": "conversation_id",
+    "hubconversationcontext": "conversation_id",
     "hubmemorysource": "memory_id",
     "hubconversationmessagememory": "message_id",
     "hubeditrunevent": "run_id",

@@ -26,6 +26,7 @@ from src.routers import (
     demo_guide,
     health,
     hub,
+    coach_rooms,
     hub_launch,
     hub_next,
     hub_questions,
@@ -190,6 +191,12 @@ v1_router.include_router(
 )
 v1_router.include_router(
     hub.router,
+    prefix="/hub",
+    tags=["hub"],
+    dependencies=[Depends(get_non_api_token_user)],
+)
+v1_router.include_router(
+    coach_rooms.router,
     prefix="/hub",
     tags=["hub"],
     dependencies=[Depends(get_non_api_token_user)],

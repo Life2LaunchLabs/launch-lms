@@ -16,6 +16,7 @@ from src.db.hub import (
     HubConversationResource,
 )
 from src.services.hub_actions import decorate_navigation_action
+from src.services.hub_coach_rooms import chat_tags, checked_tags, learner_contexts, tag_new_chat
 from src.services.hub_advisor import AdvisorMessage
 from src.services.hub_memory import message_memory_receipts
 from src.security.org_auth import require_org_membership
@@ -140,7 +141,7 @@ def list_conversations(db_session: Session, org_id: int, user_id: int) -> list[d
     ]
 
 
-def _new_conversation(db_session: Session, org_id: int, user_id: int, content: str) -> HubConversation:
+def _new_conversation(db_session: Session, org_id: int, user_id: int, content: str, contexts: list[str] | None = None) -> HubConversation:
     require_org_membership(user_id, org_id, db_session)
     conversation = HubConversation(
         conversation_uuid=f"conversation_{uuid4()}",
@@ -150,6 +151,8 @@ def _new_conversation(db_session: Session, org_id: int, user_id: int, content: s
     )
     db_session.add(conversation)
     db_session.flush()
+    # A chat started in a context's Coach room starts tagged with it (CN-71); callers check the tags first.
+    tag_new_chat(db_session, int(conversation.id), contexts or [])
     return conversation
 
 
@@ -249,10 +252,11 @@ def record_advice(
     page_receipt: dict | None = None,
     suggested_actions: list[dict] | None = None,
     starter: ChatStarter | None = None,
+    contexts: list[str] | None = None,
 ) -> dict:
     conversation = (
         get_owned_conversation(db_session, conversation_uuid, org_id, user_id)
-        if conversation_uuid else _new_conversation(db_session, org_id, user_id, user_content)
+        if conversation_uuid else _new_conversation(db_session, org_id, user_id, user_content, contexts)
     )
     sequence = _next_sequence(db_session, int(conversation.id))
     if starter and not conversation_uuid:
@@ -306,10 +310,11 @@ def record_search(
     conversation_uuid: str | None, query: str,
     learner_resource_uuids: list[str], context_resource_uuids: list[str],
     page_receipt: dict | None = None,
+    contexts: list[str] | None = None,
 ) -> dict:
     conversation = (
-        get_owned_conversation(db_session, conversation_uuid, org_id, user_id)
-        if conversation_uuid else _new_conversation(db_session, org_id, user_id, query)
+        get_owned_conversation(db_session, conversation_uuid, org_id, user_id) if conversation_uuid
+        else _new_conversation(db_session, org_id, user_id, query, checked_tags(db_session, org_id, user_id, contexts or []))
     )
     sequence = _next_sequence(db_session, int(conversation.id))
     user_message = _add_message(
@@ -415,11 +420,14 @@ def conversation_detail(
     )
     from src.services.hub_questions import questions_by_message
     questions = questions_by_message(db_session, [int(message.id) for message in messages])
+    available = learner_contexts(db_session, org_id, user_id)
+    tags = chat_tags(db_session, [int(conversation.id)]).get(int(conversation.id), [])
     return {
         "conversation_uuid": conversation.conversation_uuid,
         "title": conversation.title,
         "created_at": conversation.created_at,
         "updated_at": conversation.updated_at,
+        "contexts": [available[key] for key in tags if key in available],
         "messages": [{
             "id": message.message_uuid,
             "role": message.role,
