@@ -218,7 +218,7 @@ function GroupReplyPicker({ orgId, assignmentUuid, token, before }: { orgId: num
       className="h-8 rounded-full border border-border bg-background px-3 text-[13px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
       {REPLY_CHOICES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
     </select>
-    <span className="min-w-0 flex-1">{current.hint}</span>
+    <span className="min-w-[14rem] flex-1">{current.hint}</span>
   </div>
 }
 
