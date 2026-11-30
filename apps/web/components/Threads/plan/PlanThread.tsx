@@ -253,7 +253,7 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
           const update = step ? stepLine(message) : null
           if (update) {
             const event = (message.card as any)?.events?.[0]?.event
-            const viewable = handIn && (event === 'turned_in' || event === 'approved' || event === 'changes')
+            const viewable = handIn && event === 'turned_in'
             return <React.Fragment key={entry.key}>{divider}
               <li className="my-2"><SystemLine text={update.text} time={timeOf(entry.at)} action={viewable ? { label: tr('threads.plan.view_hand_in', 'View hand-in'), href: handIn } : null} /></li>
               {update.note ? row({ ...message, kind: 'text', card: null, body: update.note, preview: update.note, refs: [], reactions: [] } as ChatMessage, true, `${entry.key}:note`) : null}
