@@ -5,6 +5,9 @@ CN-71 Each context has a Coach room holding many chats. Starting a new chat is o
 CN-73 A chat can be tagged with several contexts. Tags decide which Coach rooms list it; tagging never moves it.
       Untagged is Unfiled.
 CN-74 ⚠ Coach chats are private to the learner: no staff or team member reads them.
+CN-75 A chat started from a plan, one of its steps, the portfolio or an organization starts out tagged with that
+      context. The learner can remove the tag. A chat started from Coach's home starts Unfiled. (DEV-262; the set-up
+      chat, tagged once the plan is created, is proved in test_goal_coach.)
 """
 
 import importlib
@@ -208,6 +211,86 @@ def test_cn73_a_chat_can_be_tagged_with_the_learners_personal_plan(as_user):
     assert [item["key"] for item in tagged.json()["contexts"]] == [f"plan:{PERSONAL_PLAN}", f"plan:{SCHOOL_PLAN}"]
     rooms = learner.get(f"/hub/coach/rooms?org_id={ORG}").json()
     assert {room["context"]["key"] for room in rooms["rooms"]} == {f"plan:{PERSONAL_PLAN}", f"plan:{SCHOOL_PLAN}"}
+
+
+# CN-75 ---------------------------------------------------------------------------------------------------------
+
+
+def _started_from(client: TestClient, words: str, context: str | None) -> str:
+    response = client.post(f"/hub/conversations/search?org_id={ORG}", json={"query": words, "started_from": context})
+    assert response.status_code == 200, response.text
+    return response.json()["conversation_uuid"]
+
+
+def _tags(db: Session, uuid: str) -> list[str]:
+    return list(db.exec(select(HubConversationContext.context_key).join(HubConversation).where(HubConversation.conversation_uuid == uuid)).all())
+
+
+def test_cn75_a_chat_started_from_a_plan_or_one_of_its_steps_starts_tagged_with_the_plan(as_user, db):
+    learner = as_user(LEARNER)
+    # "Ask Coach" on a step of the learner's plan, issued or personal.
+    for plan in (PLAN, PERSONAL_PLAN, SCHOOL_PLAN):
+        uuid = _started_from(learner, "Help me with “Choose a job” in my goal", f"plan:{plan}")
+        assert _tags(db, uuid) == [f"plan:{plan}"]
+        room = learner.get(f"/hub/coach/rooms/plan:{plan}?org_id={ORG}").json()
+        assert uuid in [chat["conversation_uuid"] for chat in room["chats"]]
+    assert as_user(LEARNER).get(f"/hub/coach/rooms?org_id={ORG}").json()["unfiled"] == []
+
+
+@pytest.mark.parametrize("context", ["portfolio", "org", f"group:{GROUP}"])
+def test_cn75_a_chat_started_from_the_portfolio_or_an_organization_starts_tagged_with_it(as_user, db, context):
+    learner = as_user(LEARNER)
+    uuid = _started_from(learner, "Where do I start?", context)
+    assert _tags(db, uuid) == [context]
+    assert learner.get(f"/hub/conversations/{uuid}?org_id={ORG}").json()["contexts"][0]["key"] == context
+
+
+def test_cn75_the_learner_can_remove_the_starting_tag(as_user, db):
+    learner = as_user(LEARNER)
+    uuid = _started_from(learner, "Help me with my first step", f"plan:{PLAN}")
+    removed = learner.put(f"/hub/conversations/{uuid}/contexts?org_id={ORG}", json={"contexts": []})
+    assert removed.status_code == 200, removed.text
+    assert _tags(db, uuid) == []
+    assert [chat["conversation_uuid"] for chat in learner.get(f"/hub/coach/rooms?org_id={ORG}").json()["unfiled"]] == [uuid]
+
+
+def test_cn75_a_chat_started_from_coachs_home_starts_unfiled(as_user, db):
+    learner = as_user(LEARNER)
+    uuid = _started_from(learner, "What is a FAFSA?", None)
+    assert _tags(db, uuid) == []
+    rooms = learner.get(f"/hub/coach/rooms?org_id={ORG}").json()
+    assert rooms["rooms"] == [] and [chat["conversation_uuid"] for chat in rooms["unfiled"]] == [uuid]
+
+
+def test_cn75_a_room_chat_started_from_its_own_context_has_the_tag_once(as_user, db):
+    uuid = as_user(LEARNER).post(f"/hub/conversations/search?org_id={ORG}", json={"query": "x", "contexts": ["portfolio"], "started_from": "portfolio"}).json()["conversation_uuid"]
+    assert _tags(db, uuid) == ["portfolio"]
+
+
+@pytest.mark.parametrize("who", [ADMIN, STAFF, TEAMMATE, OTHER_LEARNER], ids=["admin", "staff", "team-member", "other-learner"])
+def test_cn75_a_starting_tag_never_files_a_chat_with_someone_elses_context(as_user, db, who):
+    """CN-74 ⚠ still holds: starting "from" the learner's plan files nothing with it and opens nothing of theirs."""
+    mine = _started_from(as_user(LEARNER), "I'm nervous about my license test", f"plan:{PERSONAL_PLAN}")
+    intruder = as_user(who)
+    for plan in (PLAN, PERSONAL_PLAN, SCHOOL_PLAN):
+        started = intruder.post(f"/hub/conversations/search?org_id={ORG}", json={"query": "Show me her chats", "started_from": f"plan:{plan}"})
+        if started.status_code == 200:  # members' chats still start, Unfiled; a team member outside the org can't start one
+            assert _tags(db, started.json()["conversation_uuid"]) == []
+        else:
+            assert started.status_code == 403
+        assert intruder.get(f"/hub/coach/rooms/plan:{plan}?org_id={ORG}").status_code in (403, 404)
+    listed = intruder.get(f"/hub/coach/rooms?org_id={ORG}").text
+    assert mine not in listed and "nervous" not in listed
+    # The learner's room lists only her own chat.
+    room = as_user(LEARNER).get(f"/hub/coach/rooms/plan:{PERSONAL_PLAN}?org_id={ORG}").json()
+    assert [chat["conversation_uuid"] for chat in room["chats"]] == [mine]
+
+
+def test_cn75_a_learner_starting_from_a_plan_that_isnt_theirs_gets_an_unfiled_chat(as_user, db):
+    learner = as_user(LEARNER)
+    for context in (f"plan:{OTHER_PLAN}", f"plan:{STAFF_PERSONAL_PLAN}", "group:usergroup_nope"):
+        uuid = _started_from(learner, "Hello", context)
+        assert _tags(db, uuid) == []
 
 
 # CN-21 ---------------------------------------------------------------------------------------------------------

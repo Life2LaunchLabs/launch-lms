@@ -24,7 +24,7 @@ from src.services.hub_conversations import (
     archive_conversation, advisor_history, conversation_detail, delete_conversation, list_conversations, record_advice, record_search, rename_conversation, save_state,
     ChatStarter, starter_history,
 )
-from src.services.hub_coach_rooms import NewChatTags, checked_tags
+from src.services.hub_coach_rooms import NewChatTags, starting_tags
 from src.services.resources import list_resources
 from src.services.hub_memory import (
     active_memory_summaries,
@@ -294,7 +294,8 @@ async def create_hub_search_event(
         db_session, org_id=org_id, user_id=current_user.id, conversation_uuid=body.conversation_uuid, query=body.query.strip(),
         learner_resource_uuids=[uuid for uuid in body.learner_resource_uuids if uuid in accessible],
         context_resource_uuids=[uuid for uuid in body.resource_uuids if uuid in accessible],
-        page_receipt=context["receipt"], contexts=body.contexts,  # record_search checks a new chat's tags
+        page_receipt=context["receipt"],
+        contexts=starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else [],  # CN-71, CN-75
     )
 
 
@@ -332,7 +333,7 @@ async def create_hub_advice(
     )
     user_content = body.messages[-1].content.strip()
     starter = body.starter if not body.conversation_uuid else None
-    tags = checked_tags(db_session, org_id, current_user.id, body.contexts) if not body.conversation_uuid else []
+    tags = starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else []  # CN-71, CN-75
     model_messages = (
         starter_history(starter, user_content) if starter
         else advisor_history(db_session, body.conversation_uuid, org_id, current_user.id, user_content) if body.conversation_uuid
