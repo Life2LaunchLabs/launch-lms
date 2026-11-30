@@ -171,7 +171,7 @@ def recent(db: Session, viewer: int, org_id: int, limit: int = RECENT) -> list[d
         title, sub = _title(db, entry["target"], conversation)
         result.append({"key": entry["key"], "target": entry["target"], "title": title, "sub": sub, "acted_at": entry["at"],
                        "at": conversation.last_message_at if conversation else entry["at"],
-                       "preview": feed._last_line(chats._message_dict(db, last, viewer), True) if last else "",
+                       "preview": feed._last_line(chats._message_dict(db, last, viewer), True, conversation.kind) if last else "",
                        "unread": chats._unread(db, conversation, member) if conversation and member else 0})
     return result
 
@@ -194,7 +194,7 @@ def staff_groups(db: Session, viewer: int, org_id: int) -> list[dict]:
         last = chats._last(db, conversation, viewer) if conversation else None
         rows.append({"key": f"group:{group.id}", "kind": "staff_group", "title": group.name, "group_id": group.id, "people": len(inside),
                      "at": conversation.last_message_at if conversation else None, "unread": chats._unread(db, conversation, member) if member else 0,
-                     "preview": feed._last_line(chats._message_dict(db, last, viewer), True) if last else f"Staff · {len(inside)} people"})
+                     "preview": feed._last_line(chats._message_dict(db, last, viewer), True, conversation.kind) if last else f"Staff · {len(inside)} people"})
     return rows
 
 
