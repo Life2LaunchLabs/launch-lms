@@ -19,7 +19,7 @@ import { shortDate } from '@services/assignments/status'
 import { ContextBar, FilterChips, type StepOption } from './ContextBar'
 import EppReportLink from '@components/Epp/EppReportLink'
 import { useSchoolRecords } from '@components/Hooks/useSchoolRecords'
-import { AskedCard, JoinRequestCard, PastDueCard, PlanRequestCard, RequestCard, ReviewCard, turnInHref } from './ThreadCards'
+import { AskedCard, GradeCard, JoinRequestCard, PastDueCard, PlanRequestCard, RequestCard, ReviewCard, turnInHref } from './ThreadCards'
 import { firstNameOf, goesBy, rosterName } from '@/lib/names'
 
 /** Whose thread: a person (a learner, or someone on staff), a group, all staff, or the organization itself. */
@@ -221,6 +221,12 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   const steps: StepOption[] = (cohort?.topic.steps || []).map((item) => ({ id: item.step_uuid, title: item.title, updates: cohort?.counts[item.step_uuid] }))
   const asked = (thread.asked || []).filter((item) => !step || item.step_key === step)
   const chatUuid = focus ? cohort?.conversation_uuid : thread.chat_uuid
+  // Hand-ins waiting on you, per step of the open assignment: grading starts here and comes back to this step (CN-100, CN-101).
+  const grading = focus && (filter === 'all' || filter === 'review') ? Object.entries(thread.to_review || {}).filter(([key, count]) => count > 0 && (!step || key === step)).map(([key, count]) =>
+    <GradeCard key={`grade:${key}`} count={count} title={cohort?.topic.steps.find((item) => item.step_uuid === key)?.title || 'this step'}
+      href={getUriWithOrg(orgslug, routePaths.org.admin.planReview({ assignment: focus, objective: key, from: 'group', group: thread.group.id }))} />) : []
+  const cards = [...grading, ...(filter === 'all' || filter === 'questions' ? asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson}
+    onAnswer={focus && chatUuid ? async (body) => { await connectApi.send(chatUuid, body, token, { scope: { goal_uuid: focus, step_uuid: item.step_key || undefined } }); await refresh() } : undefined} />) : [])]
   return <Shell>
     <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} actions={actions} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined} />
     <ContextBar plans={thread.plans} focus={focus} onFocus={context.setFocus} steps={steps} step={step} onStep={context.setStep} />
@@ -229,9 +235,8 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
     {chatUuid ? <ChatWorkspace key={chatUuid} source={{ chatUuid, audience: focus ? 'group' : undefined }} orgslug={orgslug} token={token} hideTopics
       filter={focus ? { goal_uuid: focus, step_uuid: step || undefined } : {}} onFilter={(next) => context.setStep(next.step_uuid || null)}
       steps={cohort?.topic} audience={filter === 'staff_only' ? 'staff' : undefined}
-      only={filter === 'past_due' || filter === 'questions' ? hideAll : undefined} timeline={timeline} timelineFiltered
-      footer={asked.length && (filter === 'all' || filter === 'questions') ? <div className="mx-auto mb-4 flex w-full max-w-[46rem] flex-col gap-2">{asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson}
-        onAnswer={focus && chatUuid ? async (body) => { await connectApi.send(chatUuid, body, token, { scope: { goal_uuid: focus, step_uuid: item.step_key || undefined } }); await refresh() } : undefined} />)}</div> : null}
+      only={filter === 'past_due' || filter === 'questions' || filter === 'review' ? hideAll : undefined} timeline={timeline} timelineFiltered
+      footer={cards.length ? <div className="mx-auto mb-4 flex w-full max-w-[46rem] flex-col gap-2">{cards}</div> : null}
       empty={filter === 'all' ? 'Nothing here yet. Say hello to the group.' : 'Nothing left here. Nice.'} />
       : <><div className="border-b border-border" /><div className="mx-auto flex w-full max-w-[46rem] flex-1 flex-col gap-2 overflow-y-auto p-4">
         {timeline.map((item) => <div key={item.key}>{item.node}</div>)}

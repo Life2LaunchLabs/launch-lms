@@ -14,7 +14,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlmodel import Session, col, func, select
 
-from src.db.conversations import Conversation, ConversationMember, ConversationMessage, ConversationTopic
+from src.db.conversations import Conversation, ConversationMember, ConversationMessage, ConversationTopic, ConversationTopicMember
 from src.db.organizations import Organization
 from src.db.users import PublicUser
 from src.services.connect import chats, people, visibility
@@ -82,8 +82,10 @@ def inbox(db: Session, current_user: PublicUser, conversation_uuid: str) -> dict
     """The inbox: its organization, who reads it, and its topics newest first."""
     conversation, member = _inbox(db, current_user, conversation_uuid)
     topics = db.exec(select(ConversationTopic).where(ConversationTopic.conversation_id == conversation.id)).all()
-    rows = sorted((_topic_row(db, conversation, member, topic) for topic in topics), key=lambda row: row["time"], reverse=True)
     viewer = int(current_user.id)  # type: ignore[arg-type]
+    # A topic only for some people (C-1) is listed only for them.
+    topics = [topic for topic in topics if _reads(db, conversation, topic, viewer)]
+    rows = sorted((_topic_row(db, conversation, member, topic) for topic in topics), key=lambda row: row["time"], reverse=True)
     loose = db.exec(select(func.count()).select_from(_messages(db, conversation, viewer, None).subquery())).one()
     name = _staff_name(db, conversation)
     learner = _learner_of(conversation)
@@ -97,7 +99,7 @@ def inbox(db: Session, current_user: PublicUser, conversation_uuid: str) -> dict
 def topic(db: Session, current_user: PublicUser, conversation_uuid: str, topic_uuid: str | None) -> dict:
     """One topic's messages, oldest first (or, with no topic, the messages from before topics)."""
     conversation, member = _inbox(db, current_user, conversation_uuid)
-    found = _find(db, conversation, topic_uuid) if topic_uuid else None
+    found = _find(db, conversation, topic_uuid, int(current_user.id)) if topic_uuid else None  # type: ignore[arg-type]
     viewer = int(current_user.id)  # type: ignore[arg-type]
     rows = db.exec(_messages(db, conversation, viewer, found).order_by(col(ConversationMessage.creation_date), col(ConversationMessage.id))).all()
     from src.services.connect import reactions
@@ -112,9 +114,14 @@ def topic(db: Session, current_user: PublicUser, conversation_uuid: str, topic_u
     }
 
 
-def _find(db: Session, conversation: Conversation, topic_uuid: str) -> ConversationTopic:
+def _reads(db: Session, conversation: Conversation, topic: ConversationTopic, viewer: int) -> bool:
+    """Every topic is for the learner and whoever answers the inbox, but one only for some people (C-1) is for them alone."""
+    return topic.everyone or viewer == _learner_of(conversation) or bool(db.exec(select(ConversationTopicMember.id).where(ConversationTopicMember.topic_id == topic.id, ConversationTopicMember.user_id == viewer)).first())
+
+
+def _find(db: Session, conversation: Conversation, topic_uuid: str, viewer: int) -> ConversationTopic:
     found = db.exec(select(ConversationTopic).where(ConversationTopic.topic_uuid == topic_uuid, ConversationTopic.conversation_id == conversation.id)).first()
-    if not found:
+    if not found or not _reads(db, conversation, found, viewer):
         raise HTTPException(status_code=404, detail="Topic not found")
     return found
 
@@ -153,7 +160,7 @@ def start(db: Session, current_user: PublicUser, conversation_uuid: str, body: s
 def reply(db: Session, current_user: PublicUser, conversation_uuid: str, topic_uuid: str, body: str) -> dict:
     """A message in a topic, from the learner or anyone who answers the inbox."""
     conversation, _ = _inbox(db, current_user, conversation_uuid)
-    found = _find(db, conversation, topic_uuid)
+    found = _find(db, conversation, topic_uuid, int(current_user.id))  # type: ignore[arg-type]
     sent = chats.send(db, current_user, conversation_uuid, body)
     _file(db, sent, found)
     return {**sent, "topic_uuid": found.topic_uuid}

@@ -202,9 +202,9 @@ export const routePaths = {
       plans: (tab: PlansTabId = 'plans') => PLANS_TAB_PATHS[tab],
       assignments: () => PLANS_TAB_PATHS.assignments,
       // The grading stack: `objective` is a step's template key (step_key), `planObjective` one goal step's uuid.
-      // From 'assignment' it goes back to the assignment rather than the list.
-      planReview: (params: { assignment: string; objective?: string | null; planObjective?: string | null; activity?: string | null; focus?: string | null; from?: 'assignment' | null }) =>
-        withQuery('/admin/plans/review', { assignment: params.assignment, step_key: params.objective, step: params.planObjective, activity: params.activity, focus: params.focus, from: params.from }),
+      // From 'assignment' it goes back to the assignment rather than the list; from 'group', to that group's step (CN-101).
+      planReview: (params: { assignment: string; objective?: string | null; planObjective?: string | null; activity?: string | null; focus?: string | null; from?: 'assignment' | 'group' | null; group?: number | null }) =>
+        withQuery('/admin/plans/review', { assignment: params.assignment, step_key: params.objective, step: params.planObjective, activity: params.activity, focus: params.focus, from: params.from, group: params.group ? String(params.group) : null }),
       // One assignment (a template handed to a group or a person): its plan, or its learners.
       planAssignment: (assignmentUuid: string, subpage: 'plan' | 'learners' = 'plan') => subpage === 'plan'
         ? `/admin/plans/assignments/${encodeURIComponent(assignmentUuid)}` : `/admin/plans/assignments/${encodeURIComponent(assignmentUuid)}/${subpage}`,

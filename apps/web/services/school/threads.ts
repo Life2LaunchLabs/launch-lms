@@ -85,6 +85,8 @@ export interface GroupThread {
   past_due: PastDueItem[]
   /** On a focused assignment: per step, who asked about it in their own thread and is still waiting. */
   asked: AskedItem[]
+  /** On a focused assignment: hand-ins waiting on you, by template step key. */
+  to_review?: Record<string, number>
 }
 
 export interface StaffRoomThread { kind: 'staff_room'; title: string; chat_uuid: string; with: PersonSummary[]; counts: ThreadCounts }
