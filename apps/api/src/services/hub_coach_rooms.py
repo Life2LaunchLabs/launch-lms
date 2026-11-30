@@ -19,6 +19,7 @@ from src.db.organizations import Organization
 from src.db.usergroup_user import UserGroupUser
 from src.db.usergroups import UserGroup
 from src.security.org_auth import require_org_membership
+from src.services.goals import retired
 
 STARTER_KIND = "starter"
 MAX_TAGS = 8
@@ -41,11 +42,13 @@ def learner_contexts(db: Session, org_id: int, user_id: int) -> dict[str, dict]:
     contexts: dict[str, dict] = {}
     goals = db.exec(
         select(Goal).where(
-            Goal.org_id == org_id,
-            # The learner's own plans: issued to them, or their own with no one else as its subject. A plan staff own for
-            # someone else is that learner's context, not theirs.
+            # The learner's own plans, as their Plans list has them: issued to them (by this organization or a school),
+            # or their own with no one else as its subject. Personal plans often have no organization, so the plan's
+            # organization doesn't decide (CN-71). A plan staff own for someone else is that learner's context, not
+            # theirs (CN-74).
             or_(Goal.subject_user_id == user_id, (Goal.owner_user_id == user_id) & Goal.subject_user_id.is_(None)),  # type: ignore[union-attr]
             Goal.status.in_([status.value for status in _PLAN_STATUSES]),  # type: ignore[attr-defined]
+            retired.shown(),
         ).order_by(Goal.id)
     ).all()
     for goal in goals:

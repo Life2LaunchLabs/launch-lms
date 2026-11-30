@@ -36,6 +36,9 @@ for module in pkgutil.walk_packages(db_models.__path__, "src.db."):
 ORG = 7
 LEARNER, ADMIN, STAFF, TEAMMATE, OTHER_LEARNER = 11, 21, 22, 31, 12
 PLAN, OTHER_PLAN = "goal_maya_portfolio", "goal_other"
+# Maya's own plan has no organization; a school (another organization) issued her another; a staff member has their own.
+PERSONAL_PLAN, SCHOOL_PLAN, STAFF_PERSONAL_PLAN = "goal_maya_own", "goal_maya_school", "goal_okafor_own"
+SCHOOL_ORG = 8
 GROUP = "usergroup_class_2027"
 
 
@@ -53,6 +56,10 @@ def db():
             session.add(UserOrganization(user_id=user_id, org_id=ORG, role_id=role_id, creation_date="", update_date=""))
         session.add(Goal(id=1, goal_uuid=PLAN, org_id=ORG, owner_user_id=ADMIN, subject_user_id=LEARNER, title="Senior portfolio", status="active"))
         session.add(Goal(id=2, goal_uuid=OTHER_PLAN, org_id=ORG, owner_user_id=ADMIN, subject_user_id=OTHER_LEARNER, title="Leo's plan", status="active"))
+        session.add(Organization(id=SCHOOL_ORG, org_uuid="org_pcc", name="PCC", slug="pcc", email="p@example.org"))
+        session.add(Goal(id=3, goal_uuid=PERSONAL_PLAN, org_id=None, owner_user_id=LEARNER, subject_user_id=LEARNER, ownership="personal", title="Get my license", status="active"))
+        session.add(Goal(id=4, goal_uuid=SCHOOL_PLAN, org_id=SCHOOL_ORG, owner_user_id=ADMIN, subject_user_id=LEARNER, ownership="external", title="Dual credit", status="active"))
+        session.add(Goal(id=6, goal_uuid=STAFF_PERSONAL_PLAN, org_id=None, owner_user_id=STAFF, subject_user_id=None, ownership="personal", title="Okafor's plan", status="active"))
         session.add(UserGroup(id=5, org_id=ORG, name="Class of 2027", description="", usergroup_uuid=GROUP))
         session.add(UserGroupUser(usergroup_id=5, user_id=LEARNER, org_id=ORG, creation_date="", update_date=""))
         # A team member with access to Maya's plan.
@@ -132,6 +139,22 @@ def test_cn71_starting_a_new_chat_in_a_room_is_one_step(as_user, db):
     assert tags == [f"plan:{PLAN}"]
 
 
+def test_cn71_a_learners_personal_plan_has_a_coach_room(as_user):
+    # Personal plans have no organization (Verify run #1, UT-50): the room is still the learner's.
+    learner = as_user(LEARNER)
+    uuid = _start(learner, "Practice test questions", [f"plan:{PERSONAL_PLAN}"])
+    room = learner.get(f"/hub/coach/rooms/plan:{PERSONAL_PLAN}?org_id={ORG}")
+    assert room.status_code == 200, room.text
+    assert room.json()["context"]["label"] == "Get my license"
+    assert [chat["conversation_uuid"] for chat in room.json()["chats"]] == [uuid]
+
+
+def test_cn71_a_plan_a_school_issued_has_a_coach_room(as_user):
+    room = as_user(LEARNER).get(f"/hub/coach/rooms/plan:{SCHOOL_PLAN}?org_id={ORG}")
+    assert room.status_code == 200, room.text
+    assert room.json() == {"context": {"key": f"plan:{SCHOOL_PLAN}", "kind": "plan", "label": "Dual credit", "status": "active"}, "chats": []}
+
+
 # CN-73 ---------------------------------------------------------------------------------------------------------
 
 
@@ -172,8 +195,19 @@ def test_cn73_a_chat_can_only_be_tagged_with_the_learners_own_contexts(as_user):
     refused = learner.put(f"/hub/conversations/{uuid}/contexts?org_id={ORG}", json={"contexts": [f"plan:{OTHER_PLAN}"]})
     assert refused.status_code == 422
     options = {item["key"] for item in learner.get(f"/hub/coach/contexts?org_id={ORG}").json()}
-    assert options == {f"plan:{PLAN}", "portfolio", f"group:{GROUP}", "org"}
+    assert options == {f"plan:{PLAN}", f"plan:{PERSONAL_PLAN}", f"plan:{SCHOOL_PLAN}", "portfolio", f"group:{GROUP}", "org"}
+    assert learner.put(f"/hub/conversations/{uuid}/contexts?org_id={ORG}", json={"contexts": [f"plan:{STAFF_PERSONAL_PLAN}"]}).status_code == 422
     assert learner.post(f"/hub/conversations/search?org_id={ORG}", json={"query": "x", "contexts": [f"plan:{OTHER_PLAN}"]}).status_code == 422
+
+
+def test_cn73_a_chat_can_be_tagged_with_the_learners_personal_plan(as_user):
+    learner = as_user(LEARNER)
+    uuid = _start(learner, "Driving practice schedule")
+    tagged = learner.put(f"/hub/conversations/{uuid}/contexts?org_id={ORG}", json={"contexts": [f"plan:{PERSONAL_PLAN}", f"plan:{SCHOOL_PLAN}"]})
+    assert tagged.status_code == 200, tagged.text
+    assert [item["key"] for item in tagged.json()["contexts"]] == [f"plan:{PERSONAL_PLAN}", f"plan:{SCHOOL_PLAN}"]
+    rooms = learner.get(f"/hub/coach/rooms?org_id={ORG}").json()
+    assert {room["context"]["key"] for room in rooms["rooms"]} == {f"plan:{PERSONAL_PLAN}", f"plan:{SCHOOL_PLAN}"}
 
 
 # CN-21 ---------------------------------------------------------------------------------------------------------
@@ -209,9 +243,14 @@ def test_cn74_no_staff_or_team_member_reads_a_learners_coach_chats(as_user, who)
     tagged = _start(as_user(LEARNER), "Help with my portfolio", ["portfolio"])
     intruder = as_user(who)
 
-    # The learner's plan room: theirs is not a room anyone else has.
-    room = intruder.get(f"/hub/coach/rooms/plan:{PLAN}?org_id={ORG}")
-    assert room.status_code in (403, 404)
+    personal = _start(as_user(LEARNER), "My license worries", [f"plan:{PERSONAL_PLAN}"])
+    intruder = as_user(who)
+
+    # The learner's plan rooms, issued or personal: theirs is not a room anyone else has, or can tag with.
+    for plan in (PLAN, PERSONAL_PLAN, SCHOOL_PLAN):
+        assert intruder.get(f"/hub/coach/rooms/plan:{plan}?org_id={ORG}").status_code in (403, 404)
+    assert f"plan:{PERSONAL_PLAN}" not in intruder.get(f"/hub/coach/contexts?org_id={ORG}").text
+    assert intruder.get(f"/hub/conversations/{personal}?org_id={ORG}").status_code in (403, 404)
     # The chat itself, by its id.
     assert intruder.get(f"/hub/conversations/{uuid}?org_id={ORG}").status_code in (403, 404)
     # Tagging it, renaming it, deleting it.
