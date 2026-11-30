@@ -45,6 +45,11 @@ def for_viewer(query, db: Session, conversation: Conversation, user_id: int | No
     goal = rooms.goal_of(db, conversation)
     if goal:
         return rooms.narrow(query, db, conversation, goal, user_id, room)
+    if conversation.kind == "team":
+        # A learner's team thread: each topic only for the people in it (CN-52). Nothing in it is staff only.
+        from src.services.connect import team_thread
+
+        return team_thread.narrow(query, db, conversation, user_id)
     if room == STAFF:
         return query.where(ConversationMessage.visibility == STAFF) if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == "__none__")
     if room == ALL:

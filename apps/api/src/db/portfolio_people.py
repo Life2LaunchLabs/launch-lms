@@ -8,7 +8,7 @@ from sqlmodel import Field, SQLModel
 class PortfolioPerson(SQLModel, table=True):
     """Someone who may see a portfolio even while it's private, as a Viewer or a Commenter.
 
-    Two switches say what they see: the portfolio itself, and the learner's plans (budget included). A row
+    The learner's team (CN-50): someone they invited, who sees nothing until they accept (status). Two switches say what they see: the portfolio itself, and the learner's plans (budget included). A row
     with only plans on gives no portfolio access.
     """
 
@@ -22,6 +22,8 @@ class PortfolioPerson(SQLModel, table=True):
     added_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
     portfolio: bool = Field(default=True, sa_column=Column(Boolean, nullable=False, server_default=true()))
     plans: bool = Field(default=False, sa_column=Column(Boolean, nullable=False, server_default=false()))
+    # Invited people join only once they accept (CN-51): until then the row gives nothing.
+    status: str = Field(default="active", sa_column=Column(String, nullable=False, server_default="active"))
     creation_date: str = ""
     update_date: str = ""
 

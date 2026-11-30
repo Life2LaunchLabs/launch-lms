@@ -7,7 +7,7 @@ their list (active), waiting for them to accept (request), or hidden (declined, 
 """
 
 from pydantic import BaseModel, Field as PydanticField
-from sqlalchemy import JSON, Column, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Index, Integer, String, Text, UniqueConstraint, true
 from sqlmodel import Field, SQLModel
 
 
@@ -63,6 +63,37 @@ class ConversationMessage(SQLModel, table=True):
     # The room it's in: "all" (Main thread), "team" (My team) or "staff" (Staff notes, Staff only).
     # See services/connect/rooms.py and visibility.py.
     visibility: str = Field(default="all", sa_column=Column(String, nullable=False, server_default="all"))
+    # In an organization's inbox: the topic it belongs to (services/connect/inbox.py).
+    topic_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("conversationtopic.id", ondelete="SET NULL"), nullable=True, index=True))
+    creation_date: str = ""
+    update_date: str = ""
+
+
+class ConversationTopic(SQLModel, table=True):
+    """A subject a learner starts: in an organization's inbox, read by everyone who answers it (CN-60, CN-62), or in their
+    team thread, read by the members they picked (CN-52, ConversationTopicMember) or by everyone on the team."""
+
+    __tablename__ = "conversationtopic"
+
+    id: int | None = Field(default=None, primary_key=True)
+    topic_uuid: str = Field(index=True, unique=True)
+    conversation_id: int = Field(sa_column=Column(Integer, ForeignKey("conversation.id", ondelete="CASCADE"), nullable=False, index=True))
+    title: str = Field(sa_column=Column(String, nullable=False))
+    created_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
+    everyone: bool = Field(default=True, sa_column=Column(Boolean, nullable=False, server_default=true()))
+    creation_date: str = ""
+    update_date: str = ""
+
+
+class ConversationTopicMember(SQLModel, table=True):
+    """A team member the learner picked for a topic in their team thread (CN-52). Removing them from the team removes the row (CN-55)."""
+
+    __tablename__ = "conversationtopicmember"
+    __table_args__ = (UniqueConstraint("topic_id", "user_id", name="uq_conversationtopicmember_topic_user"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    topic_id: int = Field(sa_column=Column(Integer, ForeignKey("conversationtopic.id", ondelete="CASCADE"), nullable=False, index=True))
+    user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True))
     creation_date: str = ""
     update_date: str = ""
 

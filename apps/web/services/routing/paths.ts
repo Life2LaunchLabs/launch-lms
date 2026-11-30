@@ -144,6 +144,9 @@ export const routePaths = {
     connectOrg: (orgUuid: string) => `/connect/org/${encodeURIComponent(orgUuid)}`,
     /** Someone the learner shares threads with (CN-14). */
     connectPerson: (username: string) => `/connect/people/${encodeURIComponent(username)}`,
+    /** Your team (TH-3), and what one member can see. */
+    team: () => '/connect/team',
+    teamMember: (userUuid: string) => `/connect/team/${encodeURIComponent(userUuid)}`,
     /** One invitation to a plan, where its email links: opens the chat it waits in. */
     invitation: (invitationUuid: string) => `/connect/invitation/${encodeURIComponent(invitationUuid)}`,
     portfolioProjects: () => '/portfolio/projects',

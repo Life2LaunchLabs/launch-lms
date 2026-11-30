@@ -220,7 +220,7 @@ def share_to_main(db: Session, current_user: PublicUser, goal_uuid: str, message
 
 def _on_team(db: Session, learner_id: int, user_id: int) -> bool:
     portfolio = db.exec(select(Portfolio).where(Portfolio.user_id == learner_id)).first()
-    return bool(portfolio and db.exec(select(PortfolioPerson.id).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == user_id)).first())
+    return bool(portfolio and db.exec(select(PortfolioPerson.id).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == user_id, PortfolioPerson.status == "active")).first())
 
 
 def _person(db: Session, user_uuid: str) -> User:
@@ -270,7 +270,7 @@ def team_access(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
     if current_user.id != rooms.learner_of(goal):
         raise HTTPException(status_code=403, detail="Only the learner sees their team's access")
     portfolio = db.exec(select(Portfolio).where(Portfolio.user_id == current_user.id)).first()
-    team = db.exec(select(PortfolioPerson.user_id).where(PortfolioPerson.portfolio_id == portfolio.id)).all() if portfolio else []
+    team = db.exec(select(PortfolioPerson.user_id).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.status == "active")).all() if portfolio else []
     rows = []
     for user_id in team:
         found = access.membership(db, goal, int(user_id))

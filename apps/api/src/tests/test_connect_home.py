@@ -17,6 +17,14 @@ STRANGER = 99
 KINDS = {"plan", "group_plan", "group", "inbox", "team", "staff"}
 
 
+@pytest.fixture(autouse=True)
+def _no_platform(monkeypatch):
+    """Studio holds the lowest id in these fixtures, which would make it Life2Launch (CN-11 is tested in test_inbox_topics)."""
+    from src.services.connect import topics
+
+    monkeypatch.setattr(topics, "platform_org", lambda db: None)
+
+
 def _denied(call, *args, **kwargs) -> int:
     with pytest.raises(HTTPException) as error:
         call(*args, **kwargs)
@@ -90,7 +98,7 @@ def test_cn10_home_leads_with_the_team_then_organizations_then_recent_threads():
     with _session() as db:
         _setup(db)
         page = home.home(db, _user(LEARNER))
-        assert list(page) == ["team", "organizations", "recent", "more"]
+        assert list(page) == ["team", "teams", "invitations", "organizations", "recent", "more"]
         assert [person["name"] for person in page["team"]] == ["Pat Parent"]
         studio = next(org for org in page["organizations"] if org["slug"] == "studio")
         assert studio["plans"] == 1 and studio["unread"] > 0 and studio["line"].startswith("1 plan · ")
@@ -122,7 +130,7 @@ def test_cn14_a_person_shows_who_they_are_and_shared_threads_but_no_private_chat
     with _session() as db:
         _, uuid = _setup(db)
         page = home.person(db, _user(LEARNER), "parent")
-        assert set(page) == {"person", "portfolio", "threads"}
+        assert set(page) == {"person", "portfolio", "threads", "given"}
         assert page["person"]["name"] == "Pat Parent" and page["portfolio"] is None
         assert [row["conversation_uuid"] for row in page["threads"]] == [uuid]
         portfolio = db.get(Portfolio, 1)

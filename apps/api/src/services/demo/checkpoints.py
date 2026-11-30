@@ -54,7 +54,7 @@ portfoliodocument portfolioimport resumeversion
 # the rest), and only messages the cohort wrote.
 CONNECT = frozenset(
     """
-conversation conversationmember conversationmessage conversationmessageref conversationreaction
+conversation conversationmember conversationmessage conversationmessageref conversationreaction conversationtopic conversationtopicmember
 """.split()
 )
 # Platform reference data with nothing personal in it (sourced budget estimates, the
@@ -120,6 +120,8 @@ ANCHORS = {
     "conversationmessage": "conversation_id",
     "conversationmessageref": "message_id",
     "conversationreaction": "message_id",
+    "conversationtopic": "conversation_id",
+    "conversationtopicmember": "topic_id",
 }
 # Never exported: credentials, payments, moderation, operator tooling, other
 # people's requests and demo control state. A new table must be added to one of
