@@ -31,7 +31,8 @@ async function send(page: Page) {
 }
 
 test('connect.direct: a friend\'s chat opens and a reply shows up', async ({ page }) => {
-  await openChat(page, fixture.friend.name, 'My team')
+  // A friend from outside the organization: the seeded admin is staff, and staff never message a learner one to one (CN-04).
+  await openChat(page, fixture.outside_friend.name, 'My team')
   await expect(chatPane(page).getByText('Want to practice interview questions on Thursday?')).toBeVisible()
   const reply = `Thursday works ${randomUUID().slice(0, 8)}`
   await page.getByRole('textbox', { name: 'Message' }).click()

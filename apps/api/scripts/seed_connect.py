@@ -26,12 +26,13 @@ from src.services.school import chats as school_chats
 NOW = "2026-10-13T12:00:00"
 
 
-def _person(db: Session, org_id: int, first: str, last: str, password: str | None = None) -> PublicUser:
+def _person(db: Session, org_id: int | None, first: str, last: str, password: str | None = None) -> PublicUser:
     row = User(user_uuid=f"user_{uuid4()}", username=f"{first.lower()}-{uuid4().hex[:6]}", email=f"{uuid4().hex}@example.org",
                first_name=first, last_name=last, creation_date=NOW, update_date=NOW, **({"password": security_hash_password(password)} if password else {}))
     db.add(row)
     db.flush()
-    db.add(UserOrganization(user_id=row.id, org_id=org_id, role_id=4, creation_date=NOW, update_date=NOW))
+    if org_id:
+        db.add(UserOrganization(user_id=row.id, org_id=org_id, role_id=4, creation_date=NOW, update_date=NOW))
     db.commit()
     return PublicUser.model_validate(row, from_attributes=True)
 
@@ -57,6 +58,13 @@ def main():
         direct = chats.ensure_direct(db, friend.id, admin.id)
         chats.post(db, direct, friend.id, "Want to practice interview questions on Thursday?")
         db.commit()
+        # A friend from outside the organization, who can still talk one to one: staff and the organization's
+        # learners can't since C-2 (CN-04), so the seeded admin's direct chat is with someone who isn't one.
+        outside = _person(db, None, "Avery", "Outside")
+        people.update_settings(db, outside, True)
+        talk = chats.ensure_direct(db, outside.id, admin.id)
+        chats.post(db, talk, outside.id, "Want to practice interview questions on Thursday?")
+        db.commit()
         # A plan the learner shares with a parent: it has its own thread, and the parent's earlier answer is in its My team room.
         parent_password = f"parent-{uuid4().hex}"
         parent = _person(db, org.id, "Melissa", "Parent", parent_password)
@@ -80,6 +88,7 @@ def main():
         output.write_text(json.dumps({
             "org_slug": org.slug, "org_name": org.name,
             "friend": {"name": f"{friend.first_name} {friend.last_name}", "username": friend.username},
+            "outside_friend": {"name": f"{outside.first_name} {outside.last_name}", "username": outside.username},
             "shared_plan": {"goal_uuid": plan["goal_uuid"], "title": goal.title, "parent_reply": "Yes! Let's look at vet tech programs this weekend.",
                             "parent": {"name": "Melissa Parent", "email": parent_row_email(db, parent), "password": parent_password},
                             "learner_name": " ".join(part for part in (admin.first_name, admin.last_name) if part) or admin.username},
