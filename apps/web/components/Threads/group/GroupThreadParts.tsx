@@ -3,11 +3,16 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ArrowUpRight, CircleHelp, ClipboardCheck, Clock, UserPlus } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, CircleHelp, ClipboardCheck, Clock, Lock, MessagesSquare, UserPlus } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { tr } from '@/lib/tr'
 import EditSheet from '@components/Goals/edit/EditSheet'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
-import { StepItem } from '@components/Threads/library/StepItem'
+import { StepActivity, SystemLine } from '@components/Threads/library/StepItem'
+import { StepBody } from '@components/Assignments/page/StepCard'
+import { PastDueCard } from '@components/Threads/ThreadCards'
+import type { PersonSummary } from '@services/goals/types'
+import { groupFeed, groupLineText, opensToNames, timeRange } from './groupFeed'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { assignmentApi, assignmentKeys, type AssignmentDetail, type AssignmentStep } from '@services/assignments/assignments'
 import type { CohortChat } from '@services/connect/connect'
@@ -23,31 +28,91 @@ const stepsOf = (detail?: AssignmentDetail | null): AssignmentStep[] => (detail?
 
 const shortDate = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : null
 
-/**
- * CN-91: each step of the open assignment as one item in the group thread, placed by its latest line: done out of total,
- * a progress bar, hand-ins to review, open questions, past due and the latest line. Opening it opens the group step.
- */
-export function groupStepItems({ detail, cohort, thread, onOpen, onReview }: {
+/** Past-due learners by step key, from the group thread's past-due lines. */
+function pastDueByStep(thread: GroupThread): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const line of thread.past_due || []) if (line.step_key) out[line.step_key] = (line.learners || []).length || 1
+  return out
+}
+
+/** CN-91, CN-95: the progress line at the top: the whole group's on the plan, or the open step's. */
+export function groupProgress(detail: AssignmentDetail | null | undefined, thread: GroupThread, stepKey: string | null) {
+  if (!detail) return null
+  const steps = stepsOf(detail)
+  const learners = detail.learner_count
+  const ended = detail.status === 'ended'
+  const late = pastDueByStep(thread)
+  const review = (step: AssignmentStep) => thread.to_review?.[step.key] ?? step.counts.review
+  const behind = (step: AssignmentStep) => ended ? 0 : late[step.key] ?? step.counts.behind
+  const extra = (toReview: number, pastDue: number) => [toReview ? tr('threads.group.n_to_review', '{{count}} to review', { count: toReview }) : null,
+    pastDue ? tr('threads.group.n_past_due', '{{count}} past due', { count: pastDue }) : null].filter(Boolean).join(' · ') || null
+  if (stepKey) {
+    const step = steps.find((item) => item.key === stepKey)
+    if (!step) return null
+    return { label: tr('threads.group.this_step', 'This step · {{done}} of {{total}} done', { done: step.counts.done, total: learners }), detail: extra(review(step), behind(step)),
+      done: step.counts.done, total: learners, toReview: review(step), pastDue: behind(step) }
+  }
+  const total = steps.length * learners
+  if (!total) return null
+  const done = steps.reduce((sum, step) => sum + step.counts.done, 0)
+  const toReview = steps.reduce((sum, step) => sum + review(step), 0)
+  const pastDue = steps.reduce((sum, step) => sum + behind(step), 0)
+  return { label: tr('threads.group.plan_progress', 'Plan progress · {{percent}}% of steps done', { percent: Math.round((done / total) * 100) }), detail: extra(toReview, pastDue), done, total, toReview, pastDue }
+}
+
+/** CN-91: the group thread's feed on an assignment: each step once, at its newest activity, with the group's numbers. */
+export function groupThreadFeed({ detail, cohort, thread, meId, onOpen }: {
   detail?: AssignmentDetail | null
   cohort?: CohortChat | null
   thread: GroupThread
+  meId?: number
   onOpen: (stepKey: string) => void // eslint-disable-line no-unused-vars
-  onReview: (stepKey: string) => void // eslint-disable-line no-unused-vars
 }): Array<{ key: string; at: string; node: React.ReactNode }> {
   if (!detail) return []
-  const total = detail.learner_count
-  const ended = detail.status === 'ended'
-  return stepsOf(detail).map((step, index) => {
-    const latest = cohort?.latest?.[step.key]
-    const questions = (thread.asked || []).find((item) => item.step_key === step.key)?.learners.length ?? step.questions ?? 0
-    const due = shortDate(step.due_date)
-    // Steps nobody has talked about yet sit first, in plan order.
-    const at = latest?.at || `0000-00-00T00:00:${String(index).padStart(2, '0')}`
-    return { key: `step:${step.key}`, at, node: <div data-group-step={step.key}><StepItem variant="group" title={step.title} due={due ? tr('threads.group.due', 'Due {{date}}', { date: due }) : null}
-      messages={cohort?.counts[step.key] || 0} done={step.counts.done} total={total} toReview={thread.to_review?.[step.key] ?? step.counts.review}
-      pastDue={ended ? 0 : (step.who.behind || []).length} questions={questions} latest={latest ? { who: latest.who, text: latest.text } : null}
-      onOpen={() => onOpen(step.key)} onReview={() => onReview(step.key)} /></div> }
-  })
+  return groupFeed({ steps: stepsOf(detail), total: detail.learner_count, ended: detail.status === 'ended', toReview: thread.to_review || {}, pastDue: pastDueByStep(thread),
+    latest: cohort?.latest || {}, activity: thread.step_activity || {}, meId, onOpen })
+    .map((item) => ({ key: item.key, at: item.at, node: <div className="my-1" data-group-step={item.lines[0]?.key}><StepActivity event={item.event} time={clock(item.at)} lines={item.lines} /></div> }))
+}
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+
+/**
+ * CN-95: one group step: what learners read and Try it, when it was assigned, its updates as dated lines that give a
+ * count and open to the names (or name a few), and who's past due with a way to message each. Questions and replies
+ * are the thread's own messages on the step.
+ */
+export function groupStepView({ stepKey, detail, thread, orgId, orgslug, token, meId, onPerson }: {
+  stepKey: string
+  detail?: AssignmentDetail | null
+  thread: GroupThread
+  orgId: number
+  orgslug: string
+  token?: string
+  meId?: number
+  onPerson: (person: PersonSummary) => void // eslint-disable-line no-unused-vars
+}): Array<{ key: string; at: string; node: React.ReactNode }> {
+  const step = stepsOf(detail).find((item) => item.key === stepKey)
+  if (!detail || !step) return []
+  const items: Array<{ key: string; at: string; node: React.ReactNode }> = []
+  items.push({ key: `about:${step.key}`, at: '0000', node: <div className="mx-auto w-full max-w-[46rem] rounded-2xl border border-border bg-card px-4 pb-4 [&>div]:mt-0 [&>div]:border-t-0">
+    <StepBody step={step} ctx={{ detail, orgId, orgslug, token }} /></div> })
+  const due = shortDate(step.due_date)
+  items.push({ key: `assigned:${step.key}`, at: detail.creation_date, node: <SystemLine text={[tr('threads.group.assigned', 'Assigned to {{count}} learners', { count: detail.learner_count }),
+    due ? tr('threads.group.due_lower', 'due {{date}}', { date: due }) : null].filter(Boolean).join(' · ')} time={shortDate(detail.creation_date)} /> })
+  for (const [index, line] of (thread.step_activity?.[step.key] || []).entries()) {
+    items.push({ key: `line:${step.key}:${index}`, at: line.last_at, node: <SystemLine text={groupLineText(line, meId)} time={timeRange(line.first_at, line.last_at)}>
+      {opensToNames(line) ? <ul className="mx-auto flex w-full max-w-sm flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        {line.learners.map((person) => <li key={person.id} className="flex items-center gap-2.5 px-3 py-2">
+          <PersonAvatar user={person as any} size="xs" /><span className="min-w-0 flex-1 truncate text-sm">{person.name}</span>
+          <button type="button" onClick={() => onPerson(person)} className="rounded text-xs font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">{tr('threads.group.open', 'Open')}</button>
+        </li>)}
+      </ul> : null}
+    </SystemLine> })
+  }
+  for (const line of (thread.past_due || []).filter((item) => item.step_key === step.key)) {
+    items.push({ key: `due:${step.key}`, at: `${line.due_date || ''}T23:59:00`, node: <PastDueCard line={line} orgId={orgId} token={token} onPerson={onPerson} /> })
+  }
+  return items
 }
 
 function Need({ icon: Icon, count, label }: { icon: React.ElementType; count: number; label: string }) {
@@ -114,4 +179,23 @@ export function GroupThreadInfo({ open, onOpenChange, thread, detail, orgslug, m
       </Link> : null}
     </div>
   </EditSheet>
+}
+
+/** The room on a group's assignment thread: the Main thread everyone reads, or Staff only (CN-98). Replaces the filters. */
+export function GroupRoomChip({ room, onRoom }: { room: 'all' | 'staff'; onRoom: (room: 'all' | 'staff') => void }) { // eslint-disable-line no-unused-vars
+  const label = room === 'staff' ? tr('threads.group.staff_only', 'Staff only') : tr('threads.group.main_thread', 'Main thread')
+  const Icon = room === 'staff' ? Lock : MessagesSquare
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <button type="button" aria-label={tr('threads.group.room_is', 'Room: {{room}}', { room: label })} className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] ${room === 'staff' ? 'bg-amber-100 text-amber-900' : 'bg-muted text-foreground'}`}>
+        <Icon size={15} aria-hidden="true" />{label}<ChevronDown size={14} aria-hidden="true" />
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuItem onSelect={() => onRoom('all')} className="items-start"><MessagesSquare className="mt-0.5" /><span className="flex-1"><span className="block">{tr('threads.group.main_thread', 'Main thread')}</span>
+        <span className="block text-xs text-muted-foreground">{tr('threads.group.main_hint', 'The group and staff')}</span></span>{room === 'all' ? <Check /> : null}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => onRoom('staff')} className="items-start"><Lock className="mt-0.5" /><span className="flex-1"><span className="block">{tr('threads.group.staff_only', 'Staff only')}</span>
+        <span className="block text-xs text-muted-foreground">{tr('threads.group.staff_hint', 'Learners never see it')}</span></span>{room === 'staff' ? <Check /> : null}</DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
 }

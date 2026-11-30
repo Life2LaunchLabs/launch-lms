@@ -96,7 +96,8 @@ export default function StepCard({ step, open, onToggle, ctx }: { step: Assignme
   </div>
 }
 
-function StepBody({ step, ctx }: { step: AssignmentStep; ctx: StepCardContext }) {
+/** What learners read on a step, Try it, and the staff instructions; also in the group step's thread (CN-95). */
+export function StepBody({ step, ctx }: { step: AssignmentStep; ctx: Pick<StepCardContext, 'detail' | 'orgId' | 'orgslug' | 'token'> }) {
   const [trying, setTrying] = React.useState(false)
   const [guide, setGuide] = React.useState(false)
   const materials = (step.materials || []) as StepMaterial[]

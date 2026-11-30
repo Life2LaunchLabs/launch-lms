@@ -6,18 +6,10 @@ import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import EditSheet from '@components/Goals/edit/EditSheet'
-import { StepStatusMark, stepStatusLabel, type StepItemStatus } from '@components/Threads/library/StepItem'
+import { StatusDot, stepDotState } from '@components/Threads/library/StepItem'
+import { statusLabel } from './planFeed'
 import type { PlanRoom } from '@services/connect/connect'
 import type { PlanThreadRoom, PlanThreadStep } from '@services/connect/planThread'
-
-/** A plan step's status, in the words the step item uses. */
-export function stepItemStatus(status: string): StepItemStatus {
-  if (status === 'completed' || status === 'excused') return 'done'
-  if (status === 'submitted') return 'submitted'
-  if (status === 'changes_requested') return 'changes'
-  if (status === 'in_progress') return 'active'
-  return 'open'
-}
 
 export const ROOM_ICON: Record<PlanRoom, React.ElementType> = { all: MessagesSquare, team: Users, staff: ShieldCheck }
 
@@ -133,14 +125,13 @@ export function StepPickerSheet({ open, onOpenChange, title, steps, step, room, 
   const talked = found.filter((item) => (item.rooms[room]?.count || 0) > 0)
   const row = (item: PlanThreadStep) => {
     const here = item.rooms[room] || { count: 0, unread: 0 }
-    const status = stepItemStatus(item.status)
     return <li key={item.step_uuid}>
       <button type="button" onClick={() => { onStep(item.step_uuid); onOpenChange(false) }} aria-current={item.step_uuid === step ? 'true' : undefined}
         className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]', item.step_uuid === step && 'bg-muted')}>
-        <StepStatusMark status={status} />
+        <StatusDot state={stepDotState(item.status)} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{item.title}</span>
-          <span className="block truncate text-xs text-muted-foreground">{[stepStatusLabel(status), here.count ? count(here.count) : null, item.due_date ? tr('threads.plan.due', 'due {{date}}', { date: new Date(item.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }) : null].filter(Boolean).join(' · ')}</span>
+          <span className="block truncate text-xs text-muted-foreground">{[statusLabel(item.status), here.count ? count(here.count) : null, item.due_date ? tr('threads.plan.due', 'due {{date}}', { date: new Date(item.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }) : null].filter(Boolean).join(' · ')}</span>
         </span>
         {here.unread ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white dark:bg-blue-500" aria-label={tr('threads.plan.n_unread', '{{count}} unread', { count: here.unread })}>{here.unread}</span> : null}
       </button>
