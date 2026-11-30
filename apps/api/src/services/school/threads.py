@@ -28,7 +28,7 @@ from src.db.users import PublicUser, User
 from src.security.org_auth import is_org_admin
 from src.security.rbac.constants import ADMIN_ROLE_ID
 from src.services.connect import chats, cohort, people, rooms, visibility, workspace
-from src.services.goals import assignment_messages, assignment_status, helper_requests
+from src.services.goals import assignment_messages, assignment_status, helper_requests, review as grading
 from src.services.goals.sharing_roles import _stamp
 from src.services.school import chats as school_chats, feed, group_chats, plan_requests, roles, views
 
@@ -303,10 +303,12 @@ def group_thread(db: Session, current_user: PublicUser, org_id: int, group_id: i
     if focus_chat:
         conversation = db.exec(select(Conversation).where(Conversation.conversation_uuid == focus_chat)).first()
         staff_only = _staff_only(db, conversation, None) if conversation else 0
-    counts = {**_empty_counts(), "questions": sum(len(item["learners"]) for item in asked), "past_due": len(past_due), "staff_only": staff_only}
+    # Hand-ins waiting on the viewer, by step, so a group step opens grading (CN-100).
+    to_review = grading.waiting_by_step(db, viewer, org_id, int(focus.id)) if focus and _value(focus.status) == "active" else {}  # type: ignore[arg-type]
+    counts = {**_empty_counts(), "review": sum(to_review.values()), "questions": sum(len(item["learners"]) for item in asked), "past_due": len(past_due), "staff_only": staff_only}
     return {"kind": "group", "group": {"id": group.id, "name": group.name, "learner_count": learners}, "chat_uuid": chat.conversation_uuid if chat else None, "chat_note": note,
             "with": _people(db, [int(item) for item in staff], viewer), "plans": plans, "focus": focus.assignment_uuid if focus else None,
-            "counts": counts, "past_due": past_due, "asked": asked}
+            "counts": counts, "past_due": past_due, "asked": asked, "to_review": to_review}
 
 
 # The all-staff room ----------------------------------------------------------------------
