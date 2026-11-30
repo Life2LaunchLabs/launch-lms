@@ -218,7 +218,7 @@ export const routePaths = {
        */
       threads: {
         root: (params?: { invite?: 'learner' | 'staff' }) => withQuery('/admin/threads', params),
-        person: (userId: number, plan?: string | null, step?: string | null) => withQuery(`/admin/threads/people/${userId}`, { plan, step }),
+        person: (userId: number, plan?: string | null, step?: string | null, fromGroup?: number | null) => withQuery(`/admin/threads/people/${userId}`, { plan, step, from_group: fromGroup ? String(fromGroup) : null }),
         group: (groupId: number, plan?: string | null, step?: string | null) => withQuery(`/admin/threads/groups/${groupId}`, { plan, step }),
         staff: () => '/admin/threads/staff',
         org: () => '/admin/threads/org',

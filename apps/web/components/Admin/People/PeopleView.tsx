@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, PanelRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useHub } from '@components/Hub/HubContext'
@@ -13,6 +13,7 @@ import { getUriWithOrg, routePaths } from '@services/config/config'
 import { profileHref } from '@components/Threads/profiles/ProfileFrame'
 import PeopleList, { threadHref } from './PeopleList'
 import { usePeopleContext } from './usePeople'
+import StaffHome from '@components/Threads/home/StaffHome'
 
 /** What's open beside the list: nothing yet, or a thread. Profiles have their own pages. */
 export type PeopleSelection = { kind: 'none' } | { kind: 'thread'; target: ThreadTarget }
@@ -27,20 +28,23 @@ export default function PeopleView({ orgslug, selection }: { orgslug: string; se
   const { orgId, token, isAdmin } = usePeopleContext()
   const open = selection.kind !== 'none'
   const listHref = getUriWithOrg(orgslug, routePaths.org.admin.threads.root())
+  const router = useRouter()
+  // On a phone, Connect opens on the staff home (CN-80); the full list is one tap away (?list=1).
+  const listing = useSearchParams().get('list') === '1'
 
   return <div className="flex h-[calc(100dvh-4rem)] w-full overflow-hidden bg-background md:h-[100dvh]" data-people>
-    <section aria-label="People and groups" className={cn('flex min-h-0 w-full flex-col md:w-[360px] md:shrink-0 md:border-r md:border-border', open && 'hidden md:flex')}>
+    <section aria-label="People and groups" className={cn('flex min-h-0 w-full flex-col md:w-[360px] md:shrink-0 md:border-r md:border-border', (open || !listing) && 'hidden md:flex')}>
       <PeopleList orgslug={orgslug} selection={selection} />
     </section>
-    <section aria-label="Thread" className={cn('min-h-0 min-w-0 flex-1 flex-col overflow-hidden', open ? 'flex' : 'hidden md:flex')}>
+    <section aria-label={open ? 'Thread' : 'Connect home'} className={cn('min-h-0 min-w-0 flex-1 flex-col overflow-hidden', open || !listing ? 'flex' : 'hidden md:flex')}>
       {selection.kind === 'thread' ? <OpenThread key={JSON.stringify(selection.target)} orgslug={orgslug} target={selection.target} listHref={listHref} />
-        : <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[#f8f8f8] p-6 dark:bg-background">
+        : <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8f8f8] dark:bg-background">
+          <StaffHome orgslug={orgslug} onList={() => router.push(`${listHref}${listHref.includes('?') ? '&' : '?'}list=1`)} />
           {/* Admins keep their oversight here: chat reports, and every student waiting on staff (not just theirs). */}
-          {isAdmin && orgId ? <>
+          {isAdmin && orgId ? <div className="mx-auto w-full max-w-[760px] space-y-5 px-4 pb-10 md:px-6">
             <ChatReports orgId={orgId} orgslug={orgslug} token={token} />
             <WaitingOnYou orgId={orgId} orgslug={orgslug} token={token} everyone />
-          </> : null}
-          <p className="mx-auto max-w-sm pt-6 text-center text-sm text-muted-foreground">Pick a thread. New activity floats to the top of the list, and work to review, questions and helpers to approve wait in each thread.</p>
+          </div> : null}
         </div>}
     </section>
   </div>

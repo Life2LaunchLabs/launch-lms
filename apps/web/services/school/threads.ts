@@ -4,6 +4,7 @@ import type { PersonSummary } from '@services/goals/types'
 import type { HelperRequest, OrgRole } from '@services/school/people'
 import type { JoinRequest } from '@services/goals/planJoining'
 import type { OrgJoinRequest } from '@services/organizations/joinRequests'
+import type { StatusCounts } from '@services/assignments/assignments'
 
 const q = encodeURIComponent
 const base = (orgId: number, path: string) => `${getAPIUrl()}school/orgs/${orgId}/threads${path}`
@@ -109,7 +110,31 @@ export interface OrgThread {
 
 const focusQuery = (name: string, value?: string | null) => value ? `?${name}=${q(value)}` : ''
 
+/** Where a row on the staff home opens (ThreadTarget on the Threads page). */
+export type HomeThread = { kind: 'group'; group_id: number; plan?: string } | { kind: 'person'; user_id: number; plan?: string; assignment?: string } | { kind: 'staff_room' } | { kind: 'none' }
+export interface HomeAssignment {
+  assignment_uuid: string
+  plan: { template_uuid: string; title: string; thumbnail_image?: string | null; icon?: any; color?: string | null }
+  target: { type: 'group' | 'person' | 'email'; name: string; id?: number }
+  learner_count: number
+  counts: StatusCounts
+  needs: { review: number; late: number; questions: number }
+  done: number
+  total: number
+  thread: HomeThread
+}
+export interface HomeStaffRow { key: string; kind: 'staff_room' | 'staff_group'; title: string; preview: string; at: string | null; unread?: number; group_id?: number; people?: number }
+export interface HomeRecent { key: string; target: HomeThread; title: string; sub: string; preview: string; at: string | null; acted_at: string; unread: number }
+/** A staff member's Connect home (CN-80): staff threads, their assignments, their recent threads, and the organization. */
+export interface StaffHome {
+  staff: { threads: HomeStaffRow[]; new: number; latest: string; people: PersonSummary[] }
+  assignments: HomeAssignment[]
+  recent: HomeRecent[]
+  org: { key: 'org'; kind: 'org'; title: string; preview: string; at: string | null; unread?: number }
+}
+
 export const threadKeys = {
+  home: (orgId: number) => base(orgId, '/home'),
   person: (orgId: number, userId: number, goalUuid?: string | null) => base(orgId, `/people/${userId}${focusQuery('goal_uuid', goalUuid)}`),
   group: (orgId: number, groupId: number, assignmentUuid?: string | null) => base(orgId, `/groups/${groupId}${focusQuery('assignment_uuid', assignmentUuid)}`),
   staffRoom: (orgId: number) => base(orgId, '/staff'),
@@ -117,6 +142,7 @@ export const threadKeys = {
 }
 
 export const threadsApi = {
+  home: (orgId: number, token?: string) => request<StaffHome>(threadKeys.home(orgId), token),
   person: (orgId: number, userId: number, token?: string, goalUuid?: string | null) => request<PersonThread>(threadKeys.person(orgId, userId, goalUuid), token),
   group: (orgId: number, groupId: number, token?: string, assignmentUuid?: string | null) => request<GroupThread>(threadKeys.group(orgId, groupId, assignmentUuid), token),
   staffRoom: (orgId: number, token?: string) => request<StaffRoomThread>(threadKeys.staffRoom(orgId), token),
