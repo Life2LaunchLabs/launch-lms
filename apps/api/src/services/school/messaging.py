@@ -1,9 +1,9 @@
 """An organization's messaging policy, and where Connect enforces it.
 
 The policy is the ``messaging`` block of the organization's config (see ``MessagingPolicy``):
-whether staff and learners may chat one to one, whether a learner's plan feed needs two staff
-before it takes messages, and whether helpers wait for an admin before joining a plan. Helpers
-are never messaged directly, whatever the policy says.
+whether a learner's plan feed needs two staff before it takes messages, and whether helpers wait
+for an admin before joining a plan. Staff never message a learner or a helper one to one, whatever
+the policy says (CN-04): they reach them in threads the organization's other staff can read.
 """
 
 from __future__ import annotations
@@ -73,8 +73,8 @@ def _shared_orgs(db: Session, a: int, b: int) -> set[int]:
 def direct_block(db: Session, a: int, b: int) -> str | None:
     """Why these two people can't chat one to one, or None when they can.
 
-    Staff never message an organization's helpers directly, and with ``staff_dm_learners`` off
-    they don't message its learners directly either: those conversations happen in plan feeds.
+    Staff never message an organization's helpers or learners directly (CN-04): those conversations
+    happen in threads the organization's other staff on that context can also read.
     """
     for org_id in sorted(_shared_orgs(db, a, b)):
         role_a, role_b = roles.org_role(db, org_id, a), roles.org_role(db, org_id, b)
@@ -83,8 +83,8 @@ def direct_block(db: Session, a: int, b: int) -> str | None:
             continue
         if "helper" in pair:
             return HELPER_DM
-        if "learner" in pair and not policy(db, org_id).staff_dm_learners:
-            return f"{_org_name(db, org_id)} keeps staff and learner messages in plan feeds."
+        if "learner" in pair:
+            return f"{_org_name(db, org_id)} keeps staff and learner messages in shared threads."
     return None
 
 
