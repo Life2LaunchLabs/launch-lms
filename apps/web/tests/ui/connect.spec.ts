@@ -43,8 +43,9 @@ test('connect.direct: a friend\'s chat opens and a reply shows up', async ({ pag
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeInViewport()
 })
 
-test('connect.tagging: / lists only active plans, and a tagged message files under that plan', async ({ page }) => {
-  await openChat(page, fixture.org_name)
+test('connect.tagging: / lists only active plans, and a tagged message carries that plan', async ({ page }) => {
+  // A chat with tagging: an organization's inbox has topics instead (CN-60), so this uses the friend's chat.
+  await openChat(page, fixture.outside_friend.name, 'My team')
   const box = page.getByRole('textbox', { name: 'Message' })
   await box.click()
   await page.keyboard.type('/')
@@ -55,18 +56,30 @@ test('connect.tagging: / lists only active plans, and a tagged message files und
   await page.keyboard.press('Tab')
   const note = `can I start ${randomUUID().slice(0, 8)}?`
   await page.keyboard.type(` ${note}`)
-  await send(page)
-  await expect(chatPane(page).getByText(note)).toBeVisible()
-  // The plan now has messages, so its chip shows in the filter; picking it keeps the message.
-  const filters = page.getByRole('group', { name: 'Show messages about' })
-  await filters.getByRole('button', { name: new RegExp(ACTIVE_PLAN) }).click()
-  await expect(page.getByRole('group', { name: `Show messages about ${ACTIVE_PLAN}` })).toBeVisible()
-  await expect(chatPane(page).getByText(note)).toBeVisible()
-  await expect(filters.getByRole('button', { name: new RegExp(PENDING_PLAN) })).toHaveCount(0)
+  // The friend can't see the plan, so sending first asks whether to share it; this sends without sharing.
+  await page.getByRole('button', { name: 'Send message' }).click()
+  const sent = page.waitForResponse((response) => /\/connect\/chats\/[^/]+\/messages$/.test(new URL(response.url()).pathname) && response.request().method() === 'POST' && response.ok())
+  await page.getByRole('button', { name: 'Send without sharing' }).click()
+  await sent
+  // The message shows with the plan's tag. Talk about a plan is filed in the plan's own thread (CN-35), not filtered here.
+  const message = chatPane(page).getByText(note).locator('xpath=ancestor::*[contains(., "' + ACTIVE_PLAN + '")][1]')
+  await expect(message).toBeVisible()
+})
+
+test('connect.staff_home: Connect opens on staff threads, then your assignments, then recent threads (CN-80)', async ({ page }) => {
+  await page.goto(`${orgPath}/admin/threads`)
+  await assertActualApp(page)
+  const home = page.getByRole('region', { name: 'Connect home' })
+  await expect(home.getByText('Your staff')).toBeVisible()
+  const headings = await home.getByRole('heading', { level: 2 }).allTextContents()
+  expect(headings.slice(0, 2)).toEqual(['Your assignments', 'Recent threads'])
+  await expect(home.getByRole('link', { name: /Assign a plan/ })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })
 
 test('people.feed: one list with conversations on top, and a row opens that person\'s thread', async ({ page }) => {
-  await page.goto(`${orgPath}/admin/users`)
+  // On a phone Connect opens on the staff home; ?list=1 shows the list (it's beside the home on desktop).
+  await page.goto(`${orgPath}/admin/threads?list=1`)
   await assertActualApp(page)
   const list = page.getByRole('region', { name: 'People and groups' })
   // The friend who wrote to the admin is in the top section; everyone else follows A to Z.
@@ -88,7 +101,7 @@ test('people.feed: one list with conversations on top, and a row opens that pers
   await page.getByRole('link', { name: /^Plans · \d+$/ }).click()
   await expect(page).toHaveURL(/[?&]tab=plans/)
   // Search finds anyone, people and groups alike.
-  await page.goto(`${orgPath}/admin/users`)
+  await page.goto(`${orgPath}/admin/threads?list=1`)
   await page.getByRole('textbox', { name: /Search people and groups/ }).fill('Casey')
   await expect(page.getByRole('region', { name: 'People and groups' }).getByRole('link', { name: /Casey Reported/ })).toBeVisible()
 })

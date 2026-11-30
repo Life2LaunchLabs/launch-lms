@@ -22,7 +22,10 @@ import { primaryActionClass, secondaryActionClass } from '@components/Plans/shar
 import PendingInvites from './PendingInvites'
 import { RoleTag } from './RoleTag'
 import type { PeopleSelection } from './PeopleView'
-import { usePeopleContext, usePeopleFeed, useRefreshPeople } from './usePeople'
+import { usePeopleContext, usePeopleFeed, useRefreshPeople, useStaffHome } from './usePeople'
+import { NeedChips, assignmentLine, homeTarget, sameThread } from '@components/Threads/home/homeParts'
+import { PlanCover } from '@components/Plans/shared/PlanCover'
+import type { HomeAssignment, StaffHome } from '@services/school/threads'
 import { inOrgWords } from '@/lib/people'
 import { goesBy, rosterName } from '@/lib/names'
 
@@ -95,6 +98,7 @@ export default function PeopleList({ orgslug, selection, onOpen, panel = false }
   const active = data?.active || []
 
   const pinned = data?.pinned || []
+  const { data: home } = useStaffHome()
 
   return <OpenContext.Provider value={{ orgslug, onOpen }}>
     {panel ? null : <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4 md:border-b md:border-border md:px-5">
@@ -120,10 +124,12 @@ export default function PeopleList({ orgslug, selection, onOpen, panel = false }
       {isLoading && !data ? <ListSkeleton />
         : error && !data ? <p className="px-2 py-8 text-center text-sm text-muted-foreground">People didn&rsquo;t load. <button type="button" className="font-semibold underline" onClick={() => mutate()}>Try again</button></p>
         : data ? <>
-          {pinned.length ? <ul aria-label="Everyone" className="mb-1 flex flex-col gap-0.5">{pinned.map((row) => <PinnedThread key={row.key} row={row} selection={selection} />)}</ul> : null}
+          {pinned.length && home ? <StaffSections home={home} kind={kind} selection={selection} />
+            : pinned.length ? <ul aria-label="Everyone" className="mb-1 flex flex-col gap-0.5">{pinned.map((row) => <PinnedThread key={row.key} row={row} selection={selection} />)}</ul> : null}
+          {active.length && pinned.length && home ? <h2 className={cn(sectionHeading, 'mt-3')}>New for you</h2> : null}
           {active.length ? <ul aria-label="New for you" className="flex flex-col gap-0.5">{active.map((row) => <ActiveRow key={row.key} row={row} orgslug={orgslug} selection={selection} />)}</ul> : null}
           {data.rest.length ? <>
-            <h2 className={cn('px-2.5 pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground', active.length ? 'mt-4' : 'mt-1')}>{active.length ? 'Everyone else · A–Z' : 'Everyone · A–Z'}</h2>
+            <h2 className={cn(sectionHeading, active.length || (pinned.length && home) ? 'mt-4' : 'mt-1')}>{active.length ? 'Everyone else · A–Z' : 'Everyone · A–Z'}</h2>
             <RestRows rows={data.rest} orgslug={orgslug} selection={selection} label={active.length ? 'Everyone else' : 'Everyone'} />
             <MoreRows orgslug={orgslug} query={needle} status={status} next={data.offset + data.rest.length} total={data.total} selection={selection} />
           </> : active.length ? null
@@ -142,6 +148,64 @@ export default function PeopleList({ orgslug, selection, onOpen, panel = false }
       void mutateAll((key) => typeof key === 'string' && key.startsWith(peopleKeys.directory(orgId).split('?')[0]))
     }} />
   </OpenContext.Provider>
+}
+
+const sectionHeading = 'px-2.5 pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground'
+
+/** One thread in a section of the staff list, opened like any row. */
+function TargetLink({ target, active, className, children }: { target: ThreadTarget; active: boolean; className: string; children: React.ReactNode }) {
+  const { orgslug, onOpen } = React.useContext(OpenContext)
+  if (onOpen) return <button type="button" onClick={() => onOpen(target)} aria-current={active ? 'true' : undefined} className={cn('w-full text-left', className)}>{children}</button>
+  return <Link href={threadHref(orgslug, target)} aria-current={active ? 'page' : undefined} className={className}>{children}</Link>
+}
+
+const rowClass = (active: boolean) => cn('flex items-start gap-3 rounded-2xl px-2.5 py-2 transition-colors hover:bg-foreground/[0.05]', active && 'bg-[var(--org-primary-color)]/15 hover:bg-[var(--org-primary-color)]/20')
+
+/** CN-83, CN-84: the staff list's sections: their assignments' threads, then Staff (all staff and staff groups), then the organization. */
+function StaffSections({ home, kind, selection }: { home: StaffHome; kind: ThreadKind; selection: PeopleSelection }) {
+  const open = selection.kind === 'thread' ? selection.target : null
+  const staffRows = home.staff.threads.map((row) => ({ row, target: (row.kind === 'staff_room' ? { kind: 'staff_room' } : { kind: 'group', groupId: row.group_id || 0 }) as ThreadTarget }))
+  const assignments = kind === 'all' || kind === 'groups' ? home.assignments.filter((item) => homeTarget(item.thread)) : []
+  return <>
+    {assignments.length ? <><h2 className={cn(sectionHeading, 'mt-1')}>Assignments</h2>
+      <ul aria-label="Assignments" className="mb-2 flex flex-col gap-0.5">{assignments.map((item) => <AssignmentRow key={item.assignment_uuid} item={item} open={open} />)}</ul></> : null}
+    <h2 className={cn(sectionHeading, assignments.length ? 'mt-3' : 'mt-1')}>Staff</h2>
+    <ul aria-label="Staff" className="mb-2 flex flex-col gap-0.5">{staffRows.map(({ row, target }) => {
+      const active = Boolean(open && sameThread(open, target))
+      const fresh = (row.unread || 0) > 0
+      return <li key={row.key}><TargetLink target={target} active={active} className={rowClass(active)}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-foreground"><Users size={17} aria-hidden="true" /></span>
+        <RowText title={row.title} at={row.at} line={row.preview} fresh={fresh} unread={row.unread} />
+      </TargetLink></li>
+    })}</ul>
+    {kind === 'all' ? <><h2 className={cn(sectionHeading, 'mt-3')}>Organization</h2>
+      <ul aria-label="Organization" className="mb-1 flex flex-col gap-0.5"><PinnedThread row={home.org} selection={selection} /></ul></> : null}
+  </>
+}
+
+function RowText({ title, sub, at, line, fresh, unread, children }: { title: string; sub?: string; at?: string | null; line?: string; fresh?: boolean; unread?: number; children?: React.ReactNode }) {
+  return <span className="min-w-0 flex-1">
+    <span className="flex items-baseline gap-2">
+      <span className={cn('truncate text-[15px]', fresh ? 'font-black' : 'font-semibold')}>{title}</span>
+      {at ? <span className="ml-auto shrink-0 text-xs text-muted-foreground">{chatTime(at)}</span> : null}
+    </span>
+    {sub ? <span className="block truncate text-xs text-muted-foreground">{sub}</span> : null}
+    {line ? <span className="flex items-center gap-2"><span className={cn('truncate text-sm', fresh ? 'text-foreground' : 'text-muted-foreground')}>{line}</span>
+      {fresh ? <span aria-label={`${unread} new`} className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--org-primary-color)] px-1.5 text-[11px] font-black text-white">{unread}</span> : null}</span> : null}
+    {children}
+  </span>
+}
+
+/** An assignment's thread in the list: its plan and who it's for, and what waits on staff in it (CN-83). */
+function AssignmentRow({ item, open }: { item: HomeAssignment; open: ThreadTarget | null }) {
+  const target = homeTarget(item.thread) as ThreadTarget
+  const active = Boolean(open && sameThread(open, target))
+  return <li><TargetLink target={target} active={active} className={rowClass(active)}>
+    <PlanCover plan={item.plan} className="mt-0.5 h-9 w-9 shrink-0 rounded-xl" iconSize={17} />
+    <RowText title={`${item.plan.title} · ${item.target.name}`} sub={assignmentLine(item, true)}>
+      <NeedChips needs={item.needs} className="mt-1" />
+    </RowText>
+  </TargetLink></li>
 }
 
 /** The all-staff room and the organization's own thread, on top of everyone's list. */
