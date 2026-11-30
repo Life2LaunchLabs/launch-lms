@@ -32,7 +32,7 @@ export default function ThreadsPanel({ active, target, setTarget, close }: { act
     <div className="flex shrink-0 items-center justify-between px-4 pb-2">
       <h2 className="text-base font-bold">Threads</h2>
       <span className="flex items-center gap-1">
-        <Link href={getUriWithOrg(orgslug, routePaths.org.admin.threads.root())} aria-label="Open Threads full screen" title="Full screen" className={icon}><Maximize2 size={15} /></Link>
+        <Link href={getUriWithOrg(orgslug, routePaths.org.admin.threads.root())} aria-label="Open Connect full screen" title="Full screen" className={icon}><Maximize2 size={15} /></Link>
         {closeButton}
       </span>
     </div>

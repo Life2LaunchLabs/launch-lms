@@ -59,8 +59,8 @@ export const ADMIN_TABS: AdminTab[] = [
       { id: 'requirements', label: 'Requirements', href: admin.plans('requirements'), match: [admin.plans('requirements')], requires: {} },
     ],
   },
-  // Threads took over People: profiles still live under /admin/users.
-  { id: 'people', label: 'Threads', href: admin.threads.root(), match: [admin.threads.root(), '/admin/users'], requires: { right: STAFF } },
+  // Connect (once Threads, before that People): profiles still live under /admin/users.
+  { id: 'people', label: 'Connect', href: admin.threads.root(), match: [admin.threads.root(), '/admin/users'], requires: { right: STAFF } },
   {
     id: 'insights',
     label: 'Insights',
