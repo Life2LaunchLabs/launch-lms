@@ -70,12 +70,23 @@ def _shared_orgs(db: Session, a: int, b: int) -> set[int]:
     return orgs_of(a) & orgs_of(b)
 
 
+def _on_their_team(db: Session, a: int, b: int) -> bool:
+    """Whether one of these people brought the other onto a personal plan of theirs."""
+    from src.services.connect import pairs, workspace
+
+    return any(not workspace._external(goal) for goal in pairs.pair_goals(db, a, b))
+
+
 def direct_block(db: Session, a: int, b: int) -> str | None:
     """Why these two people can't chat one to one, or None when they can.
 
     Staff never message an organization's helpers or learners directly (CN-04): those conversations
-    happen in threads the organization's other staff on that context can also read.
+    happen in threads the organization's other staff on that context can also read. The one exception
+    is someone the learner brought onto their own personal plan: they're on the learner's team (CN-50),
+    and team talk is the learner's, not the organization's.
     """
+    if _on_their_team(db, a, b):
+        return None
     for org_id in sorted(_shared_orgs(db, a, b)):
         role_a, role_b = roles.org_role(db, org_id, a), roles.org_role(db, org_id, b)
         pair = {role_a, role_b}
