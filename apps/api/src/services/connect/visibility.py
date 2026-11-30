@@ -52,8 +52,13 @@ def for_viewer(query, db: Session, conversation: Conversation, user_id: int | No
         return team_thread.narrow(query, db, conversation, user_id)
     if room == STAFF:
         return query.where(ConversationMessage.visibility == STAFF) if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == "__none__")
+    if conversation.kind == "cohort" and not sees_staff(db, conversation, user_id):
+        # A group thread: learners read posts to the whole group and their own replies to staff (CN-92).
+        from src.services.connect import group_thread
+
+        return group_thread.narrow_for_learner(query, user_id)
     if room == ALL:
-        return query.where(ConversationMessage.visibility == ALL)
+        return query.where(ConversationMessage.visibility.in_([ALL, "reply"])) if conversation.kind == "cohort" else query.where(ConversationMessage.visibility == ALL)  # type: ignore[attr-defined]
     return query if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == ALL)
 
 

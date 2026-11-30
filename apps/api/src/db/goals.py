@@ -164,6 +164,7 @@ class GoalAssignment(SQLModel, table=True):
     # [{"user_id", "role_key"}]: people added to each issued goal with a role.
     collaborators: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
     status: AssignmentStatus = Field(default=AssignmentStatus.ACTIVE, sa_column=Column(String, nullable=False, index=True, server_default="active"))
+    group_replies: str = Field(default="staff", sa_column=Column(String, nullable=False, server_default="staff"))  # see services/connect/group_thread.py
     paused_at: str | None = Field(default=None, sa_column=Column(String, nullable=True))
     ended_at: str | None = Field(default=None, sa_column=Column(String, nullable=True))
     ended_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
