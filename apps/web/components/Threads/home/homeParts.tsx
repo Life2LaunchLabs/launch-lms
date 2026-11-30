@@ -35,8 +35,9 @@ export function NeedChips({ needs, className }: { needs: Partial<HomeAssignment[
   return <span className={cn('flex flex-wrap gap-1.5', className)}>{items.map((item) => <span key={item.key} className={cn(chip, item.tone)}>{item.text}</span>)}</span>
 }
 
-/** "Class of 2027 · 30 learners", or "Ana P. · one learner". */
-export function assignmentLine(item: HomeAssignment) {
+/** On the home: "Class of 2027 · 30 learners"; in the list, where the title names who: "Plan · 30 learners". */
+export function assignmentLine(item: HomeAssignment, inList = false) {
   const count = item.learner_count
-  return item.target.type === 'group' ? `${item.target.name} · ${count} ${inOrgWords(count === 1 ? 'learner' : 'learners')}` : `${item.target.name} · ${inOrgWords('one learner')}`
+  const who = item.target.type === 'group' ? `${count} ${inOrgWords(count === 1 ? 'learner' : 'learners')}` : inOrgWords('one learner')
+  return `${inList ? 'Plan' : item.target.name} · ${who}`
 }

@@ -126,6 +126,7 @@ export default function PeopleList({ orgslug, selection, onOpen, panel = false }
         : data ? <>
           {pinned.length && home ? <StaffSections home={home} kind={kind} selection={selection} />
             : pinned.length ? <ul aria-label="Everyone" className="mb-1 flex flex-col gap-0.5">{pinned.map((row) => <PinnedThread key={row.key} row={row} selection={selection} />)}</ul> : null}
+          {active.length && pinned.length && home ? <h2 className={cn(sectionHeading, 'mt-3')}>New for you</h2> : null}
           {active.length ? <ul aria-label="New for you" className="flex flex-col gap-0.5">{active.map((row) => <ActiveRow key={row.key} row={row} orgslug={orgslug} selection={selection} />)}</ul> : null}
           {data.rest.length ? <>
             <h2 className={cn(sectionHeading, active.length || (pinned.length && home) ? 'mt-4' : 'mt-1')}>{active.length ? 'Everyone else · A–Z' : 'Everyone · A–Z'}</h2>
@@ -201,7 +202,7 @@ function AssignmentRow({ item, open }: { item: HomeAssignment; open: ThreadTarge
   const active = Boolean(open && sameThread(open, target))
   return <li><TargetLink target={target} active={active} className={rowClass(active)}>
     <PlanCover plan={item.plan} className="mt-0.5 h-9 w-9 shrink-0 rounded-xl" iconSize={17} />
-    <RowText title={`${item.plan.title} · ${item.target.name}`} sub={assignmentLine(item)}>
+    <RowText title={`${item.plan.title} · ${item.target.name}`} sub={assignmentLine(item, true)}>
       <NeedChips needs={item.needs} className="mt-1" />
     </RowText>
   </TargetLink></li>
