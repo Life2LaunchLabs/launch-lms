@@ -120,8 +120,16 @@ def _decisions(done: list[tuple[GoalStep, StepProgress]]) -> list[dict]:
 
 
 def _milestones(db: Session, goal: Goal) -> list[str]:
+    """What the "Along the way" slide lists, or nothing when the plan has no real stages to show.
+
+    A plan without stages of its own has one default stage, whose title (such as "This week") says nothing
+    about the journey (DEV-260). So the slide needs two or more stages, or a stage with its own milestone text.
+    """
     stages = db.exec(select(GoalStage).where(GoalStage.goal_id == goal.id).order_by(GoalStage.position)).all()  # type: ignore[arg-type]
-    return [stage.milestone or stage.title for stage in stages if (stage.milestone or stage.title) and stage.title != "Getting started"][:4]
+    shown = [stage for stage in stages if (stage.milestone or stage.title) and stage.title != "Getting started"]
+    if len(shown) < 2 and not any((stage.milestone or "").strip() for stage in shown):
+        return []
+    return [stage.milestone or stage.title for stage in shown][:4]
 
 
 def write_slides(db: Session, goal: Goal, words: dict | None = None) -> list[dict]:

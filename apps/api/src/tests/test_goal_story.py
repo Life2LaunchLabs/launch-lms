@@ -82,6 +82,36 @@ def test_a_finished_goal_gets_its_story_as_an_activity():
         assert len(db.exec(select(GoalStory).where(GoalStory.goal_id == goal.id)).all()) == 2
 
 
+def _kinds(db, goal: Goal) -> list[str]:
+    return [slide["kind"] for slide in story.write_slides(db, goal)]
+
+
+def test_a_plan_with_only_its_default_stage_gets_no_along_the_way_slide():
+    # DEV-260: a plan without stages of its own has one default stage; its title alone ("This week") is not a milestone.
+    with _session() as db:
+        goal = _finished_goal(db)
+        stage = db.exec(select(GoalStage).where(GoalStage.goal_id == goal.id)).one()
+        stage.title, stage.milestone = "This week", ""
+        db.add(stage)
+        db.commit()
+        kinds = _kinds(db, goal)
+        assert "milestones" not in kinds
+        assert kinds[kinds.index("stats") + 1] == "chart"
+
+
+def test_a_plan_with_two_named_stages_still_gets_along_the_way_listing_both():
+    with _session() as db:
+        goal = _finished_goal(db)
+        stage = db.exec(select(GoalStage).where(GoalStage.goal_id == goal.id)).one()
+        stage.title, stage.milestone = "Base", ""
+        db.add(stage)
+        db.add(GoalStage(stage_uuid="stage_build", goal_id=int(goal.id), position=stage.position + 1, title="Build"))
+        db.commit()
+        slides = story.write_slides(db, goal)
+        milestones = [slide for slide in slides if slide["kind"] == "milestones"]
+        assert len(milestones) == 1 and milestones[0]["title"] == "Along the way" and milestones[0]["items"] == ["Base", "Build"]
+
+
 def test_only_a_finished_goal_its_learner_can_see_has_a_story():
     with _session() as db:
         goal = _finished_goal(db)
