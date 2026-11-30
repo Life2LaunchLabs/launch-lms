@@ -11,7 +11,11 @@ from src.db.hub import (
     HubMemoryPreference,
     HubMemorySource,
 )
-from src.db.organizations import Organization  # noqa: F401
+from src.db.goals import Goal
+from src.db.hub import HubConversationContext
+from src.db.organizations import Organization
+from src.db.usergroup_user import UserGroupUser
+from src.db.usergroups import UserGroup
 from src.db.users import User  # noqa: F401
 from src.services import hub_conversations
 
@@ -29,6 +33,11 @@ def _session(monkeypatch):
         HubMemory.__table__,
         HubMemorySource.__table__,
         HubConversationMessageMemory.__table__,
+        HubConversationContext.__table__,
+        Organization.__table__,
+        Goal.__table__,
+        UserGroup.__table__,
+        UserGroupUser.__table__,
     ])
     return Session(engine)
 

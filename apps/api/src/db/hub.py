@@ -20,6 +20,22 @@ class HubConversation(SQLModel, table=True):
     archived_at: datetime | None = Field(default=None, index=True)
 
 
+class HubConversationContext(SQLModel, table=True):
+    """One tag on a learner's Coach chat: a context whose Coach room lists it (CN-73).
+
+    ``context_key`` is ``plan:<goal_uuid>``, ``portfolio``, ``group:<usergroup_uuid>`` or ``org``, the same keys the
+    context threads use. Tags only decide which Coach rooms list a chat; the chat itself never moves. A chat with no
+    tags is Unfiled."""
+
+    __tablename__ = "hubconversationcontext"
+    __table_args__ = (UniqueConstraint("conversation_id", "context_key", name="uq_hubconversationcontext_key"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    conversation_id: int = Field(sa_column=Column(Integer, ForeignKey("hubconversation.id", ondelete="CASCADE"), nullable=False, index=True))
+    context_key: str = Field(sa_column=Column(String(160), nullable=False, index=True))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class HubConversationMessage(SQLModel, table=True):
     __tablename__ = "hubconversationmessage"
     __table_args__ = (UniqueConstraint("conversation_id", "sequence", name="uq_hubconversationmessage_sequence"),)

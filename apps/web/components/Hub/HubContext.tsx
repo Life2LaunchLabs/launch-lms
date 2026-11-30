@@ -41,6 +41,8 @@ export type HubCoachIntent = {
   starter?: HubChatStarter
   conversation?: string
   resource?: string
+  /** A context's Coach room to open (CN-71), by its key: ``plan:<goal_uuid>``, ``portfolio``, ``group:<uuid>``, ``org``. */
+  room?: string
 }
 
 /** Which of the panel's tabs shows, where it has more than Coach (staff have Threads beside it). */
