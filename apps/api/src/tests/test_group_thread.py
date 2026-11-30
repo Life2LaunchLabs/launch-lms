@@ -154,3 +154,49 @@ def test_cn94_thread_info_counts_helpers_waiting_to_join_the_assignments_main_th
         assert info["counts"]["requests"] == 1
         # The whole group's view, with no assignment open, doesn't count them.
         assert threads.group_thread(db, _user(ADMIN), 1, int(assignment.usergroup_id))["counts"]["requests"] == 0
+
+
+def _together(db, uuid: str, user_id: int) -> None:
+    """A learner finishes the visit and turns in the essay."""
+    from src.db.goals import StepStatus, StepSubmission
+    from src.services.goals import goals
+    from src.tests.test_goals import _status
+
+    goal = _goal(db, user_id, uuid)
+    essay = _goal_step(db, goal, "essay").step_uuid
+    goals.save_submission(db, _user(user_id), goal.goal_uuid, essay, StepSubmission(submission={"text": "Draft"}))
+    _status(db, user_id, goal, {"step_uuid": _goal_step(db, goal, "visit").step_uuid}, StepStatus.COMPLETED)
+    _status(db, user_id, goal, {"step_uuid": essay}, StepStatus.COMPLETED)
+
+
+def test_cn95_a_group_steps_updates_are_dated_lines_with_a_count_and_the_names_behind_it():
+    from src.services.goals import review
+
+    with _session() as db:
+        uuid, _ = _group(db)
+        group = int(_assignment(db, uuid).usergroup_id)
+        for learner in (LEARNER, OTHER):
+            _together(db, uuid, learner)
+        lines = threads.group_thread(db, _user(ADMIN), 1, group, uuid)["step_activity"]
+        # Both learners' hand-ins are one line on the essay, both visits one line on the visit.
+        assert [(line["event"], line["count"]) for line in lines["essay"]] == [("turned_in", 2)]
+        assert [(line["event"], line["count"]) for line in lines["visit"]] == [("finished", 2)]
+        assert {person["id"] for person in lines["essay"][0]["learners"]} == {LEARNER, OTHER}
+        assert lines["essay"][0]["by"] is None and lines["essay"][0]["first_at"] <= lines["essay"][0]["last_at"]
+        # Staff approving one is a line of its own, naming who approved it and for whom.
+        essay = _goal_step(db, _goal(db, LEARNER, uuid), "essay").step_uuid
+        review.decide(db, _user(ADMIN), 1, essay, "confirm", "")
+        lines = threads.group_thread(db, _user(ADMIN), 1, group, uuid)["step_activity"]["essay"]
+        assert [(line["event"], line["count"]) for line in lines] == [("turned_in", 2), ("approved", 1)]
+        assert lines[1]["by"]["id"] == ADMIN and [person["id"] for person in lines[1]["learners"]] == [LEARNER]
+        # With no assignment open there are no step lines.
+        assert threads.group_thread(db, _user(ADMIN), 1, group)["step_activity"] == {}
+
+
+def test_cn95_a_learner_never_reads_the_groups_step_lines():
+    with _session() as db:
+        uuid, _ = _group(db)
+        group = int(_assignment(db, uuid).usergroup_id)
+        _together(db, uuid, OTHER)
+        # The group thread with its names behind each count is staff's: a learner of the group gets nothing.
+        assert _denied(threads.group_thread, db, _user(LEARNER), 1, group, uuid) in (403, 404)
