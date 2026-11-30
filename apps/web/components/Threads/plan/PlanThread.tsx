@@ -240,7 +240,7 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
         <textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} placeholder={placeholder} aria-label={placeholder}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }}
           className="max-h-40 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground" />
-        <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="h-9 w-9 shrink-0 rounded-full" aria-label={tr('threads.plan.send', 'Send')}><Send className="h-4 w-4" /></Button>
+        <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="h-9 w-9 shrink-0 rounded-full" aria-label={tr('threads.plan.send_message', 'Send message')}><Send className="h-4 w-4" /></Button>
       </div>
     </form> : feed ? <p className="shrink-0 border-t border-border px-4 py-3 text-center text-xs text-muted-foreground">{tr('threads.plan.read_only', 'You can read this room but not write in it.')}</p> : null}
 
