@@ -9,7 +9,6 @@ assigner (owner) or as assigned staff. Decisions go through
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlmodel import Session, or_, select
@@ -124,8 +123,10 @@ def entry_view(db: Session, entry: StepEntry) -> dict:
     }
 
 
-def staff_notes(db: Session, progress: StepProgress) -> list[dict]:
-    return [{**note, "author": person(db.get(User, note.get("user_id")) if note.get("user_id") else None)} for note in progress.staff_notes or []]
+def staff_notes(db: Session, goal: Goal, step: GoalStep, progress: StepProgress | None) -> list[dict]:
+    from src.services.goals import review_notes
+
+    return review_notes.on_step(db, goal, step, progress, person)
 
 
 def learner(user: User | None) -> dict | None:
@@ -151,7 +152,7 @@ def review_item(db: Session, goal: Goal, step: GoalStep, progress: StepProgress)
         "result": step_type(step.type).result(StepState(step, progress, entries)),
         "learner_note": progress.learner_note, "feedback_history": history,
         "attempt": 1 + sum(1 for item in history if item.get("action", "changes_requested") == "changes_requested"),
-        "staff_notes": staff_notes(db, progress), "submitted_at": progress.update_date or goal.creation_date,
+        "staff_notes": staff_notes(db, goal, step, progress), "submitted_at": progress.update_date or goal.creation_date,
     }
 
 
@@ -308,6 +309,17 @@ def review_queue(db: Session, current_user: PublicUser, org_id: int, assignment_
     }
 
 
+def waiting_by_step(db: Session, user_id: int, org_id: int, assignment_id: int) -> dict[str, int]:
+    """Hand-ins on one assignment waiting on this reviewer, counted by the template step they're on (a group step's grading count)."""
+    counts: dict[str, int] = {}
+    reached: dict[int, set[int]] = {}
+    for goal in staff_goals(db, user_id, org_id, assignment_id):
+        for step in db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id, GoalStep.template_key.is_not(None))).all():  # type: ignore[union-attr]
+            if waiting(step, completion.progress_view(db, step), stage_started(db, step, reached)):
+                counts[str(step.template_key)] = counts.get(str(step.template_key), 0) + 1
+    return counts
+
+
 # Decisions --------------------------------------------------------------------------------
 
 def _reviewable(db: Session, current_user: PublicUser, org_id: int, step_uuid: str) -> tuple[Goal, GoalStep]:
@@ -343,6 +355,9 @@ def decide(db: Session, current_user: PublicUser, org_id: int, step_uuid: str, a
     progress = completion.progress_view(db, step)
     if not waiting(step, progress) or (action == "flag" and _value(progress.status) != StepStatus.SUBMITTED.value):
         raise HTTPException(status_code=409, detail="This step is no longer waiting for review")
+    from src.services.goals import review_notes
+
+    review_notes.plan_thread(db, goal)  # The note to the learner rides on the progress card into its Main thread (CN-103).
     progress = _apply(db, current_user, goal, step, action, message)
     return {"goal_uuid": goal.goal_uuid, "step_uuid": step.step_uuid, "status": _value(progress.status)}
 
@@ -366,15 +381,14 @@ def confirm_many(db: Session, current_user: PublicUser, org_id: int, step_uuids:
 
 
 def add_staff_note(db: Session, current_user: PublicUser, org_id: int, step_uuid: str, message: str) -> dict:
-    """A note between staff on a learner's step; learners never see these."""
+    """A note between staff on a learner's step, kept in that learner's Staff notes room (CN-103); learners never see these."""
+    from src.services.goals import review_notes
+
     message = (message or "").strip()
     if not message:
         raise HTTPException(status_code=422, detail="Write the note first")
     require_org_membership(current_user.id, org_id, db)
-    _, step = _reviewable(db, current_user, org_id, step_uuid)
-    progress = completion.progress_for(db, step)
-    note = {"note_uuid": f"staff_note_{uuid4()}", "user_id": current_user.id, "message": message[:2000], "created_at": _now()}
-    progress.staff_notes = [*(progress.staff_notes or []), note]
-    db.add(progress)
+    goal, step = _reviewable(db, current_user, org_id, step_uuid)
+    review_notes.add(db, current_user, goal, step, message)
     db.commit()
-    return {"step_uuid": step.step_uuid, "staff_notes": staff_notes(db, progress)}
+    return {"step_uuid": step.step_uuid, "staff_notes": staff_notes(db, goal, step, completion.progress_view(db, step))}

@@ -96,6 +96,14 @@ export function ReviewCard({ item, reviewHref }: { item: ReviewItem; reviewHref?
   </Notice>
 }
 
+/** Hand-ins on a group step waiting on you: grading goes through them and comes back here (CN-100, CN-101). */
+export function GradeCard({ title, count, href }: { title: string; count: number; href: string }) {
+  return <Notice icon={ClipboardCheck}>
+    <span><b>{count}</b> {count === 1 ? 'hand-in' : 'hand-ins'} to grade on <b>{title}</b></span>
+    <span><Link href={href} className={primary}><ClipboardCheck size={14} aria-hidden="true" />Grade</Link></span>
+  </Notice>
+}
+
 /** A learner asked for a helper on a plan; admins approve or decline right here. */
 export function RequestCard({ request, orgId, token, onDone }: { request: ThreadRequest; orgId: number; token?: string; onDone: () => void }) {
   const [busy, setBusy] = React.useState(false)
