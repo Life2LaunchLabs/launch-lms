@@ -198,7 +198,9 @@ function RoomBody({ thread, feed, room, step, stepTitle, others, topic, orgslug,
 
   const placeholder = stepTitle ? (room === 'team' ? tr('threads.plan.reply_team_step', 'Reply to my team about {{step}}', { step: stepTitle }) : room === 'staff' ? tr('threads.plan.note_step', 'Staff note about {{step}}', { step: stepTitle }) : tr('threads.plan.reply_step', 'Reply about {{step}}', { step: stepTitle }))
     : room === 'team' ? tr('threads.plan.message_team', 'Message my team') : room === 'staff' ? tr('threads.plan.write_note', 'Write a staff note') : tr('threads.plan.message_main', 'Message the main thread')
-  const readers = others.length ? tr('threads.plan.readers', 'Seen by {{names}}', { names: names(others, 4) }) : tr('threads.plan.readers_none', 'Only you can see this for now')
+  // An organization's admins read the Main thread and Staff notes of every plan of theirs, so they're named too (CN-34).
+  const admins = thread.external && room !== 'team' && thread.org ? [tr('threads.plan.org_admins', '{{org}} admins', { org: thread.org.name })] : []
+  const readers = [...others, ...admins].length ? tr('threads.plan.readers', 'Seen by {{names}}', { names: names([...others, ...admins], 4) }) : tr('threads.plan.readers_none', 'Only you can see this for now')
 
   let lastDay = ''
   return <>
