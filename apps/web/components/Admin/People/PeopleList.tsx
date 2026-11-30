@@ -41,7 +41,7 @@ export function rowTarget(row: FeedRow | PinnedRow): ThreadTarget {
 
 /** Where a thread lives on the Threads page. */
 export function threadHref(orgslug: string, target: ThreadTarget) {
-  const path = target.kind === 'person' ? threads.person(target.userId, target.plan, target.step) : target.kind === 'group' ? threads.group(target.groupId, target.plan, target.step)
+  const path = target.kind === 'person' ? threads.person(target.userId, target.plan, target.step, target.fromGroup) : target.kind === 'group' ? threads.group(target.groupId, target.plan, target.step)
     : target.kind === 'staff_room' ? threads.staff() : threads.org()
   return getUriWithOrg(orgslug, path)
 }
