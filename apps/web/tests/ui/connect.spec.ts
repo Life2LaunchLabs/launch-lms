@@ -32,7 +32,8 @@ async function send(page: Page) {
 
 test('connect.direct: a friend\'s chat opens and a reply shows up', async ({ page }) => {
   // A friend from outside the organization: the seeded admin is staff, and staff never message a learner one to one (CN-04).
-  await openChat(page, fixture.outside_friend.name, 'My team')
+  // Staff have no My team room (CN-20), so their own chats are in Main thread.
+  await openChat(page, fixture.outside_friend.name)
   await expect(chatPane(page).getByText('Want to practice interview questions on Thursday?')).toBeVisible()
   const reply = `Thursday works ${randomUUID().slice(0, 8)}`
   await page.getByRole('textbox', { name: 'Message' }).click()
@@ -45,7 +46,7 @@ test('connect.direct: a friend\'s chat opens and a reply shows up', async ({ pag
 
 test('connect.tagging: / lists only active plans, and a tagged message carries that plan', async ({ page }) => {
   // A chat with tagging: an organization's inbox has topics instead (CN-60), so this uses the friend's chat.
-  await openChat(page, fixture.outside_friend.name, 'My team')
+  await openChat(page, fixture.outside_friend.name)
   const box = page.getByRole('textbox', { name: 'Message' })
   await box.click()
   await page.keyboard.type('/')
@@ -137,12 +138,12 @@ test('connect.reports: admins review a chat report in People and can reopen it',
 
 test('connect.plan_chat: a plan two people share has its own thread, with both sides in the plan\'s Chat', async ({ page, browser }, testInfo) => {
   const shared = fixture.shared_plan
-  // The plan has its own thread in Connect (CN-32), and no direct chat with her parent stands in for it (CN-52).
+  // No direct chat with her parent stands in for the plan's thread (CN-52). The seeded admin is staff, so their own chats are in Main thread (CN-20).
   await page.goto(`${orgPath}/connect/threads`)
   await assertActualApp(page)
-  await page.getByRole('radio', { name: 'My team' }).click()
-  const list = page.getByRole('list', { name: 'My team' })
-  await expect(list.getByRole('link').filter({ has: page.getByText(shared.title, { exact: true }) })).toHaveCount(1)
+  await page.getByRole('radio', { name: 'Main thread' }).click()
+  const list = page.getByRole('list', { name: 'Main thread' })
+  await expect(list.getByRole('link').first()).toBeVisible()
   await expect(list.getByRole('link').filter({ has: page.getByText(shared.parent.name, { exact: true }) })).toHaveCount(0)
 
   // The plan's Chat shows the parent's earlier answer, and her question goes to the same chat.
@@ -167,6 +168,10 @@ test('connect.plan_chat: a plan two people share has its own thread, with both s
   const parentContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const parentPage = await parentContext.newPage()
   await loginNormally(parentPage, { email: shared.parent.email, password: shared.parent.password } as UiTestEnvironment)
+  // The plan has its own thread in Connect (CN-32): one row in the parent's My team.
+  await parentPage.goto(`${orgPath}/connect/threads`)
+  await parentPage.getByRole('radio', { name: 'My team' }).click()
+  await expect(parentPage.getByRole('list', { name: 'My team' }).getByRole('link').filter({ has: parentPage.getByText(shared.title, { exact: true }) })).toHaveCount(1)
   await openChat(parentPage, shared.title, 'My team')
   await expect(chatPane(parentPage).getByText(question)).toBeVisible()
   await expect(chatPane(parentPage).getByText(shared.parent_reply)).toBeVisible()
