@@ -152,6 +152,20 @@ def test_cn20_all_threads_narrow_to_one_room():
         assert _denied(home.threads, db, _user(LEARNER), "coach") == 422
 
 
+def test_cn20_staff_have_no_my_team_so_their_own_chats_sit_in_main_thread():
+    with _session() as db:
+        chat = chats._create_direct(db, COACH, PARENT, "active")
+        db.commit()
+        chats.send(db, _user(PARENT), chat.conversation_uuid, "Thanks for the call")
+        uuids = lambda user, room: [row["conversation_uuid"] for row in home.threads(db, _user(user), room)["threads"]]  # noqa: E731
+        # Staff choose Main thread, Staff only or Coach: the chat is in Main thread, not in a room they can't open.
+        assert chat.conversation_uuid in uuids(COACH, "main")
+        assert chat.conversation_uuid not in uuids(COACH, "team")
+        # Someone who isn't staff keeps one-to-one chats in My team.
+        assert chat.conversation_uuid in uuids(PARENT, "team")
+        assert chat.conversation_uuid not in uuids(PARENT, "main")
+
+
 def test_the_safety_rules_hold_over_the_api_for_the_wrong_person():
     """CN-03, CN-04, CN-05, CN-33, CN-112 through the routes: nothing leaks to the wrong person."""
     import asyncio

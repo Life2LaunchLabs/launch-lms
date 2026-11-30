@@ -82,20 +82,26 @@ def context(db: Session, conversation: Conversation, viewer_id: int) -> dict:
     return {"kind": "team", "title": (other or {}).get("name") or conversation.title or "Chat", "line": "Your team", "person": other, "org": None}
 
 
-def _room_query(query, db: Session, conversation: Conversation, viewer_id: int, room: str | None):
+def _room_query(query, db: Session, conversation: Conversation, viewer_id: int, room: str | None, direct_room: str = TEAM):
     """Messages the viewer may read, and only one room's when narrowed."""
     query = visibility.for_viewer(query, db, conversation, viewer_id)
     if room is None:
         return query
     if conversation.kind in ("direct", "team"):
-        # A one-to-one chat with someone on the learner's team is team talk.
-        return query if room == TEAM else query.where(False)
+        # A one-to-one chat with someone on the learner's team is team talk; staff have no My team, so theirs are in Main thread.
+        return query if room == direct_room else query.where(False)
     return query.where(ConversationMessage.visibility == _VISIBILITY[room])
 
 
-def thread_row(db: Session, conversation: Conversation, member: ConversationMember, viewer_id: int, room: str | None = None) -> dict | None:
+def _staff_anywhere(db: Session, user_id: int) -> bool:
+    """Staff choose Main thread, Staff only or Coach (CN-20): with no My team, their own chats sit in Main thread."""
+    org_ids = db.exec(select(UserOrganization.org_id).where(UserOrganization.user_id == user_id)).all()
+    return any(roles.is_staff(db, int(org_id), user_id) for org_id in org_ids)
+
+
+def thread_row(db: Session, conversation: Conversation, member: ConversationMember, viewer_id: int, room: str | None = None, direct_room: str = TEAM) -> dict | None:
     """One thread for a list (the D-2 context thread row): context, latest line, time and unread. None when the room has nothing."""
-    latest_query = _room_query(select(ConversationMessage).where(ConversationMessage.conversation_id == conversation.id), db, conversation, viewer_id, room)
+    latest_query = _room_query(select(ConversationMessage).where(ConversationMessage.conversation_id == conversation.id), db, conversation, viewer_id, room, direct_room)
     latest = db.exec(latest_query.order_by(col(ConversationMessage.update_date).desc(), col(ConversationMessage.id).desc())).first()
     if room is not None and not latest:
         return None
@@ -104,7 +110,7 @@ def thread_row(db: Session, conversation: Conversation, member: ConversationMemb
     )
     if member.last_read_at:
         unread_query = unread_query.where(ConversationMessage.update_date > member.last_read_at)
-    unread = int(db.exec(_room_query(unread_query, db, conversation, viewer_id, room)).one()) if member.status == "active" else 0
+    unread = int(db.exec(_room_query(unread_query, db, conversation, viewer_id, room, direct_room)).one()) if member.status == "active" else 0
     sender = people.person(db, latest.sender_user_id) if latest and latest.sender_user_id else None
     return {
         "conversation_uuid": conversation.conversation_uuid, "context": context(db, conversation, viewer_id),
@@ -130,11 +136,12 @@ def threads(db: Session, current_user: PublicUser, room: str | None = None, org_
             raise HTTPException(status_code=404, detail="Organization not found")
         org_id = int(org.id)  # type: ignore[arg-type]
     user_id = int(current_user.id)  # type: ignore[arg-type]
+    direct_room = MAIN if _staff_anywhere(db, user_id) else TEAM
     rows = []
     for conversation, member in _my_threads(db, user_id):
         if org_id is not None and conversation.org_id != org_id:
             continue
-        row = thread_row(db, conversation, member, user_id, room)
+        row = thread_row(db, conversation, member, user_id, room, direct_room)
         if row:
             rows.append(row)
     return {"room": room or MAIN, "threads": rows, "unread": sum(row["unread"] for row in rows)}
