@@ -4,7 +4,7 @@ from fastapi import HTTPException
 import pytest
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from src.db.hub import HubConversation, HubEditObjectState, HubEditRun, HubEditRunEvent
+from src.db.hub import HubConversation, HubConversationContext, HubEditObjectState, HubEditRun, HubEditRunEvent
 from src.services import hub_edit_runs
 
 
@@ -12,7 +12,7 @@ def _session(monkeypatch):
     monkeypatch.setattr(hub_edit_runs, "require_org_membership", lambda *_args: None)
     engine = create_engine("sqlite:///:memory:")
     SQLModel.metadata.create_all(engine, tables=[
-        HubConversation.__table__, HubEditRun.__table__, HubEditRunEvent.__table__, HubEditObjectState.__table__,
+        HubConversation.__table__, HubConversationContext.__table__, HubEditRun.__table__, HubEditRunEvent.__table__, HubEditObjectState.__table__,
     ])
     return Session(engine)
 

@@ -142,6 +142,10 @@ def bind_created_goal(db: Session, run_uuid: str, org_id: int, user_id: int, goa
     run.route = GOAL_ROUTE.format(goal_uuid=goal.goal_uuid)
     run.updated_at = now
     db.add(run)
+    from src.services.hub_coach_rooms import tag_with_context
+
+    # The chat that set the plan up is tagged with it once the plan is created (CN-75).
+    tag_with_context(db, org_id, user_id, int(run.conversation_id), f"plan:{goal.goal_uuid}")
     recovered = db.exec(select(HubEditObjectState).where(
         HubEditObjectState.run_id == run.id, HubEditObjectState.object_key.in_(["new-goal", "new-plan"]),  # type: ignore[attr-defined]
     )).first()

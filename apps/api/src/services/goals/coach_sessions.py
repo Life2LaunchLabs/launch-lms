@@ -96,7 +96,12 @@ def start_goal_session(
         if busy:
             conversation = None
     if conversation is None:
+        from src.services.hub_coach_rooms import tag_with_context
+
         conversation = _new_conversation(db, org_id, user_id, f"Planning {goal.title}")
+        # A chat Coach starts about the plan (from the plan's page, a Coach note on it, or the set-up's "Help me plan
+        # it" once the plan exists) starts tagged with the plan (CN-75).
+        tag_with_context(db, org_id, user_id, int(conversation.id), f"plan:{goal.goal_uuid}")
         db.commit()
     return begin_edit_run(
         db, conversation_uuid=conversation.conversation_uuid, org_id=org_id, user_id=user_id,
