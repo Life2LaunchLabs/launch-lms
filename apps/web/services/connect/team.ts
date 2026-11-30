@@ -12,6 +12,8 @@ export interface TeamMember {
   sees: string
   /** When they were invited, while they haven't accepted. */
   invited: string | null
+  /** An address with no account yet: the invitation waits until they sign up with it (CN-50). */
+  email_only?: boolean
 }
 
 export interface YourTeam { members: TeamMember[]; waiting: TeamMember[]; notice: string; thread_uuid: string | null }

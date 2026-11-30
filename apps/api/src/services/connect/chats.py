@@ -171,8 +171,20 @@ def _message_dict(db: Session, message: ConversationMessage, viewer_id: int, cac
     }
 
 
+def _seen(db: Session, conversation: Conversation, viewer_id: int) -> set[int] | None:
+    """In a plan thread: the people in a room the viewer reads, so My team's people never reach staff (CN-33). Elsewhere: everyone (None)."""
+    from src.services.connect import rooms
+
+    goal = rooms.goal_of(db, conversation)
+    if not goal:
+        return None
+    by_room = rooms.room_people(db, goal)
+    return {rooms.learner_of(goal), *(user_id for room in rooms.rooms_of(db, goal, viewer_id) for user_id in by_room[room])}
+
+
 def _chat_dict(db: Session, conversation: Conversation, member: ConversationMember) -> dict:
-    others = [item for item in _members(db, conversation) if item.user_id != member.user_id]
+    seen = _seen(db, conversation, member.user_id)
+    others = [item for item in _members(db, conversation) if item.user_id != member.user_id and (seen is None or item.user_id in seen)]
     other_people = [summary for summary in (people.person(db, item.user_id) for item in others) if summary]
     # Someone who declined a request still looks like they haven't answered yet.
     waiting = conversation.kind == "direct" and any(item.status in ("request", "declined") for item in others)

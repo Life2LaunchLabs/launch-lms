@@ -66,7 +66,8 @@ export interface PlanRoomFeed {
   conversation_uuid: string
   room: PlanRoom
   step_uuid: string | null
-  messages: ChatMessage[]
+  /** In My team, `former` marks someone taken off the team (CN-55). */
+  messages: Array<ChatMessage & { former?: boolean }>
   has_more: boolean
   step_items: PlanStepItem[]
   can_post: boolean

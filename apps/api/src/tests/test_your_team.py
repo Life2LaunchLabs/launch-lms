@@ -47,15 +47,47 @@ def _portfolio(db) -> Portfolio:
     return db.exec(select(Portfolio).where(Portfolio.user_id == LEARNER)).one()
 
 
-def test_cn50_your_team_is_the_people_the_learner_invited_by_email_or_username_and_never_staff_on_their_own():
+def _mail(monkeypatch) -> list[tuple[str, str]]:
+    from src.services.email import utils
+
+    sent: list[tuple[str, str]] = []
+    monkeypatch.setattr(utils, "send_email", lambda to, subject, body: sent.append((to, body)))
+    return sent
+
+
+def test_cn50_your_team_is_the_people_the_learner_invited_by_email_or_username_and_never_staff_on_their_own(monkeypatch):
+    sent = _mail(monkeypatch)
     with _session() as db:
         _plan(db)  # Coach is staff on the learner's plan, which doesn't put them on the team.
         assert team.overview(db, _user(LEARNER))["members"] == []
         team.invite(db, _user(LEARNER), "parent@example.com")
         page = team.invite(db, _user(LEARNER), "@coach")
         assert [item["user"]["id"] for item in page["waiting"]] == [PARENT, COACH]
-        assert _denied(team.invite, db, _user(LEARNER), "nobody@example.com") == 404
+        # Each invited person is emailed (CN-50).
+        assert [to for to, _ in sent] == ["parent@example.com", db.get(User, COACH).email]
         assert _denied(team.invite, db, _user(LEARNER), "@lee") == 422
+        assert _denied(team.invite, db, _user(LEARNER), "@nobody") == 404
+
+
+def test_cn50_inviting_an_email_with_no_account_emails_it_and_waits_until_they_sign_up(monkeypatch):
+    sent = _mail(monkeypatch)
+    with _session() as db:
+        page = team.invite(db, _user(LEARNER), "Mom@Example.org")
+        assert [item["user"]["name"] for item in page["waiting"]] == ["Mom@Example.org"]
+        assert sent[-1][0] == "Mom@Example.org" and "/signup?" in sent[-1][1]
+        # Resend emails it again.
+        team.resend(db, _user(LEARNER), page["waiting"][0]["user"]["user_uuid"])
+        assert len(sent) == 2
+        # Once they have an account with that address, the invitation is theirs to answer (CN-51), and nothing more before.
+        db.add(User(id=9, user_uuid="user_9", username="mom", email="mom@example.org", first_name="Mo", last_name="Mom", creation_date=NOW, update_date=NOW))
+        db.commit()
+        assert [item["learner"]["id"] for item in home.home(db, _user(9))["invitations"]] == [LEARNER]
+        assert portfolio_people.role_for(db, _portfolio(db), 9) is None
+        assert team.overview(db, _user(LEARNER))["waiting"][0]["user"]["id"] == 9
+        team.answer(db, _user(9), "user_2", True)
+        assert [item["user"]["id"] for item in team.overview(db, _user(LEARNER))["members"]] == [9]
+        # Someone else signing up gets nothing from it.
+        assert home.home(db, _user(PARENT))["invitations"] == []
 
 
 def test_cn51_an_invited_person_joins_only_after_accepting_then_each_appears_in_the_others_connect():
@@ -249,3 +281,19 @@ def test_the_team_safety_rules_hold_over_the_api_for_the_wrong_person():
         assert call(PARENT, "GET", f"/connect/team/threads/{uuid}").status_code == 404
         assert call(PARENT, "GET", f"/connect/team/threads/{uuid}/topics/{topic}").status_code == 404
         assert call(PARENT, "POST", f"/connect/team/threads/{uuid}/messages", json={"body": "Hello?"}).status_code == 404
+
+
+def test_cn55_a_removed_members_earlier_my_team_messages_in_a_plan_stay_marked():
+    with _session() as db:
+        goal = _plan(db)
+        _join(db, PARENT, MENTOR)
+        team.set_plan(db, _user(LEARNER), "user_7", goal.goal_uuid, "comment")
+        team.set_plan(db, _user(LEARNER), "user_8", goal.goal_uuid, "comment")
+        uuid = chats.list_chats(db, _user(PARENT))["chats"][0]["conversation_uuid"]
+        chats.send(db, _user(PARENT), uuid, "Proud of you", room=rooms.TEAM)
+        chats.send(db, _user(MENTOR), uuid, "Me too", room=rooms.TEAM)
+        team.remove(db, _user(LEARNER), "user_7")
+        feed = plan_thread.room(db, _user(LEARNER), goal.goal_uuid, rooms.TEAM)["messages"]
+        assert [(item["body"], item["former"]) for item in feed if item["kind"] == "text"] == [("Proud of you", True), ("Me too", False)]
+        # Nothing is marked in other rooms.
+        assert not any(item["former"] for item in plan_thread.room(db, _user(LEARNER), goal.goal_uuid, rooms.MAIN)["messages"])
