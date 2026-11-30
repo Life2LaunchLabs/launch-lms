@@ -64,8 +64,17 @@ def _goal_card(db: Session, goal: Goal) -> tuple[str, dict]:
     return body, {"type": INVITATION, "source": "goal", "goal_uuid": goal.goal_uuid, "subject": goal.title, "text": body}
 
 
-def deliver(db: Session, current_user: PublicUser) -> None:
-    """Put invitations and notices sent to you into the chats they belong in, once each."""
+def _answered_elsewhere(message: InboxMessage, org_id: int | None, helper: bool) -> bool:
+    """A person's invitation already answered (on the plan, or from its email) needs no card: placing it would only open a
+    one-to-one chat with them, when the plan's own thread is where they talk now (CN-32, CN-52)."""
+    return bool(message.action_kind) and (message.action_status or "pending") != "pending" and (helper or not org_id)
+
+
+def deliver(db: Session, current_user: PublicUser, include: str | None = None) -> None:
+    """Put invitations and notices sent to you into the chats they belong in, once each.
+
+    ``include`` names one inbox message to place even when it was already answered (its email link opens on it).
+    """
     from src.services.messages import _claim_email_messages
 
     _claim_email_messages(current_user, db)
@@ -74,6 +83,8 @@ def deliver(db: Session, current_user: PublicUser) -> None:
     for message in db.exec(select(InboxMessage).where(InboxMessage.recipient_user_id == user_id)).all():
         body, card = _inbox_card(message)
         helper = message.action_kind == "goal_invitation" and bool(message.sender_org_id) and not is_org_member(user_id, int(message.sender_org_id), db)  # type: ignore[arg-type]
+        if message.message_uuid != include and _answered_elsewhere(message, message.sender_org_id, helper):
+            continue
         wanted[f"chat_message_inbox_{message.message_uuid}"] = (message.sender_org_id, message.sender_user_id, _stamp(message.created_at), body, card, helper)
     # A plan an organization assigned you waits for your yes in your chat with it.
     for goal in db.exec(select(Goal).where(
@@ -125,13 +136,13 @@ def find_invitation(db: Session, current_user: PublicUser, invitation_uuid: str)
     """
     from fastapi import HTTPException
 
-    deliver(db, current_user)
     mine = [message for message in db.exec(select(InboxMessage).where(
         InboxMessage.recipient_user_id == int(current_user.id), InboxMessage.action_kind == "goal_invitation",  # type: ignore[arg-type]
     )).all() if (message.action_data or {}).get("invitation_uuid") == invitation_uuid]
     if not mine:
         raise HTTPException(status_code=404, detail={"code": "invitation_not_for_you", "message": "This invitation was sent to a different email address, or it no longer exists."})
     message = max(mine, key=lambda item: (item.created_at or datetime.min, item.id or 0))  # a resend is a newer copy
+    deliver(db, current_user, include=message.message_uuid)
     placed = db.exec(select(ConversationMessage).where(ConversationMessage.message_uuid == f"chat_message_inbox_{message.message_uuid}")).first()
     conversation = db.get(Conversation, placed.conversation_id) if placed else None
     if not conversation:

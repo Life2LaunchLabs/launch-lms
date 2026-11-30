@@ -3,14 +3,14 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, topics, workspace
+from src.services.connect import chats, cohort, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -277,3 +277,98 @@ async def start_topic(conversation_uuid: str, payload: TopicStart, current_user:
 @router.post("/inboxes/{conversation_uuid}/topics/{topic_uuid}/messages")
 async def reply_in_topic(conversation_uuid: str, topic_uuid: str, payload: TopicReply, current_user: PublicUser = USER, db_session: Session = DB):
     return topics.reply(db_session, current_user, conversation_uuid, topic_uuid, payload.body)
+
+
+# Your team (TH-3)
+
+
+class TeamInvite(BaseModel):
+    handle: str = Field(min_length=1, max_length=320)
+
+
+class TeamAnswer(BaseModel):
+    accept: bool
+
+
+class TeamPortfolio(BaseModel):
+    see: bool
+    comment: bool = False
+
+
+class TeamPlan(BaseModel):
+    level: Literal["off", "view", "comment"]
+
+
+class TeamTopicStart(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    member_uuids: list[str]
+
+
+class TeamMessage(BaseModel):
+    body: str = Field(min_length=1, max_length=10000)
+    topic_uuid: str | None = None
+
+
+@router.get("/team")
+async def your_team(current_user: PublicUser = USER, db_session: Session = DB):
+    return team.overview(db_session, current_user)
+
+
+@router.post("/team/invitations")
+async def invite_to_team(payload: TeamInvite, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.invite(db_session, current_user, payload.handle)
+
+
+@router.post("/team/invitations/{learner_uuid}/answer")
+async def answer_team_invitation(learner_uuid: str, payload: TeamAnswer, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.answer(db_session, current_user, learner_uuid, payload.accept)
+
+
+@router.post("/team/members/{user_uuid}/resend")
+async def resend_team_invitation(user_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.resend(db_session, current_user, user_uuid)
+
+
+@router.delete("/team/members/{user_uuid}")
+async def remove_from_team(user_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.remove(db_session, current_user, user_uuid)
+
+
+@router.get("/team/members/{user_uuid}/access")
+async def team_member_access(user_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.access(db_session, current_user, user_uuid)
+
+
+@router.put("/team/members/{user_uuid}/portfolio")
+async def set_team_portfolio(user_uuid: str, payload: TeamPortfolio, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.set_portfolio(db_session, current_user, user_uuid, payload.see, payload.comment)
+
+
+@router.put("/team/members/{user_uuid}/plans/{goal_uuid}")
+async def set_team_plan(user_uuid: str, goal_uuid: str, payload: TeamPlan, current_user: PublicUser = USER, db_session: Session = DB):
+    return team.set_plan(db_session, current_user, user_uuid, goal_uuid, payload.level)
+
+
+@router.post("/team/with/{user_uuid}")
+async def team_topic_with(user_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return team_thread.with_member(db_session, current_user, user_uuid)
+
+
+@router.get("/team/threads/{conversation_uuid}")
+async def team_thread_view(conversation_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return team_thread.thread(db_session, current_user, conversation_uuid)
+
+
+@router.get("/team/threads/{conversation_uuid}/topics/{topic_uuid}")
+async def team_topic_view(conversation_uuid: str, topic_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return team_thread.topic(db_session, current_user, conversation_uuid, topic_uuid)
+
+
+@router.post("/team/threads/{conversation_uuid}/topics")
+async def start_team_topic(conversation_uuid: str, payload: TeamTopicStart, current_user: PublicUser = USER, db_session: Session = DB):
+    return team_thread.start_topic(db_session, current_user, conversation_uuid, payload.title, payload.member_uuids)
+
+
+@router.post("/team/threads/{conversation_uuid}/messages")
+async def post_to_team(conversation_uuid: str, payload: TeamMessage, current_user: PublicUser = USER, db_session: Session = DB):
+    return team_thread.post(db_session, current_user, conversation_uuid, payload.body, payload.topic_uuid)

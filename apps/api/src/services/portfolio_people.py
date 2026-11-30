@@ -15,7 +15,7 @@ from src.db.portfolio_people import PortfolioPerson, PortfolioPersonCreate
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services import portfolio as portfolio_service
-from src.services.connect import cards, people as connect_people
+from src.services.connect import people as connect_people
 from src.services.goals.sharing_roles import _stamp
 
 ROLES = {
@@ -57,7 +57,7 @@ def _person_dict(db: Session, row: PortfolioPerson) -> dict:
 
 def list_people(db: Session, current_user: PublicUser) -> dict:
     portfolio = _own(db, current_user)
-    rows = db.exec(select(PortfolioPerson).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.portfolio == True).order_by(col(PortfolioPerson.id))).all()  # noqa: E712
+    rows = db.exec(select(PortfolioPerson).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.portfolio == True, PortfolioPerson.status == "active").order_by(col(PortfolioPerson.id))).all()  # noqa: E712
     return {"people": [_person_dict(db, row) for row in rows], "choices": choices(), "visibility": portfolio_service._enum_value(portfolio.visibility)}
 
 
@@ -74,10 +74,10 @@ def add_person(db: Session, current_user: PublicUser, payload: PortfolioPersonCr
     if row:
         row.role, row.portfolio, row.update_date = role, True, now
     else:
-        row = PortfolioPerson(portfolio_id=int(portfolio.id), user_id=int(target.id), role=role, added_by_user_id=current_user.id, creation_date=now, update_date=now)  # type: ignore[arg-type]
+        # They join once they accept (CN-51): the invitation waits in their Connect (services/connect/team.py).
+        row = PortfolioPerson(portfolio_id=int(portfolio.id), user_id=int(target.id), role=role, added_by_user_id=current_user.id, status="invited", creation_date=now, update_date=now)  # type: ignore[arg-type]
         db.add(row)
         db.flush()
-        cards.portfolio_shared(db, current_user.id, current_user.username, int(target.id), role)  # type: ignore[arg-type]
     db.add(row)
     db.commit()
     return list_people(db, current_user)
@@ -118,7 +118,7 @@ def role_for(db: Session, portfolio: Portfolio, viewer_id: int) -> str | None:
     if portfolio.user_id == viewer_id:
         return "owner"
     row = db.exec(select(PortfolioPerson).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == viewer_id)).first()
-    return row.role if row and row.portfolio and not connect_people.blocked(db, portfolio.user_id, viewer_id) else None
+    return row.role if row and row.portfolio and row.status == "active" and not connect_people.blocked(db, portfolio.user_id, viewer_id) else None
 
 
 def shared_shell(db: Session, current_user: PublicUser, org_id: int, username: str) -> dict:
@@ -140,6 +140,6 @@ def shares_plans(db: Session, owner_id: int, viewer_id: int) -> bool:
         return True
     row = db.exec(
         select(PortfolioPerson.id).join(Portfolio, Portfolio.id == PortfolioPerson.portfolio_id)
-        .where(Portfolio.user_id == owner_id, PortfolioPerson.user_id == viewer_id, PortfolioPerson.plans == True)  # noqa: E712
+        .where(Portfolio.user_id == owner_id, PortfolioPerson.user_id == viewer_id, PortfolioPerson.plans == True, PortfolioPerson.status == "active")  # noqa: E712
     ).first()
     return bool(row) and not connect_people.blocked(db, owner_id, viewer_id)

@@ -268,7 +268,7 @@ def shared_plans(db: Session, user: PublicUser) -> list[dict]:
 
     owners = db.exec(
         select(Portfolio.user_id).join(PortfolioPerson, PortfolioPerson.portfolio_id == Portfolio.id)
-        .where(PortfolioPerson.user_id == user.id, PortfolioPerson.plans == True)  # noqa: E712
+        .where(PortfolioPerson.user_id == user.id, PortfolioPerson.plans == True, PortfolioPerson.status == "active")  # noqa: E712
     ).all()
     return [p for p in (connect_people.person(db, owner) for owner in owners if not connect_people.blocked(db, owner, int(user.id))) if p]  # type: ignore[arg-type]
 

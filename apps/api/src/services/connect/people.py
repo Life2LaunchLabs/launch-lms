@@ -90,8 +90,8 @@ def goal_people(db: Session, user_id: int) -> set[int]:
 
 def _portfolio_people(db: Session, user_id: int) -> set[int]:
     """People on this person's portfolio, and the owners of portfolios they're on."""
-    added = db.exec(select(PortfolioPerson.user_id).join(Portfolio, Portfolio.id == PortfolioPerson.portfolio_id).where(Portfolio.user_id == user_id)).all()
-    owners = db.exec(select(Portfolio.user_id).join(PortfolioPerson, PortfolioPerson.portfolio_id == Portfolio.id).where(PortfolioPerson.user_id == user_id)).all()
+    added = db.exec(select(PortfolioPerson.user_id).join(Portfolio, Portfolio.id == PortfolioPerson.portfolio_id).where(Portfolio.user_id == user_id, PortfolioPerson.status == "active")).all()
+    owners = db.exec(select(Portfolio.user_id).join(PortfolioPerson, PortfolioPerson.portfolio_id == Portfolio.id).where(PortfolioPerson.user_id == user_id, PortfolioPerson.status == "active")).all()
     return {int(item) for item in [*added, *owners] if item}
 
 

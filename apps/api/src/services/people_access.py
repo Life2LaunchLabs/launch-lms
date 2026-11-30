@@ -98,9 +98,10 @@ def set_access(contact_uuid: str, payload: PersonAccess, current_user: PublicUse
             db.delete(row)
         db.commit()
         return contact_dto(contact, db)
-    newly_shared = payload.portfolio and not (row and row.portfolio)
+    newly_shared = payload.portfolio and bool(row and row.status == "active" and not row.portfolio)
     if not row:
-        row = PortfolioPerson(portfolio_id=int(portfolio.id), user_id=contact.linked_user_id, role="commenter", added_by_user_id=current_user.id, creation_date=now)  # type: ignore[arg-type]
+        # They join once they accept (CN-51).
+        row = PortfolioPerson(portfolio_id=int(portfolio.id), user_id=contact.linked_user_id, role="commenter", added_by_user_id=current_user.id, status="invited", creation_date=now)  # type: ignore[arg-type]
     row.role, row.portfolio, row.plans, row.update_date = "commenter", payload.portfolio, payload.plans, now
     db.add(row)
     db.flush()
@@ -118,5 +119,5 @@ def access_of(contact: PortfolioContact, db: Session) -> dict | None:
     row = db.exec(select(PortfolioPerson).where(PortfolioPerson.portfolio_id == contact.portfolio_id, PortfolioPerson.user_id == contact.linked_user_id)).first()
     return {
         "username": user.username if user else "", "user_uuid": user.user_uuid if user else "",
-        "portfolio": bool(row and row.portfolio), "plans": bool(row and row.plans),
+        "portfolio": bool(row and row.portfolio), "plans": bool(row and row.plans), "invited": bool(row and row.status != "active"),
     }
