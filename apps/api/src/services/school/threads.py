@@ -264,6 +264,17 @@ def _asked(db: Session, assignment: GoalAssignment) -> list[dict]:
     return list(found.values())
 
 
+def _helpers_waiting(db: Session, assignment_id: int) -> int:
+    """Helpers who said yes and wait for staff to let them into an assignment's plans' Main threads (CN-42, CN-94)."""
+    from src.db.goal_sharing import PlanCollaboratorRequest, PlanCollaboratorRequestStatus
+
+    goals = select(Goal.id).where(Goal.assignment_id == assignment_id)
+    return int(db.exec(select(func.count()).select_from(PlanCollaboratorRequest).where(
+        col(PlanCollaboratorRequest.goal_id).in_(goals), PlanCollaboratorRequest.status == PlanCollaboratorRequestStatus.PENDING.value,
+        PlanCollaboratorRequest.role_key == "main_request",
+    )).one())
+
+
 def group_thread(db: Session, current_user: PublicUser, org_id: int, group_id: int, assignment_uuid: str | None = None) -> dict:
     """A group's thread: its own chat, and one per assignment it's working on, with who's past due and who asked about what."""
     roles.require_staff(db, current_user.id, org_id)
@@ -305,7 +316,9 @@ def group_thread(db: Session, current_user: PublicUser, org_id: int, group_id: i
         staff_only = _staff_only(db, conversation, None) if conversation else 0
     # Hand-ins waiting on the viewer, by step, so a group step opens grading (CN-100).
     to_review = grading.waiting_by_step(db, viewer, org_id, int(focus.id)) if focus and _value(focus.status) == "active" else {}  # type: ignore[arg-type]
-    counts = {**_empty_counts(), "review": sum(to_review.values()), "questions": sum(len(item["learners"]) for item in asked), "past_due": len(past_due), "staff_only": staff_only}
+    helpers = _helpers_waiting(db, int(focus.id)) if focus and _value(focus.status) == "active" else 0  # type: ignore[arg-type]
+    counts = {**_empty_counts(), "review": sum(to_review.values()), "questions": sum(len(item["learners"]) for item in asked), "requests": helpers,
+              "past_due": len(past_due), "staff_only": staff_only}
     return {"kind": "group", "group": {"id": group.id, "name": group.name, "learner_count": learners}, "chat_uuid": chat.conversation_uuid if chat else None, "chat_note": note,
             "with": _people(db, [int(item) for item in staff], viewer), "plans": plans, "focus": focus.assignment_uuid if focus else None,
             "counts": counts, "past_due": past_due, "asked": asked, "to_review": to_review}

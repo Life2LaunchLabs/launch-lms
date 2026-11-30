@@ -208,6 +208,20 @@ def counts(db: Session, conversation: Conversation, viewer_id: int | None = None
     return by_step, total
 
 
+def latest_by_step(db: Session, conversation: Conversation, viewer_id: int | None) -> dict[str, dict]:
+    """The newest line the viewer may read about each template step, for the group thread's step items (CN-91)."""
+    from src.services.connect import people
+
+    query = select(ConversationMessage, ConversationMessageRef.step_uuid).join(ConversationMessageRef, ConversationMessageRef.message_id == ConversationMessage.id).where(
+        ConversationMessage.conversation_id == conversation.id, col(ConversationMessageRef.goal_id).is_(None), col(ConversationMessageRef.step_uuid).is_not(None))
+    out: dict[str, dict] = {}
+    for message, step in db.exec(visibility.for_viewer(query, db, conversation, viewer_id).order_by(col(ConversationMessage.creation_date).desc(), col(ConversationMessage.id).desc())).all():
+        if str(step) not in out:
+            sender = people.person(db, message.sender_user_id) if message.sender_user_id else None
+            out[str(step)] = {"who": "You" if message.sender_user_id == viewer_id else (sender or {}).get("name"), "text": (message.body or "")[:200], "at": message.creation_date}
+    return out
+
+
 def topic(db: Session, conversation: Conversation, viewer_id: int | None = None) -> dict | None:
     """The assignment's plan as the chat's one topic: the template's steps, with how many messages tag each.
 
@@ -294,4 +308,5 @@ def cohort_chat(db: Session, current_user: PublicUser, org_id: int, assignment_u
     return {
         "assignment_uuid": assignment.assignment_uuid, "audience": audience, "conversation_uuid": conversation.conversation_uuid,
         "title": conversation.title, "can_post": can_post(db, conversation), "counts": by_step, "count": total, "topic": topic(db, conversation, current_user.id),
+        "latest": latest_by_step(db, conversation, current_user.id),
     }

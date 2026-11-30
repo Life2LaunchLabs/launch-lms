@@ -120,3 +120,37 @@ def _assignment(db, uuid: str):
     from src.db.goals import GoalAssignment
 
     return db.exec(select(GoalAssignment).where(GoalAssignment.assignment_uuid == uuid)).one()
+
+
+def test_cn91_each_step_of_the_group_thread_carries_its_latest_line_and_staff_only_lines_reach_only_staff():
+    from src.services.connect import cohort
+
+    with _session() as db:
+        uuid, chat_uuid = _group(db)
+        chats.send(db, _user(COACH), chat_uuid, "Visits are next week", {"goal_uuid": uuid, "step_uuid": "visit"})
+        chats.send(db, _user(COACH), chat_uuid, "Watch Lee on the essay", {"goal_uuid": uuid, "step_uuid": "essay"}, staff_only=True)
+        latest = cohort.cohort_chat(db, _user(COACH), 1, uuid, "group")["latest"]
+        assert latest["visit"]["text"] == "Visits are next week" and latest["visit"]["who"] == "You"
+        assert latest["essay"]["text"] == "Watch Lee on the essay"
+        # A learner reading the group chat never gets the staff-only line as a step's latest.
+        mine = cohort.cohort_chat(db, _user(LEARNER), 1, uuid, "group")["latest"]
+        assert "essay" not in mine and mine["visit"]["text"] == "Visits are next week"
+
+
+def test_cn94_thread_info_counts_helpers_waiting_to_join_the_assignments_main_threads():
+    with _session() as db:
+        uuid, _ = _group(db)
+        assignment = _assignment(db, uuid)
+        assert threads.group_thread(db, _user(ADMIN), 1, int(assignment.usergroup_id), uuid)["counts"]["requests"] == 0
+        helper = _helper(db, uuid)
+        goal = _goal(db, LEARNER, uuid)
+        from src.db.users import User
+
+        request = plan_thread.ask_for_main(db, _user(LEARNER), goal.goal_uuid, db.get(User, helper).user_uuid)["request_uuid"]
+        # Not until the helper says yes: then it waits on staff.
+        assert threads.group_thread(db, _user(ADMIN), 1, int(assignment.usergroup_id), uuid)["counts"]["requests"] == 0
+        plan_thread.answer_main(db, _user(helper), goal.goal_uuid, request, True)
+        info = threads.group_thread(db, _user(ADMIN), 1, int(assignment.usergroup_id), uuid)
+        assert info["counts"]["requests"] == 1
+        # The whole group's view, with no assignment open, doesn't count them.
+        assert threads.group_thread(db, _user(ADMIN), 1, int(assignment.usergroup_id))["counts"]["requests"] == 0

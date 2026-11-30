@@ -4,7 +4,8 @@ import React from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
-import { ArrowLeft, BarChart3, Building2, Check, DoorOpen, Lock, Route, UserPlus, Users, X } from 'lucide-react'
+import { ArrowLeft, BarChart3, Building2, Check, DoorOpen, Info, Lock, Route, UserPlus, Users, X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import ChatWorkspace from '@components/Connect/workspace/ChatWorkspace'
 import type { TimelineItem } from '@components/Connect/workspace/feed'
@@ -21,6 +22,7 @@ import EppReportLink from '@components/Epp/EppReportLink'
 import { useSchoolRecords } from '@components/Hooks/useSchoolRecords'
 import { AskedCard, GradeCard, JoinRequestCard, PastDueCard, PlanRequestCard, RequestCard, ReviewCard, turnInHref } from './ThreadCards'
 import { firstNameOf, goesBy, rosterName } from '@/lib/names'
+import { GroupThreadInfo, groupStepItems, useAssignmentDetail } from './group/GroupThreadParts'
 
 /** Whose thread: a person (a learner, or someone on staff), a group, all staff, or the organization itself. */
 export type ThreadTarget =
@@ -213,6 +215,9 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   const { data: cohort } = useSWR(token && focus ? connectKeys.cohortChat(orgId, focus, 'group') : null, () => connectApi.cohortChat(orgId, focus as string, 'group', token))
   const me = (useLHSession() as any)?.data?.user?.id as number | undefined
   const openPerson = React.useCallback((person: PersonSummary) => onOpen?.({ kind: 'person', userId: person.id, plan: null, fromGroup: target.groupId }), [onOpen, target.groupId])
+  const { data: detail } = useAssignmentDetail(orgId, focus, token)
+  const router = useRouter()
+  const [info, setInfo] = React.useState(false)
   const hideAll = React.useCallback(() => false, [])
 
   const timeline = React.useMemo<TimelineItem[]>(() => {
@@ -220,8 +225,11 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
     const cards: TimelineItem[] = []
     if (filter === 'all' || filter === 'past_due') cards.push(...thread.past_due.filter((line) => !step || line.step_key === step).map((line) => ({ key: `due:${line.assignment_uuid}:${line.step_key}`,
       at: `${line.due_date || ''}T23:59:00`, node: <PastDueCard line={line} orgId={orgId} token={token} onPerson={openPerson} /> })))
+    // Each step as one item (CN-91), on the whole thread only: opening one narrows the thread to that group step.
+    if (filter === 'all' && !step && focus) cards.push(...groupStepItems({ detail, cohort, thread, onOpen: context.setStep,
+      onReview: (key) => router.push(getUriWithOrg(orgslug, routePaths.org.admin.planReview({ assignment: focus, objective: key, from: 'group', group: thread.group.id }))) }))
     return cards
-  }, [thread, filter, step, orgId, token, openPerson])
+  }, [thread, filter, step, focus, detail, cohort, orgId, orgslug, token, openPerson, context.setStep, router])
 
   if (!thread) return <Loading actions={actions} />
   const sub = `${thread.group.learner_count} learner${thread.group.learner_count === 1 ? '' : 's'}${thread.with.length ? ` · with ${names(thread.with, me)}` : ''}`
@@ -235,7 +243,9 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   const cards = [...grading, ...(filter === 'all' || filter === 'questions' ? asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson}
     onAnswer={focus && chatUuid ? async (body) => { await connectApi.send(chatUuid, body, token, { scope: { goal_uuid: focus, step_uuid: item.step_key || undefined } }); await refresh() } : undefined} />) : [])]
   return <Shell>
-    <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} actions={actions} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined} />
+    <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined}
+      actions={<><button type="button" onClick={() => setInfo(true)} aria-label="Thread info" title="Thread info" className="grid h-9 w-9 place-items-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]"><Info size={18} aria-hidden="true" /></button>{actions}</>} />
+    <GroupThreadInfo open={info} onOpenChange={setInfo} thread={thread} detail={detail} orgslug={orgslug} meId={me} />
     <ContextBar plans={thread.plans} focus={focus} onFocus={context.setFocus} steps={steps} step={step} onStep={context.setStep} />
     <FilterChips counts={thread.counts} value={filter} onChange={context.setFilter} />
     {focus ? <GroupReplyPicker orgId={orgId} assignmentUuid={focus} token={token} /> : null}
