@@ -64,6 +64,8 @@ def test_cn32_a_plan_thread_has_a_main_thread_and_my_team_with_the_right_readers
         assert _rooms(db, LEARNER, goal) == [rooms.MAIN, rooms.TEAM]
         assert _rooms(db, COACH, goal) == [rooms.MAIN, rooms.STAFF]
         assert _rooms(db, PARENT, goal) == [rooms.TEAM]
+        # Each opens on the room their messages go to: the Main thread on an organization's plan, My team for the team.
+        assert [plan_thread.thread(db, _user(person), goal.goal_uuid)["default_room"] for person in (LEARNER, COACH, PARENT)] == [rooms.MAIN, rooms.MAIN, rooms.TEAM]
         people = {item["key"]: {person["id"] for person in item["people"]} for item in plan_thread.thread(db, _user(LEARNER), goal.goal_uuid)["rooms"]}
         assert people[rooms.MAIN] == {LEARNER, ADMIN, COACH}  # the admin who assigned it is staff on it and people[rooms.TEAM] == {LEARNER, PARENT}
         # Someone with no room gets nothing at all.

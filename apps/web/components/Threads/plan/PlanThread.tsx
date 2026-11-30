@@ -67,7 +67,8 @@ export default function PlanThread({ goalUuid, token, orgslug, planHref, onBack,
   const [searching, setSearching] = React.useState(false)
   const [query, setQuery] = React.useState('')
   const rooms = thread?.rooms || []
-  const current: PlanRoom | null = room && rooms.some((item) => item.key === room) ? room : rooms[0]?.key || null
+  const opening = thread?.default_room && rooms.some((item) => item.key === thread.default_room) ? thread.default_room : rooms[0]?.key || null
+  const current: PlanRoom | null = room && rooms.some((item) => item.key === room) ? room : opening
   const { data: feed, mutate: mutateFeed } = useSWR<PlanRoomFeed>(token && current && thread?.conversation_uuid ? planThreadKeys.room(goalUuid, current, step) : null,
     () => planThreadApi.room(goalUuid, current!, step, token), { refreshInterval: REFRESH_MS, keepPreviousData: true })
   const refresh = React.useCallback(() => { void mutateFeed(); void mutateThread() }, [mutateFeed, mutateThread])

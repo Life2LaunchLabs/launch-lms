@@ -39,6 +39,8 @@ export interface PlanThread {
   /** A plan an organization gave the learner. */
   external: boolean
   rooms: PlanThreadRoom[]
+  /** The room a message goes to when none is picked: My team on the learner's own plan, else the Main thread. */
+  default_room: PlanRoom | null
   progress: { done: number; total: number; submitted: number; behind: number }
   status: string
   steps: PlanThreadStep[]
