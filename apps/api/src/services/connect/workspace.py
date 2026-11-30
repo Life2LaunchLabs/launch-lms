@@ -433,6 +433,10 @@ def goal_chat(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
     conversation = chat_for_goal(db, goal, viewer_id=current_user.id)
     db.commit()
     member = db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id, ConversationMember.user_id == current_user.id)).first() if conversation else None
+    if conversation and not member and conversation.kind == GOAL and rooms.rooms_of(db, goal, current_user.id):
+        # An admin reads every plan thread of their organization: they join it as they open it.
+        member = rooms.admin_member(db, conversation, goal, int(current_user.id))  # type: ignore[arg-type]
+        db.commit()
     topic = next((item for item in topics(db, conversation, current_user.id) if item["goal_uuid"] == goal_uuid), None) if conversation else None
     return {
         "goal_uuid": goal_uuid, "conversation_uuid": conversation.conversation_uuid if member else None,  # type: ignore[union-attr]

@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useSWRConfig, type KeyedMutator } from 'swr'
+import useSWR, { useSWRConfig, type KeyedMutator } from 'swr'
 import toast from 'react-hot-toast'
 import { ArrowLeft, Ban, Flag, MoreHorizontal, Users } from 'lucide-react'
 import { Button } from '@components/ui/button'
@@ -18,6 +18,7 @@ import type { PersonSummary } from '@services/goals/types'
 import { useConnectToken } from './useConnect'
 import { OrgMark } from './ConnectOrgs'
 import ChatWorkspace, { type TimelineItem } from './workspace/ChatWorkspace'
+import PlanThread from '@components/Threads/plan/PlanThread'
 
 import { tr } from '@/lib/tr'
 /** Where a step opens for its learner: their plan, at that step. */
@@ -61,6 +62,7 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
     onChanged?.()
   }, [mutateGlobal, onChanged])
   const onChat = React.useCallback((chat: Chat) => setOpened(chat), [])
+  const { data: probe } = useSWR<Chat>(token && !bare ? connectKeys.chat(chatUuid) : null, () => connectApi.chat(chatUuid, token))
   const person = opened?.people[0]
 
   const answer = async (choice: 'accept' | 'decline', mutate: KeyedMutator<Chat>) => {
@@ -87,6 +89,11 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
     if (chat.status === 'request') return tr('lit.chat_pane.accept_to_reply', 'Accept to reply.')
     return chat.waiting_for_them && chat.messages.some((message) => message.mine) ? `You can send more once ${chat.people[0]?.name || 'they'} accepts.` : ''
   }
+
+  // A plan's own thread opens as a plan thread: its rooms, steps and thread info (TH-7).
+  const planGoal = probe?.kind === 'goal' ? probe.topics[0]?.goal_uuid : undefined
+  if (planGoal && !bare) return <PlanThread goalUuid={planGoal} token={token} orgslug={orgslug} initialStep={initialFilter.goal_uuid === planGoal ? initialFilter.step_uuid || null : null}
+    planHref={getUriWithOrg(orgslug, routePaths.org.plan(planGoal))} onBack={() => router.push(listHref)} backLabel={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} />
 
   return <>
     <ChatWorkspace source={{ chatUuid }} orgslug={orgslug} token={token} initialFilter={initialFilter} onChat={onChat} blocked={blocked} stepHref={learnerStepHref(orgslug)} timeline={timeline}

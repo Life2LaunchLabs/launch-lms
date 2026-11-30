@@ -16,7 +16,7 @@ export const filterQuery = (filter: ChatFilter) => {
   return params.size ? `?${params.toString()}` : ''
 }
 
-async function request<T = any>(url: string, token?: string, method = 'GET', body: any = null): Promise<T> {
+export async function request<T = any>(url: string, token?: string, method = 'GET', body: any = null): Promise<T> {
   const response = await fetch(url, RequestBodyWithAuthHeader(method, body, null, token))
   return errorHandling(response)
 }
@@ -119,6 +119,8 @@ export interface ChatMessage {
   mine: boolean
   /** Only the organization's staff read it. */
   staff_only?: boolean
+  /** In a plan thread, the room it's in. */
+  room?: PlanRoom
   /** Cheers on it, each emoji once with how many and whether one is yours. */
   reactions?: Reaction[]
   creation_date: string
@@ -242,7 +244,12 @@ export interface SendOptions {
   share?: Record<string, string[]>
   /** Only the organization's staff read it. */
   staffOnly?: boolean
+  /** In a plan thread, the room it goes to: Main thread, My team or Staff notes. */
+  room?: PlanRoom
 }
+
+/** A plan thread's rooms: Main thread (all), My team (team) and Staff notes (staff). */
+export type PlanRoom = 'all' | 'team' | 'staff'
 
 export interface ChatCounts { unread: number; requests: number }
 export interface ChatList extends ChatCounts { chats: ChatSummary[] }
@@ -281,7 +288,7 @@ export const connectApi = {
   askToConnect: (portfolioUuid: string, note: string, token?: string) => request<ConnectRequestState>(connectUrl(`/portfolios/${q(portfolioUuid)}/request`), token, 'POST', { note }),
   openDirect: (target: { handle?: string; user_uuid?: string }, token?: string) => request<Chat>(connectUrl('/chats/direct'), token, 'POST', target),
   send: (uuid: string, body: string, token?: string, options: SendOptions = {}) => request<SentMessage>(connectUrl(`/chats/${q(uuid)}/messages`), token, 'POST', {
-    body, goal_uuid: options.scope?.goal_uuid, step_uuid: options.scope?.goal_uuid ? options.scope.step_uuid : undefined, share: options.share, staff_only: options.staffOnly || undefined,
+    body, goal_uuid: options.scope?.goal_uuid, step_uuid: options.scope?.goal_uuid ? options.scope.step_uuid : undefined, share: options.share, staff_only: options.staffOnly || undefined, room: options.room,
   }),
   plans: (token?: string) => request<ChatTopic[]>(connectKeys.plans(), token),
   /** The chat holding your invitation to a plan (404 when it was sent to another address). */
