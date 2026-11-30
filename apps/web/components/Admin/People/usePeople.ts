@@ -7,6 +7,7 @@ import { useOrg } from '@components/Contexts/OrgContext'
 import { LIST_REFRESH_MS } from '@components/Connect/useConnect'
 import { getAPIUrl } from '@services/config/config'
 import { getUserGroups } from '@services/usergroups/usergroups'
+import { threadKeys, threadsApi, type StaffHome } from '@services/school/threads'
 import { peopleApi, peopleKeys, type Directory, type GroupDetail, type PeopleChats, type PeopleFeed, type PeopleStatusFilter, type Profile, type ThreadKind } from '@services/school/people'
 
 // Role ids the API treats as organization admins (admin and maintainer), as in security/org_auth.py.
@@ -75,4 +76,10 @@ export function useOrgGroups(enabled = true) {
     if (!response.success) throw new Error(response.data?.detail || 'Groups didn’t load')
     return response.data
   }, { revalidateOnFocus: false })
+}
+
+/** The viewer's Connect home (CN-80): staff threads, their assignments and recent threads. Shared by the home and the list's sections. */
+export function useStaffHome() {
+  const { orgId, token } = usePeopleContext()
+  return useSWR<StaffHome>(token && orgId ? threadKeys.home(orgId) : null, () => threadsApi.home(orgId, token), { refreshInterval: 30_000, keepPreviousData: true })
 }
