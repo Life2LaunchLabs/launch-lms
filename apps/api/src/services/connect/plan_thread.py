@@ -143,6 +143,10 @@ def _message_ids_on_steps(goal: Goal, conversation: Conversation):
     )
 
 
+def _former(message: dict, sender: int | None, current: set[int] | None) -> dict:
+    return {**message, "former": bool(current is not None and sender and sender not in current)}
+
+
 def room(db: Session, current_user: PublicUser, goal_uuid: str, room_key: str, step_uuid: str | None = None, before: str | None = None) -> dict:
     """One room's feed: messages not about a step plus an item per step (CN-35), or, narrowed to a step, its messages in this room."""
     if room_key not in rooms.ROOMS:
@@ -164,9 +168,11 @@ def room(db: Session, current_user: PublicUser, goal_uuid: str, room_key: str, s
 
     cache: dict = {chats.REACTIONS: reactions.prefetch(db, [int(message.id) for message in page])}  # type: ignore[arg-type]
     items = [] if step_uuid else _step_items(db, goal, conversation, viewer, room_key)
+    # CN-55: in My team, someone taken off the team keeps their earlier messages, marked.
+    current = {rooms.learner_of(goal), *rooms.room_people(db, goal)[rooms.TEAM]} if room_key == rooms.TEAM else None
     return {
         "goal_uuid": goal.goal_uuid, "conversation_uuid": conversation.conversation_uuid, "room": room_key, "step_uuid": step_uuid,
-        "messages": [chats._message_dict(db, message, viewer, cache) for message in page], "has_more": len(page) == chats.PAGE,
+        "messages": [_former(chats._message_dict(db, message, viewer, cache), message.sender_user_id, current) for message in page], "has_more": len(page) == chats.PAGE,
         "step_items": items, "can_post": workspace.can_post_in(db, conversation, viewer, room_key),
         "can_share": room_key == rooms.TEAM and viewer == rooms.learner_of(goal) and rooms.MAIN in readable,
     }

@@ -345,3 +345,51 @@ def test_the_safety_rules_hold_over_the_api_for_the_wrong_person():
         assert as_(LEARNER).put(f"{plans}/team/user_7", json={"level": "off"}).status_code == 200
         assert as_(PARENT).get(f"{plans}/thread/rooms/team").status_code == 404
         assert as_(PARENT).get(f"/connect/chats/{uuid}").status_code == 404
+
+
+def test_cn33_staff_are_never_told_who_is_on_my_team_over_the_api():
+    """CN-33 ⚠: a team member who only reads My team is left out of the people staff get for the plan's thread."""
+    import asyncio
+
+    import httpx
+    from fastapi import FastAPI
+
+    from src.core.events.database import get_db_session
+    from src.routers import connect as connect_router
+    from src.security.auth import get_authenticated_user
+
+    with _session() as db:
+        goal = _plan(db)
+        _team(db, PARENT)
+        plan_thread.set_team_access(db, _user(LEARNER), goal.goal_uuid, "user_7", "comment")
+        uuid = _uuid(db, goal)
+        chats.send(db, _user(PARENT), uuid, "Proud of you", room=rooms.TEAM)
+        chats.send(db, _user(COACH), uuid, "Hi Lee", room=rooms.MAIN)
+        who = {"id": COACH}
+        app = FastAPI()
+        app.include_router(connect_router.router, prefix="/connect")
+        app.dependency_overrides[get_db_session] = lambda: db
+        app.dependency_overrides[get_authenticated_user] = lambda: _user(who["id"])
+
+        def get(user_id: int, url: str) -> dict:
+            who["id"] = user_id
+
+            async def go():
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
+                    return await http.get(url)
+            response = asyncio.run(go())
+            assert response.status_code == 200
+            return response.json()
+
+        def people(user_id: int, body: dict) -> set[int]:
+            return {person["id"] for person in body["people"]}
+
+        for staff in (COACH, ADMIN):
+            listed = [chat for chat in get(staff, "/connect/chats")["chats"] if chat["conversation_uuid"] == uuid]
+            assert all(PARENT not in people(staff, chat) for chat in listed)
+            detail = get(staff, f"/connect/chats/{uuid}")
+            assert PARENT not in people(staff, detail) and LEARNER in people(staff, detail)
+            assert "Pat" not in str(detail)
+        # The learner and their team still see each other.
+        assert PARENT in people(LEARNER, get(LEARNER, f"/connect/chats/{uuid}"))
+        assert LEARNER in people(PARENT, get(PARENT, f"/connect/chats/{uuid}"))

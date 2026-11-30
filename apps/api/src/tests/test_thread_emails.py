@@ -34,7 +34,8 @@ def _email(db, user_id: int) -> str:
 
 
 def _to(sent: list[dict], db, user_id: int) -> list[dict]:
-    return [mail for mail in sent if mail["to"] == _email(db, user_id)]
+    """Thread and update emails to this person (team invitations, CN-50, are left out)."""
+    return [mail for mail in sent if mail["to"] == _email(db, user_id) and "invited you onto their team" not in mail["subject"]]
 
 
 def _plan(db):

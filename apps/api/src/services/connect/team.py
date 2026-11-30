@@ -26,6 +26,7 @@ from src.db.portfolio_records import PortfolioContact
 from src.db.users import PublicUser, User
 from src.services.connect import people, team_thread
 from src.services.goals.sharing_roles import _stamp
+from src.services.users import account_emails
 
 ACTIVE, INVITED = "active", "invited"
 NOTICE = "Only people on your team can start a thread with just you. Teachers and staff reach you in your plans’ threads."
@@ -113,9 +114,11 @@ def _member_dict(db: Session, learner_id: int, row: PortfolioPerson) -> dict | N
 
 def overview(db: Session, current_user: PublicUser) -> dict:
     """Your team: the members, then who hasn't accepted yet (CN-50, CN-51)."""
+    from src.services.connect import team_invites
+
     learner = int(current_user.id)  # type: ignore[arg-type]
     members = [item for item in (_member_dict(db, learner, row) for row in _rows(db, learner)) if item]
-    waiting = [item for item in (_member_dict(db, learner, row) for row in _rows(db, learner, INVITED)) if item]
+    waiting = [item for item in (_member_dict(db, learner, row) for row in _rows(db, learner, INVITED)) if item] + team_invites.waiting(db, _portfolio(db, learner))
     thread = team_thread.thread_for(db, learner, create=bool(members))
     db.commit()
     return {"members": members, "waiting": waiting, "notice": NOTICE, "thread_uuid": thread.conversation_uuid if thread else None}
@@ -136,7 +139,17 @@ def invite(db: Session, current_user: PublicUser, handle: str) -> dict:
     """Invite someone by email or username (CN-50). They join once they accept (CN-51); inviting again resends it."""
     from src.services import portfolio as portfolio_service
 
+    from src.services.connect import team_invites
+
     portfolio = _portfolio(db, int(current_user.id)) or portfolio_service.get_or_create_portfolio(current_user, db)  # type: ignore[arg-type]
+    learner = db.get(User, current_user.id)
+    raw = (handle or "").strip()
+    if "@" in raw.lstrip("@") and not account_emails.find_user(db, raw):
+        # No account with that address yet: the invitation waits for them, and an email tells them (CN-50).
+        if "." not in raw.rsplit("@", 1)[-1]:
+            raise HTTPException(status_code=422, detail="That doesn't look like an email address")
+        team_invites.by_email(db, learner, portfolio, raw)  # type: ignore[arg-type]
+        return overview(db, current_user)
     user = _target(db, current_user, handle)
     row = db.exec(select(PortfolioPerson).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == user.id)).first()
     now = _stamp()
@@ -150,6 +163,7 @@ def invite(db: Session, current_user: PublicUser, handle: str) -> dict:
                               added_by_user_id=current_user.id, status=INVITED, creation_date=now, update_date=now)
     db.add(row)
     db.commit()
+    team_invites.send(db, learner, user.email, has_account=True)  # type: ignore[arg-type]
     return overview(db, current_user)
 
 
@@ -163,10 +177,20 @@ def _row(db: Session, learner_id: int, user_uuid: str, status: str | None = None
 
 
 def resend(db: Session, current_user: PublicUser, user_uuid: str) -> dict:
+    """Send an invitation again, by email too (CN-50)."""
+    from src.services.connect import team_invites
+
+    learner = db.get(User, current_user.id)
+    portfolio = _portfolio(db, int(current_user.id))  # type: ignore[arg-type]
+    if portfolio and team_invites.resend(db, learner, portfolio, user_uuid):  # type: ignore[arg-type]
+        return overview(db, current_user)
     row = _row(db, int(current_user.id), user_uuid, INVITED)  # type: ignore[arg-type]
     row.update_date = _stamp()
     db.add(row)
     db.commit()
+    invited = db.get(User, row.user_id)
+    if invited:
+        team_invites.send(db, learner, invited.email, has_account=True)  # type: ignore[arg-type]
     return overview(db, current_user)
 
 
@@ -174,7 +198,10 @@ def resend(db: Session, current_user: PublicUser, user_uuid: str) -> dict:
 
 
 def invitations(db: Session, user_id: int) -> list[dict]:
-    """Teams this person was invited onto and hasn't answered yet."""
+    """Teams this person was invited onto and hasn't answered yet, including ones sent to their address before they had an account."""
+    from src.services.connect import team_invites
+
+    team_invites.claim(db, user_id)
     rows = db.exec(select(PortfolioPerson, Portfolio.user_id).join(Portfolio, Portfolio.id == PortfolioPerson.portfolio_id).where(
         PortfolioPerson.user_id == user_id, PortfolioPerson.status == INVITED,
     ).order_by(col(PortfolioPerson.update_date).desc())).all()
@@ -188,6 +215,9 @@ def invitations(db: Session, user_id: int) -> list[dict]:
 
 def answer(db: Session, current_user: PublicUser, learner_uuid: str, accept: bool) -> dict:
     """Accept a place on someone's team, or decline it (silently: it just goes away)."""
+    from src.services.connect import team_invites
+
+    team_invites.claim(db, int(current_user.id))  # type: ignore[arg-type]
     learner = db.exec(select(User).where(User.user_uuid == learner_uuid)).first()
     portfolio = _portfolio(db, int(learner.id)) if learner else None  # type: ignore[arg-type]
     row = db.exec(select(PortfolioPerson).where(PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == current_user.id,
