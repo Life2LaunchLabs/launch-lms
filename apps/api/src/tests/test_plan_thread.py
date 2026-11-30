@@ -248,6 +248,60 @@ def test_cn35_a_steps_messages_show_as_one_item_that_opens_to_the_step():
         assert [entry["body"] for entry in opened["messages"]] == ["One page?", "Yes, one page"] and opened["step_items"] == []
 
 
+def _together(db, goal) -> tuple[str, str]:
+    """The learner finishes the visit and turns in the essay in one sitting: one update covering two steps."""
+    from src.db.goals import StepSubmission
+    from src.services.goals import goals
+
+    visit = _goal_step(db, goal, "visit").step_uuid
+    essay = _goal_step(db, goal, "essay").step_uuid
+    goals.save_submission(db, _user(LEARNER), goal.goal_uuid, essay, StepSubmission(submission={"text": "Draft"}))
+    _status(db, LEARNER, goal, {"step_uuid": visit}, StepStatus.COMPLETED)
+    _status(db, LEARNER, goal, {"step_uuid": essay}, StepStatus.COMPLETED)
+    return visit, essay
+
+
+def test_cn35_steps_updated_together_each_show_once_with_what_happened_to_them():
+    with _session() as db:
+        goal = _plan(db)
+        visit, essay = _together(db, goal)
+        for person in (LEARNER, COACH):  # the learner, and staff viewing the learner's plan thread
+            feed = plan_thread.room(db, _user(person), goal.goal_uuid, rooms.MAIN)
+            items = {item["step_uuid"]: item for item in feed["step_items"]}
+            assert set(items) == {visit, essay}
+            # One update: both steps point at the same newest message, each with its own event.
+            assert items[visit]["latest"]["message_uuid"] == items[essay]["latest"]["message_uuid"]
+            assert (items[visit]["event"]["event"], items[essay]["event"]["event"]) == ("finished", "turned_in")
+            # Updates show nowhere else in the feed: no progress card among the loose messages.
+            assert not [item for item in feed["messages"] if (item.get("card") or {}).get("type") == workspace.PROGRESS and item["card"].get("events")]
+
+
+def test_cn43_narrowed_to_a_step_the_room_shows_only_that_steps_updates():
+    with _session() as db:
+        goal = _plan(db)
+        visit, essay = _together(db, goal)
+        for person in (LEARNER, COACH):
+            opened = plan_thread.room(db, _user(person), goal.goal_uuid, rooms.MAIN, step_uuid=essay)["messages"]
+            cards = [item["card"] for item in opened if item.get("card")]
+            assert [[event["step_uuid"] for event in card["events"]] for card in cards] == [[essay]]
+            assert [item["body"] for item in opened] == ["Turned in Essay"]
+            assert all(ref.get("step_uuid") in (None, essay) for item in opened for ref in item["refs"])
+
+
+def test_cn38_a_note_given_with_a_review_travels_on_the_steps_update():
+    from src.services.goals import review
+
+    with _session() as db:
+        goal = _plan(db)
+        _visit, essay = _together(db, goal)
+        review.decide(db, _user(ADMIN), 1, essay, "confirm", "Strong opening, well done")
+        for person in (LEARNER, COACH):
+            item = next(entry for entry in plan_thread.room(db, _user(person), goal.goal_uuid, rooms.MAIN)["step_items"] if entry["step_uuid"] == essay)
+            assert item["event"] == {"event": "approved", "note": "Strong opening, well done"}
+            opened = plan_thread.room(db, _user(person), goal.goal_uuid, rooms.MAIN, step_uuid=essay)["messages"]
+            assert opened[-1]["card"]["events"][0]["note"] == "Strong opening, well done"
+
+
 def test_cn37_steps_to_choose_from_put_active_steps_first_with_their_unread():
     with _session() as db:
         goal = _plan(db)

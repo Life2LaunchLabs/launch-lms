@@ -59,6 +59,8 @@ export interface PlanStepItem {
   unread: number
   latest: ChatMessage
   at: string
+  /** What the step's newest update did to it (CN-35), when that update is a progress card. */
+  event?: { event: 'finished' | 'turned_in' | 'approved' | 'changes' | 'marked_done' | 'excused'; note?: string | null } | null
 }
 
 export interface PlanRoomFeed {
