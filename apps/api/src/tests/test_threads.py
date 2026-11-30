@@ -8,7 +8,7 @@ from src.db.conversations import ConversationMember
 from src.db.goals import StepStatus, StepSubmission
 from src.db.organization_invitations import OrganizationInvitation
 from src.db.usergroup_user import UserGroupUser
-from src.services.connect import chats, reactions
+from src.services.connect import chats, reactions, workspace
 from src.services.goals import goals
 from src.services.school import chats as school_chats, feed, threads
 from src.tests.test_cohort_chat import PRINCIPAL, _session
@@ -30,13 +30,14 @@ def test_a_learners_thread_lists_their_plans_and_what_waits_on_staff_in_each():
         goals.save_submission(db, _user(LEARNER), mine.goal_uuid, essay.step_uuid, StepSubmission(submission={"text": "Draft"}))
         _status(db, LEARNER, mine, {"step_uuid": essay.step_uuid}, StepStatus.COMPLETED)
 
-        chat = school_chats.find(db, 1, LEARNER)
+        chat = workspace.chat_for_goal(db, mine, create=False)
         chats.send(db, _user(LEARNER), chat.conversation_uuid, "Is the essay one page or two?", {"goal_uuid": mine.goal_uuid, "step_uuid": essay.step_uuid})
         chats.send(db, _user(LEARNER), chat.conversation_uuid, "Thanks for the welcome")
         chats.send(db, _user(ADMIN), chat.conversation_uuid, "Keep an eye on Lee", {"goal_uuid": mine.goal_uuid, "step_uuid": essay.step_uuid}, staff_only=True)
 
         thread = threads.person_thread(db, _user(ADMIN), 1, LEARNER)
-        assert thread["kind"] == "learner" and thread["chat_uuid"] == chat.conversation_uuid
+        # Unfocused, it opens their chat with the organization; each plan talks in its own thread.
+        assert thread["kind"] == "learner" and thread["chat_uuid"] == school_chats.find(db, 1, LEARNER).conversation_uuid
         # Viewer first, then the plan's other staff.
         assert [person["id"] for person in thread["with"]][:2] == [ADMIN, COACH]
         plan = next(item for item in thread["plans"] if item["goal_uuid"] == mine.goal_uuid)
@@ -49,6 +50,7 @@ def test_a_learners_thread_lists_their_plans_and_what_waits_on_staff_in_each():
         # A staff reply about the step answers the question about it; staff-only notes don't answer.
         chats.send(db, _user(COACH), chat.conversation_uuid, "One page is fine", {"goal_uuid": mine.goal_uuid, "step_uuid": essay.step_uuid})
         focused = threads.person_thread(db, _user(ADMIN), 1, LEARNER, mine.goal_uuid)
+        assert focused["chat_uuid"] == chat.conversation_uuid
         assert focused["focus"] == mine.goal_uuid and focused["counts"]["questions"] == 0 and focused["counts"]["staff_only"] == 1
         steps = {step["step_key"]: step for step in focused["steps"]}
         assert list(steps) == ["visit", "essay"]
@@ -73,7 +75,7 @@ def test_a_groups_thread_lists_its_assignments_and_who_asked_about_each_step():
         uuid = _assign(db, VISIT, ESSAY, staff=(ADMIN, COACH))["assignment_uuid"]
         mine = _goal(db, LEARNER, uuid)
         essay = _goal_step(db, mine, "essay")
-        chat = school_chats.find(db, 1, LEARNER)
+        chat = workspace.chat_for_goal(db, mine, create=False)
         chats.send(db, _user(LEARNER), chat.conversation_uuid, "How long is the essay?", {"goal_uuid": mine.goal_uuid, "step_uuid": essay.step_uuid})
 
         thread = threads.group_thread(db, _user(ADMIN), 1, 1)
@@ -182,7 +184,7 @@ def test_the_list_keeps_one_kind_and_pins_the_staff_room_and_the_organization():
 def test_anyone_who_reads_a_message_can_cheer_it_but_not_a_staff_only_one_they_cannot_see():
     with _session() as db:
         uuid = _assign(db, VISIT, staff=(ADMIN, COACH))["assignment_uuid"]
-        chat = school_chats.find(db, 1, LEARNER)
+        chat = workspace.chat_for_goal(db, _goal(db, LEARNER, uuid), create=False)
         assert uuid
         message = chats.send(db, _user(LEARNER), chat.conversation_uuid, "I finished my visit!")
         note = chats.send(db, _user(ADMIN), chat.conversation_uuid, "Nice progress", staff_only=True)

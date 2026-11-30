@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint, false
 from sqlmodel import Field, SQLModel
 
 
@@ -120,6 +120,8 @@ class PlanCollaborator(SQLModel, table=True):
     user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True))
     role_id: int = Field(sa_column=Column(Integer, ForeignKey("planrole.id", ondelete="RESTRICT"), index=True))
     active: bool = True
+    # On an organization's plan: staff approved them for the Main thread (CN-42). Otherwise they read My team only.
+    in_main: bool = Field(default=False, sa_column=Column(Boolean, nullable=False, server_default=false()))
     creation_date: str = ""
     update_date: str = ""
 
