@@ -29,6 +29,14 @@ describe('TH-4 group thread (DEV-267)', () => {
     expect(feed[1].lines[0].latest).toBe('Can I go Friday?')
   })
 
+  test('CN-91: steps the same learners updated the same way together are one item with a line per step', () => {
+    const feed = groupFeed({ steps: [step('a', 'Strengths', { done: 1 }), step('b', 'Assessments', { done: 1 })], total: 7, ended: false, toReview: {}, pastDue: {}, latest: {},
+      activity: { a: [line('finished', [maya], '2026-11-30T17:40:00Z')], b: [line('finished', [maya], '2026-11-30T17:41:00Z')] } })
+    expect(feed.length).toBe(1)
+    expect(feed[0].event).toBe('Maya finished 2 steps')
+    expect(feed[0].lines.map((item) => item.title)).toEqual(['Strengths', 'Assessments'])
+  })
+
   test('CN-91: an ended assignment counts no one past due, and a step everyone finished is done', () => {
     const [item] = groupFeed({ steps: [step('visit', 'Campus visit', { done: 2, behind: 1 })], total: 2, ended: true, toReview: {}, pastDue: {}, latest: {},
       activity: { visit: [line('finished', [maya, jordan])] } })

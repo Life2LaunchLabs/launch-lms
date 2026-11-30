@@ -60,7 +60,7 @@ export function groupDot(counts: { done: number; total: number; toReview: number
   return 'open'
 }
 
-export type GroupActivity = { key: string; at: string; event: string; lines: Array<ActivityLineProps & { key: string }> }
+export type GroupActivity = { key: string; at: string; event: string; who?: string; action?: GroupStepLine['event'] | 'wrote'; lines: Array<ActivityLineProps & { key: string }> }
 
 /**
  * CN-91: the group thread like a learner's plan thread (CN-35, CN-44): each step once, at its newest activity (an update
@@ -86,16 +86,26 @@ export function groupFeed({ steps, total, ended, toReview, pastDue, latest, acti
     if (!update && !message) continue
     const byMessage = Boolean(message && (!update || message.at > update.last_at))
     const at = byMessage ? message!.at : update!.last_at
-    let event: string
-    if (byMessage) event = tr('threads.group.wrote', '{{who}} wrote about a step', { who: message!.who || tr('threads.group.someone', 'Someone') })
-    else if (LEARNER_EVENTS.has(update!.event)) event = `${whoOf(update!)} ${verbPhrase(update!.event as 'finished', 1)}`
-    else event = `${staffOf(update!, meId)} ${verbPhrase(update!.event as 'approved', 1)}`
+    const who = byMessage ? message!.who || tr('threads.group.someone', 'Someone') : LEARNER_EVENTS.has(update!.event) ? whoOf(update!) : staffOf(update!, meId)
+    const action = byMessage ? 'wrote' as const : update!.event
     const counts = { done: step.counts.done, total, toReview: toReview[step.key] ?? step.counts.review, pastDue: ended ? 0 : pastDue[step.key] ?? step.counts.behind }
-    items.push({ key: `step:${step.key}`, at, event, lines: [{
+    items.push({ key: `step:${step.key}`, at, event: `${who} ${verbPhrase(action, 1)}`, who, action, lines: [{
       key: step.key, title: step.title, state: groupDot(counts),
       latest: byMessage ? message!.text : null,
       progress: counts, onOpen: onOpen ? () => onOpen(step.key) : undefined,
     }] })
   }
-  return items.sort((a, b) => a.at.localeCompare(b.at))
+  // Like CN-35: steps the same people updated the same way within a few hours are one item, a line per step.
+  const gathered: GroupActivity[] = []
+  for (const item of items.sort((a, b) => a.at.localeCompare(b.at))) {
+    const last = gathered.at(-1)
+    if (last && last.who === item.who && last.action === item.action && Date.parse(item.at) - Date.parse(last.at) <= GATHER_MS) {
+      last.lines.push(...item.lines)
+      last.at = item.at
+      last.event = `${last.who} ${verbPhrase(last.action!, last.lines.length)}`
+    } else gathered.push({ ...item, lines: [...item.lines] })
+  }
+  return gathered
 }
+
+const GATHER_MS = 6 * 60 * 60 * 1000

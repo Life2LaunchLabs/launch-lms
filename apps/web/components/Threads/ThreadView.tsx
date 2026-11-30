@@ -200,11 +200,11 @@ const REPLY_CHOICES: { value: GroupReplies; label: string; hint: string }[] = [
 ]
 
 /** CN-92: how learners reply in a group assignment's thread. Only the assignment's staff (and admins) see it. */
-function GroupReplyPicker({ orgId, assignmentUuid, token }: { orgId: number; assignmentUuid: string; token?: string }) {
+function GroupReplyPicker({ orgId, assignmentUuid, token, before }: { orgId: number; assignmentUuid: string; token?: string; /** Shown first in the same row, such as the room chip. */ before?: React.ReactNode }) {
   const { data, mutate } = useSWR(token ? connectKeys.groupReplies(orgId, assignmentUuid) : null, () => connectApi.groupReplies(orgId, assignmentUuid, token), { shouldRetryOnError: false })
   const [busy, setBusy] = React.useState(false)
   const id = React.useId()
-  if (!data) return null
+  if (!data) return before ? <div className="mx-auto flex w-full max-w-[46rem] px-4 pt-2">{before}</div> : null
   const current = REPLY_CHOICES.find((item) => item.value === data.replies) || REPLY_CHOICES[0]
   const change = async (value: GroupReplies) => {
     setBusy(true)
@@ -212,6 +212,7 @@ function GroupReplyPicker({ orgId, assignmentUuid, token }: { orgId: number; ass
     catch (err: any) { toast.error(err?.message || 'Couldn’t change that') } finally { setBusy(false) }
   }
   return <div className="mx-auto flex w-full max-w-[46rem] flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-2 text-xs text-muted-foreground">
+    {before}
     <label htmlFor={id} className="sr-only">How learners reply</label>
     <select id={id} value={current.value} disabled={busy} onChange={(event) => change(event.target.value as GroupReplies)}
       className="h-8 rounded-full border border-border bg-background px-3 text-[13px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
@@ -272,12 +273,12 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
       {header}
       <GroupThreadInfo open={info} onOpenChange={setInfo} thread={thread} detail={detail} orgslug={orgslug} meId={me} />
       <ContextBar plans={thread.plans} focus={focus} onFocus={context.setFocus} steps={steps} step={step} onStep={context.setStep} />
-      <div className="flex flex-wrap items-center gap-2 px-3 pb-2 sm:px-5"><GroupRoomChip room={room} onRoom={setRoom} /></div>
       {progress ? <ProgressLine className="sm:px-5" label={progress.label} detail={progress.detail} done={progress.done} total={progress.total} toReview={progress.toReview} pastDue={progress.pastDue} /> : null}
-      {room === 'all' ? <GroupReplyPicker orgId={orgId} assignmentUuid={focus} token={token} /> : null}
+      {room === 'all' ? <GroupReplyPicker orgId={orgId} assignmentUuid={focus} token={token} before={<GroupRoomChip room={room} onRoom={setRoom} />} />
+        : <div className="mx-auto flex w-full max-w-[46rem] px-4 pt-2"><GroupRoomChip room={room} onRoom={setRoom} /></div>}
       {chatUuid ? <ChatWorkspace key={`${chatUuid}:${room}`} source={{ chatUuid, audience: 'group' }} orgslug={orgslug} token={token} hideTopics
         filter={{ goal_uuid: focus, step_uuid: step || undefined }} onFilter={(next) => context.setStep(next.step_uuid || null)}
-        steps={cohort?.topic} audience={room === 'staff' ? 'staff' : undefined} only={step || room === 'staff' ? undefined : offSteps} timeline={planTimeline} timelineFiltered
+        steps={cohort?.topic} audience={room === 'staff' ? 'staff' : undefined} room={room === 'staff' ? 'staff' : 'message'} only={step || room === 'staff' ? undefined : offSteps} timeline={planTimeline} timelineFiltered
         footer={stepCards.length ? <div className="mx-auto mb-4 flex w-full max-w-[46rem] flex-col gap-2">{stepCards}</div> : null}
         empty={room === 'staff' ? 'Staff notes about this assignment. Learners never see them.' : step ? 'Nothing about this step yet.' : 'Nothing here yet. Say hello to the group.'} />
         : <div className="flex-1" />}
