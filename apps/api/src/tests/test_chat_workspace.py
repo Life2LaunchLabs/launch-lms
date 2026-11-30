@@ -319,3 +319,21 @@ def test_the_invitation_emails_link_opens_the_chat_holding_that_invitation(monke
         with pytest.raises(HTTPException) as denied:
             inbox.find_invitation(db, _user(ADMIN), invitation["invitation_uuid"])
         assert denied.value.status_code == 404
+
+
+def test_cn52_a_plan_invitation_answered_before_opening_connect_opens_no_one_to_one_chat(monkeypatch):
+    """The plan's own thread is where the two of them talk: an invitation already accepted isn't placed in a direct chat."""
+    from src.services.connect import inbox
+    from src.services.goals import invitation_emails
+
+    monkeypatch.setattr(invitation_emails, "send_email", lambda to, subject, body: None)
+    with _session() as db:
+        uuid = _personal(db)["goal_uuid"]
+        invitation = sharing.create_invitation(db, _user(LEARNER), uuid, sharing.PlanInvitationCreate(email=OTHER_EMAIL, role_key="commenter"))
+        sharing.respond_to_invitation(db, _user(OTHER), invitation["invitation_uuid"], True)
+        # Sam opens Connect for the first time, and so does the learner.
+        chats.list_chats(db, _user(OTHER))
+        assert chats._direct(db, min(LEARNER, OTHER), max(LEARNER, OTHER)) is None
+        assert all(chat["kind"] != "direct" for chat in chats.list_chats(db, _user(LEARNER))["chats"])
+        # The email's link still opens the invitation, showing it was accepted.
+        assert inbox.find_invitation(db, _user(OTHER), invitation["invitation_uuid"])["state"] == "accepted"
