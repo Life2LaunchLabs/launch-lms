@@ -33,7 +33,7 @@ export default function OrgEditMessaging() {
     <div className="mx-0 rounded-xl bg-white nice-shadow sm:mx-10">
       <div className="mx-3 my-3 flex flex-col -space-y-1 rounded-md bg-gray-50 px-5 py-3">
         <h1 className="text-xl font-bold text-gray-800">Messaging and helpers</h1>
-        <h2 className="text-base text-gray-500">Staff never message a learner or a helper one to one: they talk in threads other staff can read.</h2>
+        <h2 className="text-base text-gray-500">{inOrgWords('Staff never message a learner or a helper one to one: they talk in threads other staff can read.')}</h2>
       </div>
       <ul className="divide-y divide-gray-100 px-5 pb-4">
         {SETTINGS.map((setting) => <li key={setting.key} className="flex items-start justify-between gap-6 py-4">
