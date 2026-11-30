@@ -84,7 +84,7 @@ export function RoomPicker({ rooms, room, onRoom, unread, viewerId, orgName, onC
           <Sparkles size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">{tr('threads.plan.coach', 'Coach')}</span>
-            <span className="block truncate text-xs text-muted-foreground">{tr('threads.plan.coach_line', 'Your chats with Coach about this plan. Only you see them')}</span>
+            <span className="block truncate text-xs text-muted-foreground">{tr('threads.plan.coach_line', 'Just you and Coach, about this plan')}</span>
           </span>
         </DropdownMenuItem>
       </> : null}
