@@ -10,6 +10,7 @@ import { Skeleton } from '@components/ui/skeleton'
 import { useHub } from '@components/Hub/HubContext'
 import CoachRooms from '@components/Hub/coach/CoachRooms'
 import { useOrg } from '@components/Contexts/OrgContext'
+import useAdminStatus from '@components/Hooks/useAdminStatus'
 import { useConnectToken } from '@components/Connect/useConnect'
 import ThreadList from '@components/Connect/home/ThreadList'
 import { getUriWithOrg, routePaths } from '@services/config/config'
@@ -38,13 +39,16 @@ function readRoom(rooms: ThreadRoomFilter[]): ThreadRoomFilter {
  * Main thread, My team or Coach; staff choose Main thread, Staff only or Coach. Starts on Main thread and
  * keeps the last choice.
  */
-export default function AllThreads({ orgslug, staff = false }: { orgslug: string; staff?: boolean }) {
+export default function AllThreads({ orgslug, staff: staffProp }: { orgslug: string; staff?: boolean }) {
   const token = useConnectToken()
   const org = useOrg() as any
   const hub = useHub()
+  const { isAdmin, userRoles } = useAdminStatus()
+  // Staff of this organization (Admin 1, Staff 2) see Staff only in place of My team (CN-20).
+  const staff = staffProp ?? (Boolean(isAdmin) || userRoles.some((item) => item.org?.id === org?.id && [1, 2].includes(Number(item.role?.id))))
   const rooms: ThreadRoomFilter[] = staff ? ['main', 'staff', 'coach'] : ['main', 'team', 'coach']
   const [room, setRoom] = React.useState<ThreadRoomFilter>('main')
-  React.useEffect(() => setRoom(readRoom(rooms)), []) // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => setRoom(readRoom(rooms)), [staff]) // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (next: ThreadRoomFilter) => { setRoom(next); try { window.localStorage.setItem(STORE, next) } catch { /* private window */ } }
   const [narrow, setNarrow] = React.useState<Narrow>('all')
   const conversationRoom = room === 'coach' ? null : room
