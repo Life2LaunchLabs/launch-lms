@@ -93,6 +93,7 @@ def test_cn52_the_learner_starts_team_topics_and_picks_whos_in_them_and_talk_wit
         assert "Saturday works for the campus tour." not in [item["body"] for item in chats.get_chat(db, _user(MENTOR), uuid)["messages"]]
         assert [row["title"] for row in team_thread.thread(db, _user(LEARNER), uuid)["topics"]] == ["College visits"]
         assert team_thread.topic(db, _user(LEARNER), uuid, visits["topic_uuid"])["notice"] == "Just you and Pat Parent. Coach Dee can’t see this topic."
+        assert team_thread.topic(db, _user(PARENT), uuid, visits["topic_uuid"])["notice"] == "Just you and Lee Arner. Coach Dee can’t see this topic."
         # Talk with one member is a topic with just them, the same from either side, and never a direct thread.
         mine = team_thread.with_member(db, _user(LEARNER), "user_8")
         theirs = team_thread.with_member(db, _user(MENTOR), "user_2")

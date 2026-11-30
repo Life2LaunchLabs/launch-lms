@@ -129,7 +129,9 @@ def _shown_title(db: Session, topic: ConversationTopic, learner_id: int, viewer:
 
 
 def _names(db: Session, ids: list[int], viewer: int) -> list[str]:
-    return ["You" if user_id == viewer else (people.person(db, user_id) or {}).get("name", "Someone") for user_id in ids]
+    # The viewer comes first, as "you": "you and Pat Parent".
+    ordered = ([viewer] if viewer in ids else []) + [user_id for user_id in ids if user_id != viewer]
+    return ["you" if user_id == viewer else (people.person(db, user_id) or {}).get("name", "Someone") for user_id in ordered]
 
 
 def _who(db: Session, topic: ConversationTopic, learner_id: int, viewer: int) -> str:
@@ -196,7 +198,7 @@ def topic(db: Session, current_user: PublicUser, conversation_uuid: str, topic_u
     notice = "Everyone on the team reads this topic." if found.everyone else f"Just {names}." + (f" {' and '.join(_names(db, left_out, member.user_id))} can’t see this topic." if left_out else "")
     return {
         "conversation_uuid": conversation.conversation_uuid, "topic_uuid": found.topic_uuid, "title": _shown_title(db, found, learner, member.user_id), "everyone": found.everyone,
-        "people": [people.person(db, user_id) for user_id in picked], "notice": notice.replace("Just You and", "Just you and"),
+        "people": [people.person(db, user_id) for user_id in picked], "notice": notice,
         "messages": _messages(db, conversation, member.user_id, found), "can_post": member.status == "active",
     }
 
