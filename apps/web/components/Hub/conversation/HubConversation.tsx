@@ -25,19 +25,13 @@ import HubResourceTray from '../resources/HubResourceTray'
 import { asAdvisorResource } from '../resources/HubResourceContext'
 import { addHubContextResource, addHubContextResources, hubAdvisorHistory, inferHubResponseKind, newHubTranscriptResources, removeHubContextResource, restoreSubmittedDraft } from '@services/hub/interaction'
 import { buildHubRunTimeline, mergePendingHubEditOperations, placeHubRunTimeline, recoverHubEditOperations, unreviewedSuggestions } from './editRunTimeline'
-import EndSessionDialog from './EndSessionDialog'
+import EndSessionDialog from './EndSessionDialog'; import { advisorErrorMessage } from './advisorError'
 import useHubMemory from './useHubMemory'
 import useHubEditRun from './useHubEditRun'
 import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
-import useCoachRoom from '../coach/useCoachRoom'
-import { planContext } from '@services/hub/coachRooms'
+import useCoachRoom from '../coach/useCoachRoom'; import { planContext } from '@services/hub/coachRooms'
 
 import { tr } from '@/lib/tr'
-function advisorErrorMessage(error: any) {
-  if (error?.status === 422) return 'I couldn’t send that turn. Please try again—your message is still here.'
-  return error?.message || tr('lit.hub_conversation.the_advisor_is_temporarily_unavailable', 'The advisor is temporarily unavailable. Your message has been restored.')
-}
-
 type HubConversationProps = {
   orgslug: string
   /** True while the coach is out; sending is only allowed then (continuations aside). */
@@ -212,27 +206,18 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
     if (intent.starter) {
       const starter = intent.starter
       endingSession(() => {
-        resetChat()
-        coach.startFrom(intent.from || null)
+        resetChat(); coach.startFrom(intent.from || null)
         starterRef.current = starter
         messageSequenceRef.current += 1
         setMessages([{ id: `opener-${messageSequenceRef.current}`, role: 'assistant', content: starter.opener, createdAt: new Date().toISOString() }])
         window.requestAnimationFrame(() => composerRef.current?.focus())
       })
-    } else if (intent.prompt?.trim() && intent.from) {
-      // A question asked from a context (a plan's step) is a new chat about it, not a turn in whatever chat was open (CN-75).
-      const content = intent.prompt
-      const from = intent.from
-      endingSession(() => {
-        resetChat()
-        coach.openRoom(null)
-        coach.startFrom(from)
-        pendingSubmissionRef.current = { content, preserveDraft: true, allowHidden: true }
-        window.requestAnimationFrame(() => composerRef.current?.submit())
-      })
     } else if (intent.prompt?.trim()) {
-      pendingSubmissionRef.current = { content: intent.prompt, preserveDraft: true, allowHidden: true }
-      window.requestAnimationFrame(() => composerRef.current?.submit())
+      const { prompt: content, from } = intent
+      const ask = () => { pendingSubmissionRef.current = { content, preserveDraft: true, allowHidden: true }; window.requestAnimationFrame(() => composerRef.current?.submit()) }
+      // Asked from a context (a plan's step): a new chat about it, not a turn in whatever chat was open (CN-75).
+      if (from) endingSession(() => { resetChat(); coach.openRoom(null); coach.startFrom(from); ask() })
+      else ask()
     } else window.requestAnimationFrame(() => composerRef.current?.focus())
   }, [intent, accessToken, org?.id, memory.loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -304,8 +289,8 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const newChatContexts = coach.newChatTags(conversationUuid)  // a new chat sent from a room starts tagged with it (CN-71)
-    const startedFrom = coach.newChatStart(conversationUuid)  // or from the context it was started from (CN-75)
+    // A new chat sent from a room starts tagged with it (CN-71), or with the context it was started from (CN-75).
+    const newChatContexts = coach.newChatTags(conversationUuid), startedFrom = coach.newChatStart(conversationUuid)
     const pending = pendingSubmissionRef.current
     pendingSubmissionRef.current = null
     const content = (pending?.content || draft).trim()
@@ -368,8 +353,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
           continuationInFlightRef.current = null
         }
       }
-      const shown = loadSequence.current  // opening another chat or a new one moves this on
-      coach.sent(newChatContexts.length > 0, sentTo, startedFrom, () => alive.current && shown === loadSequence.current)
+      const shown = loadSequence.current; coach.sent(newChatContexts.length > 0, sentTo, startedFrom, () => alive.current && shown === loadSequence.current)  // another chat opened moves it on
       onReply()
       await refreshHistory()
     } catch (requestError: any) {

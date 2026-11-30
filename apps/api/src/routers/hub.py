@@ -294,8 +294,7 @@ async def create_hub_search_event(
         db_session, org_id=org_id, user_id=current_user.id, conversation_uuid=body.conversation_uuid, query=body.query.strip(),
         learner_resource_uuids=[uuid for uuid in body.learner_resource_uuids if uuid in accessible],
         context_resource_uuids=[uuid for uuid in body.resource_uuids if uuid in accessible],
-        page_receipt=context["receipt"],
-        contexts=starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else [],  # CN-71, CN-75
+        page_receipt=context["receipt"], contexts=starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else [],  # CN-71, CN-75
     )
 
 
