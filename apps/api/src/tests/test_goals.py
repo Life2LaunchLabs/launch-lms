@@ -104,6 +104,15 @@ def _session() -> Session:
     return db
 
 
+def _outside(db: Session, user_id: int = OTHER) -> None:
+    """Make someone a member of no organization: a friend or parent from outside, not a learner (learners never message each other, CN-03)."""
+    from src.db.user_organizations import UserOrganization
+
+    for row in db.exec(select(UserOrganization).where(UserOrganization.user_id == user_id)).all():
+        db.delete(row)
+    db.commit()
+
+
 def _user(user_id: int) -> PublicUser:
     return PublicUser(id=user_id, user_uuid=f"user_{user_id}", username=f"u{user_id}", email=f"u{user_id}@example.com", first_name="U", last_name=str(user_id), is_superadmin=user_id == ADMIN)
 

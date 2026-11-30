@@ -138,6 +138,12 @@ export const routePaths = {
     epp: (school?: string) => withQuery('/epp', { org: school || null }),
     connect: () => '/connect',
     chat: (conversationUuid: string) => `/connect/${encodeURIComponent(conversationUuid)}`,
+    /** All threads (CN-12, CN-20). */
+    threads: () => '/connect/threads',
+    /** An organization the learner works with, from their side (CN-13). */
+    connectOrg: (orgUuid: string) => `/connect/org/${encodeURIComponent(orgUuid)}`,
+    /** Someone the learner shares threads with (CN-14). */
+    connectPerson: (username: string) => `/connect/people/${encodeURIComponent(username)}`,
     /** One invitation to a plan, where its email links: opens the chat it waits in. */
     invitation: (invitationUuid: string) => `/connect/invitation/${encodeURIComponent(invitationUuid)}`,
     portfolioProjects: () => '/portfolio/projects',

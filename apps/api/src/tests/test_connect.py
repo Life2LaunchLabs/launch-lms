@@ -7,8 +7,14 @@ from sqlmodel import select
 from src.db.conversations import ChatReportCreate, ConversationReport, DirectChatOpen
 from src.db.users import User
 from src.services.connect import chats, people
-from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session
-from src.tests.test_goals import ADMIN, LEARNER, OTHER, _user
+from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session as _sharing_session
+from src.tests.test_goals import ADMIN, LEARNER, OTHER, _outside, _user
+
+
+def _session():
+    db = _sharing_session()
+    _outside(db)  # Sam is someone from outside: learners never message each other (CN-03)
+    return db
 
 
 def _open(db, user_id: int, handle: str) -> dict:
@@ -153,7 +159,7 @@ def test_admins_review_reports_with_the_messages_before_it():
         listed = reports.list_reports(db, _user(ADMIN), 1)
         assert listed["open"] == 1
         report = listed["reports"][0]
-        assert (report["reporter"]["username"], report["reported"]["username"], report["reported_in_org"]) == ("lee", "sam", True)
+        assert (report["reporter"]["username"], report["reported"]["username"], report["reported_in_org"]) == ("lee", "sam", False)  # Sam is from outside the organization
         assert [(item["body"], item["reported"]) for item in report["messages"]] == [("hey", False), ("something unkind", True)]
         assert reports.list_reports(db, _user(ADMIN), 2)["reports"] == []
         reviewed = reports.review(db, _user(ADMIN), 1, report["report_uuid"], "resolved")

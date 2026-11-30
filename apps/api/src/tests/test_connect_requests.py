@@ -11,12 +11,13 @@ from sqlmodel import SQLModel
 
 from src.db.portfolio import PortfolioSection
 from src.tests.test_goal_sharing import _session as _sharing_session
-from src.tests.test_goals import LEARNER, OTHER, _user
+from src.tests.test_goals import LEARNER, OTHER, _outside, _user
 
 
 def _session():
     db = _sharing_session()
     SQLModel.metadata.create_all(db.get_bind(), tables=[PortfolioSection.__table__])  # type: ignore[attr-defined]
+    _outside(db)  # Sam is someone from outside: learners never message each other (CN-03)
     return db
 
 

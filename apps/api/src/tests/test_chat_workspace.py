@@ -13,7 +13,7 @@ from src.services.goals import goals, sharing
 from src.services.messages import create_inbox_message
 from src.services.school import views
 from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session
-from src.tests.test_goals import ADMIN, LEARNER, NOW, OTHER, _issue, _published, _user
+from src.tests.test_goals import ADMIN, LEARNER, NOW, OTHER, _issue, _outside, _published, _user
 
 
 def _plan(db) -> Goal:
@@ -181,6 +181,7 @@ def test_the_migration_moves_older_comments_into_the_plans_chat_on_their_step():
 def test_a_learner_tagging_their_organization_elsewhere_shares_it_there():
     with _session() as db:
         _plan(db)
+        _outside(db)  # Sam is a friend from outside: learners never message each other (CN-03)
         _join(db, _personal(db)["goal_uuid"], OTHER, OTHER_EMAIL, "commenter")
         direct = chats.open_direct(db, _user(LEARNER), DirectChatOpen(handle="sam"))
         org = db.get(Organization, 1)

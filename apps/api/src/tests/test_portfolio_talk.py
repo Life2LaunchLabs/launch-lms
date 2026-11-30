@@ -10,13 +10,14 @@ from src.db.portfolio_people import PortfolioPersonCreate
 from src.services import portfolio as portfolio_service, portfolio_people
 from src.services.connect import chats, legacy_portfolio_comments, portfolio_talk
 from src.services.connect.portfolio_talk import PortfolioChatOpen
-from src.tests.test_goals import LEARNER, NOW, OTHER, _user
+from src.tests.test_goals import LEARNER, NOW, OTHER, _outside, _user
 from src.tests.test_portfolio_people import _session as _portfolio_session
 
 
 def _session():
     db = _portfolio_session()
     SQLModel.metadata.create_all(db.get_bind(), tables=[ConversationMessageRef.__table__, ConversationReaction.__table__], checkfirst=True)  # type: ignore[attr-defined]
+    _outside(db)  # Sam is someone from outside: learners never message each other (CN-03)
     return db
 
 
