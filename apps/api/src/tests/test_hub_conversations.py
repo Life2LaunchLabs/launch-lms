@@ -11,7 +11,7 @@ from src.db.hub import (
     HubMemoryPreference,
     HubMemorySource,
 )
-from src.db.goals import Goal
+from src.db.goals import Goal, GoalTemplate
 from src.db.hub import HubConversationContext
 from src.db.organizations import Organization
 from src.db.usergroup_user import UserGroupUser
@@ -36,6 +36,7 @@ def _session(monkeypatch):
         HubConversationContext.__table__,
         Organization.__table__,
         Goal.__table__,
+        GoalTemplate.__table__,
         UserGroup.__table__,
         UserGroupUser.__table__,
     ])
