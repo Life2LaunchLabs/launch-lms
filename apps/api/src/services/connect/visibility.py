@@ -50,6 +50,8 @@ def for_viewer(query, db: Session, conversation: Conversation, user_id: int | No
         from src.services.connect import team_thread
 
         return team_thread.narrow(query, db, conversation, user_id)
+    if conversation.kind == "school":
+        query = private_topics(query, conversation, user_id)
     if room == STAFF:
         return query.where(ConversationMessage.visibility == STAFF) if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == "__none__")
     if conversation.kind == "cohort" and not sees_staff(db, conversation, user_id):
@@ -60,6 +62,19 @@ def for_viewer(query, db: Session, conversation: Conversation, user_id: int | No
     if room == ALL:
         return query.where(ConversationMessage.visibility.in_([ALL, "reply"])) if conversation.kind == "cohort" else query.where(ConversationMessage.visibility == ALL)  # type: ignore[attr-defined]
     return query if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == ALL)
+
+
+def private_topics(query, conversation: Conversation, user_id: int | None):
+    """In an inbox: a topic only for some people (a staff member's earlier direct chat with the learner, C-1) is for them alone (CN-05)."""
+    from sqlmodel import col, select
+
+    from src.db.conversations import ConversationTopic, ConversationTopicMember
+
+    if user_id and user_id == _student(conversation):
+        return query
+    mine = select(ConversationTopicMember.topic_id).where(ConversationTopicMember.user_id == (user_id or 0))
+    hidden = select(ConversationTopic.id).where(ConversationTopic.conversation_id == conversation.id, ConversationTopic.everyone == False, col(ConversationTopic.id).not_in(mine))  # noqa: E712
+    return query.where(col(ConversationMessage.topic_id).is_(None) | col(ConversationMessage.topic_id).not_in(hidden))
 
 
 def for_audience(query, audience: str | None):
