@@ -65,6 +65,15 @@ def test_cn120_nobody_is_offered_a_room_they_cant_write_in():
             assert refused.value.status_code == 403
 
 
+def test_cn120_in_a_group_thread_with_replies_to_staff_a_learner_is_offered_the_staff_who_read_their_reply():
+    with _group_session() as db:
+        _, chat_uuid = _group(db)
+        # Replies go to staff by default (CN-92): the staff read the learner's reply, so @ offers them, and no learner.
+        offered = _offered(db, LEARNER, chat_uuid)
+        assert COACH in offered and OTHER not in offered and LEARNER not in offered
+        assert _offered(db, LEARNER, chat_uuid, "all") == offered
+
+
 # CN-121 ⚠
 
 
