@@ -120,14 +120,14 @@ test('connect.reports: admins review a chat report in People and can reopen it',
   await expect(panel.getByRole('listitem').filter({ hasText: fixture.report.reason })).toBeVisible()
 })
 
-test('connect.plan_chat: a plan two people share is one chat, with both sides in the plan\'s Chat', async ({ page, browser }, testInfo) => {
+test('connect.plan_chat: a plan two people share has its own thread, with both sides in the plan\'s Chat', async ({ page, browser }, testInfo) => {
   const shared = fixture.shared_plan
-  // One chat with her parent in Connect: no second chat named after the plan.
+  // The plan has its own thread in Connect (CN-32), and no direct chat with her parent stands in for it (CN-52).
   await page.goto(`${orgPath}/connect`)
   await assertActualApp(page)
   const list = page.getByRole('region', { name: 'Chats' })
-  await expect(list.getByRole('link').filter({ has: page.getByText(shared.parent.name, { exact: true }) })).toHaveCount(1)
-  await expect(list.getByRole('link').filter({ has: page.getByText(shared.title, { exact: true }) })).toHaveCount(0)
+  await expect(list.getByRole('link').filter({ has: page.getByText(shared.title, { exact: true }) })).toHaveCount(1)
+  await expect(list.getByRole('link').filter({ has: page.getByText(shared.parent.name, { exact: true }) })).toHaveCount(0)
 
   // The plan's Chat shows the parent's earlier answer, and her question goes to the same chat.
   const openPlanChat = async () => {
@@ -147,11 +147,11 @@ test('connect.plan_chat: a plan two people share is one chat, with both sides in
   await expect(panel.getByText(question)).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 
-  // The parent answers from Connect, without tagging the plan.
+  // The parent answers from the plan's thread in Connect, without tagging the plan.
   const parentContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const parentPage = await parentContext.newPage()
   await loginNormally(parentPage, { email: shared.parent.email, password: shared.parent.password } as UiTestEnvironment)
-  await openChat(parentPage, shared.learner_name)
+  await openChat(parentPage, shared.title)
   await expect(chatPane(parentPage).getByText(question)).toBeVisible()
   await expect(chatPane(parentPage).getByText(shared.parent_reply)).toBeVisible()
   const answer = `Start with the closest one ${randomUUID().slice(0, 8)}`
