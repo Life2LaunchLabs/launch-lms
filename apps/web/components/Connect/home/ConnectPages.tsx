@@ -3,7 +3,9 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ArrowLeft, ChevronRight, Info, MessageSquareText, UserRound } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ClipboardList, Info, Lock, MessageSquareText, UserRound } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
 import { tr } from '@/lib/tr'
 import { Skeleton } from '@components/ui/skeleton'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
@@ -12,7 +14,8 @@ import ThreadList from '@components/Connect/home/ThreadList'
 import { SectionHeader } from '@components/Connect/home/ConnectHome'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { getOrgLogoMediaDirectory } from '@services/media/media'
-import { connectHomeApi, connectHomeKeys, type OrgPage as OrgData, type PersonPage as PersonData } from '@services/connect/home'
+import { connectHomeApi, connectHomeKeys, type OrgPage as OrgData, type PersonPage as PersonData, type TeamGiven } from '@services/connect/home'
+import { teamApi } from '@services/connect/team'
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'
 
@@ -81,7 +84,8 @@ export function ConnectPersonPage({ orgslug, username }: { orgslug: string; user
         <p className="text-sm text-muted-foreground">@{data.person.username}</p>
       </header>
       <div className="flex flex-col gap-7">
-        {data.portfolio ? <Link href={getUriWithOrg(orgslug, `/user/${encodeURIComponent(data.portfolio.username)}`)} className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
+        {data.given ? <Given given={data.given} name={data.person.name} userUuid={String(data.person.user_uuid)} orgslug={orgslug} token={token} /> : null}
+        {data.portfolio && !data.given?.portfolio ? <Link href={getUriWithOrg(orgslug, `/user/${encodeURIComponent(data.portfolio.username)}`)} className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-muted"><UserRound size={18} aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block font-semibold">{tr('connect.person.portfolio', '{{name}}’s portfolio', { name: data.person.name.split(' ')[0] })}</span><span className="block text-xs text-muted-foreground">{tr('connect.person.published', 'Published')}</span></span>
           <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
@@ -94,4 +98,43 @@ export function ConnectPersonPage({ orgslug, username }: { orgslug: string; user
       </div>
     </>}
   </div>
+}
+
+const rowClass = 'flex items-center gap-3 px-4 py-3 hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--org-primary-color)]'
+
+/** CN-56: a team member opens the learner from their own Connect and sees what they were given. */
+function Given({ given, name, userUuid, orgslug, token }: { given: TeamGiven; name: string; userUuid: string; orgslug: string; token?: string }) {
+  const router = useRouter()
+  const first = name.split(' ')[0]
+  const message = async () => {
+    try {
+      const found = await teamApi.withMember(userUuid, token)
+      router.push(`${getUriWithOrg(orgslug, routePaths.org.chat(found.conversation_uuid))}?topic=${encodeURIComponent(found.topic_uuid)}`)
+    } catch (messageError: any) {
+      toast.error(messageError?.message || tr('connect.chat_pane.that_didn_t_work', 'That didn’t work'))
+    }
+  }
+  const nothing = !given.portfolio && !given.plans.length
+  return <section aria-label={tr('connect.person.shared_with_you', 'What {{name}} shares with you', { name: first })} data-team-given>
+    <SectionHeader title={tr('connect.person.shared_with_you', 'What {{name}} shares with you', { name: first })} />
+    {nothing ? <p className="rounded-3xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{tr('connect.person.nothing_shared', '{{name}} hasn’t shared anything with you yet.', { name: first })}</p>
+      : <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card">
+        {given.portfolio ? <li><Link href={getUriWithOrg(orgslug, `/user/${encodeURIComponent(given.portfolio.username)}`)} className={rowClass}>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted"><UserRound size={18} aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{tr('connect.person.portfolio', '{{name}}’s portfolio', { name: first })}</span>
+            <span className="block text-xs text-muted-foreground">{given.portfolio.can_comment ? tr('connect.person.private_comment', 'Private portfolio · you can comment on its sections') : tr('connect.person.private_see', 'Private portfolio · you can see it')}</span></span>
+          <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
+        </Link></li> : null}
+        {given.plans.map((plan) => <li key={plan.goal_uuid}><Link href={getUriWithOrg(orgslug, routePaths.org.plan(plan.goal_uuid))} className={rowClass}>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"><ClipboardList size={18} aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{plan.title}</span>
+            <span className="block text-xs text-muted-foreground">{plan.level === 'comment' ? tr('connect.person.plan_comment', 'Plan · you can comment') : tr('connect.person.plan_view', 'Plan · you can see it')}</span></span>
+          <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
+        </Link></li>)}
+      </ul>}
+    <button type="button" onClick={message} className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
+      <MessageSquareText size={16} aria-hidden="true" />{tr('connect.person.message', 'Message {{name}}', { name: first })}
+    </button>
+    <p className="mt-3 flex items-start gap-2 text-[13px] leading-5 text-muted-foreground"><Lock size={14} className="mt-[3px] shrink-0" aria-hidden="true" />{tr('connect.person.they_choose', '{{name}} chooses what you see, and can change it any time.', { name: first })}</p>
+  </section>
 }

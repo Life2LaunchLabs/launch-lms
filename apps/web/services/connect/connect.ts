@@ -132,7 +132,7 @@ export interface Reaction { emoji: string; count: number; mine: boolean }
 export interface ChatSummary {
   conversation_uuid: string
   /** school: a learner and an organization's people on their plans, named after it. goal: a plan's own people. group: a group and its staff. cohort: an assignment's staff, or its whole group. */
-  kind: 'direct' | 'group' | 'school' | 'goal' | 'cohort'
+  kind: 'direct' | 'group' | 'school' | 'goal' | 'cohort' | 'team'
   title: string
   people: PersonSummary[]
   /** Yours: active, or request while someone you don't know waits for your answer. */

@@ -31,13 +31,27 @@ export interface ThreadRow {
 export interface HomeOrg extends OrgSummary { plans: number; unread: number; line: string; inbox_uuid: string | null }
 
 /** Connect home (CN-10): the learner's team, their organizations, then recent threads. */
-export interface ConnectHome { team: PersonSummary[]; organizations: HomeOrg[]; recent: ThreadRow[]; more: number }
+export interface ConnectHome {
+  team: PersonSummary[]
+  /** Learners whose team the viewer is on (CN-51). */
+  teams: PersonSummary[]
+  /** Teams the viewer was invited onto and hasn't answered. */
+  invitations: Array<{ learner: PersonSummary; invited: string }>
+  organizations: HomeOrg[]
+  recent: ThreadRow[]
+  more: number
+}
 
 /** A room All threads can be narrowed to (CN-20). Coach shows Coach's rooms. */
 export type ThreadRoomFilter = 'main' | 'team' | 'staff' | 'coach'
 
 export interface OrgPage { org: OrgSummary & { description: string; inbox_uuid: string | null }; plans: Array<{ goal_uuid: string; title: string; status: string; icon?: string | null }>; threads: ThreadRow[] }
-export interface PersonPage { person: PersonSummary; portfolio: { username: string } | null; threads: ThreadRow[] }
+/** What a learner gave a member of their team (CN-56): their private portfolio and plans. Null off their team. */
+export interface TeamGiven {
+  portfolio: { username: string; can_comment: boolean } | null
+  plans: Array<{ goal_uuid: string; title: string; level: 'view' | 'comment'; icon?: string | null }>
+}
+export interface PersonPage { person: PersonSummary; portfolio: { username: string } | null; threads: ThreadRow[]; given: TeamGiven | null }
 
 export const connectHomeKeys = {
   home: () => connectUrl('/home'),

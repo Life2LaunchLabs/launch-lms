@@ -20,6 +20,7 @@ import { useConnectToken } from './useConnect'
 import { OrgMark } from './ConnectOrgs'
 import ChatWorkspace, { type TimelineItem } from './workspace/ChatWorkspace'
 import InboxThread from '@components/Connect/inbox/InboxThread'
+import TeamThread from '@components/Connect/team/TeamThread'
 import PlanThread from '@components/Threads/plan/PlanThread'
 
 import { tr } from '@/lib/tr'
@@ -98,6 +99,9 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
     planHref={getUriWithOrg(orgslug, routePaths.org.plan(planGoal))} onBack={() => router.push(listHref)} backLabel={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} />
 
   // An organization's inbox opens as its topics (TH-2).
+  // A learner's team thread opens as its topics (TH-3).
+  if (probe?.kind === 'team' && !bare) return <TeamThread conversationUuid={chatUuid} token={token} onBack={() => router.push(listHref)} backLabel={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} />
+
   if (probe?.kind === 'school' && !bare) return <InboxThread conversationUuid={chatUuid} token={token} onBack={() => router.push(listHref)} backLabel={tr('connect.chat_pane.back_to_connect', 'Back to Connect')} />
 
   return <>

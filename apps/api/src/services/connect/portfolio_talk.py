@@ -40,7 +40,7 @@ def _sees(db: Session, portfolio: Portfolio, viewer_id: int) -> bool:
     if _value(portfolio.moderation_status) != PortfolioModerationStatus.CLEAR.value or people.blocked(db, portfolio.user_id, viewer_id):
         return False
     return bool(db.exec(select(PortfolioPerson.id).where(
-        PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == viewer_id, PortfolioPerson.portfolio == True,  # noqa: E712
+        PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.user_id == viewer_id, PortfolioPerson.portfolio == True, PortfolioPerson.status == "active",  # noqa: E712
     )).first())
 
 
@@ -183,7 +183,7 @@ def portfolio_chats(db: Session, current_user: PublicUser, portfolio_uuid: str, 
     if item_uuid and not any(item["step_uuid"] == item_uuid for item in items(db, portfolio)):
         raise HTTPException(status_code=404, detail="That isn't on this portfolio")
     others = [int(user_id) for user_id in db.exec(select(PortfolioPerson.user_id).where(
-        PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.portfolio == True,  # noqa: E712
+        PortfolioPerson.portfolio_id == portfolio.id, PortfolioPerson.portfolio == True, PortfolioPerson.status == "active",  # noqa: E712
     ).order_by(col(PortfolioPerson.id))).all() if not people.blocked(db, current_user.id, int(user_id))] if owner else [int(portfolio.user_id)]
     result = []
     for user_id in others:
