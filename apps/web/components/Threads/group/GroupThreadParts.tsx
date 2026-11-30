@@ -187,7 +187,7 @@ export function GroupRoomChip({ room, onRoom }: { room: 'all' | 'staff'; onRoom:
   const Icon = room === 'staff' ? Lock : MessagesSquare
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <button type="button" aria-label={tr('threads.group.room_is', 'Room: {{room}}', { room: label })} className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] ${room === 'staff' ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200' : 'bg-muted text-foreground'}`}>
+      <button type="button" aria-label={tr('threads.group.room_is', 'Room: {{room}}', { room: label })} className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)] ${room === 'staff' ? 'bg-amber-100 text-amber-900' : 'bg-muted text-foreground'}`}>
         <Icon size={15} aria-hidden="true" />{label}<ChevronDown size={14} aria-hidden="true" />
       </button>
     </DropdownMenuTrigger>
