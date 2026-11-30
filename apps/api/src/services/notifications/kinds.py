@@ -97,6 +97,32 @@ def _seat_limit_reached(event: NotificationEvent, org: Organization | None) -> I
                 subject=f"{school} is full: someone couldn't open Life2Launch from Canvas")
 
 
+def _message_unread(db: Session, event: NotificationEvent, org: Organization | None) -> Item:
+    from src.services.connect import notify
+
+    line, path, label, subject = notify.render_message(db, event)
+    return Item(line=line, link=_org_path(org, path), link_label=label, subject=subject)
+
+
+def _team_step_done(db: Session, event: NotificationEvent, org: Organization | None) -> Item:
+    from src.services.connect import notify
+
+    line, path, label, subject = notify.render_step(event)
+    return Item(line=line, link=_org_path(org, path), link_label=label, subject=subject)
+
+
+def _message_unread_check(db: Session, event: NotificationEvent) -> bool:
+    from src.services.connect import notify
+
+    return notify.still_unread(db, event)
+
+
+def _team_step_check(db: Session, event: NotificationEvent) -> bool:
+    from src.services.connect import notify
+
+    return notify.still_shared(db, event)
+
+
 def _step_status(db: Session, event: NotificationEvent) -> str | None:
     step = db.exec(select(GoalStep).where(GoalStep.step_uuid == event.data.get("step_uuid"))).first()
     if not step:
@@ -131,8 +157,16 @@ RENDER: dict[str, Callable[[NotificationEvent, Organization | None], Item]] = {
     "seat_limit_reached": _seat_limit_reached,
 }
 
+# Kinds whose wording reads the database (the message itself, checked readable just before).
+RENDER_WITH_DB: dict[str, Callable[[Session, NotificationEvent, Organization | None], Item]] = {
+    "message_unread": _message_unread,
+    "team_step_done": _team_step_done,
+}
+
 STILL_RELEVANT: dict[str, Callable[[Session, NotificationEvent], bool]] = {
     "step_submitted": _still_waiting,
+    "message_unread": _message_unread_check,
+    "team_step_done": _team_step_check,
     "support_requested": _support_still_open,
 }
 
@@ -148,4 +182,6 @@ DIGEST_SUBJECTS: dict[str, Callable[[int], str]] = {
     "new_plans": lambda count: f"{count} new plans for you",
     "school_requests": lambda count: f"{count} schools would like to support your plan",
     "org_alerts": lambda count: f"{count} alerts about your organization",
+    "messages": lambda count: f"New messages in {count} threads",
+    "team_updates": lambda count: f"{count} steps finished on plans you follow",
 }

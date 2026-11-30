@@ -127,6 +127,10 @@ def post(db: Session, conversation: Conversation, sender_id: int | None, body: s
             sender.last_read_at = now
             db.add(sender)
     db.flush()
+    from src.services.connect import notify
+
+    # An email to each reader who leaves it unread (CN-130), never to anyone who can't read it (CN-133).
+    notify.queue_message(db, conversation, message)
     return message
 
 
