@@ -3,13 +3,14 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlmodel import Session
 
 from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, inbox, linking, people, portfolio_talk, profile, reactions, requests, workspace
+from src.services.connect import chats, cohort, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -90,7 +91,7 @@ async def cohort_chat(org_id: int, assignment_uuid: str, audience: str = "staff"
 @router.post("/chats/{conversation_uuid}/messages")
 async def send_message(conversation_uuid: str, payload: ChatMessageCreate, current_user: PublicUser = USER, db_session: Session = DB):
     scope = {"goal_uuid": payload.goal_uuid, "step_uuid": payload.step_uuid} if payload.goal_uuid else None
-    return chats.send(db_session, current_user, conversation_uuid, payload.body, scope, payload.share, payload.staff_only)
+    return chats.send(db_session, current_user, conversation_uuid, payload.body, scope, payload.share, payload.staff_only, payload.room)
 
 
 @router.post("/chats/{conversation_uuid}/messages/{message_uuid}/reactions")
@@ -157,3 +158,67 @@ async def get_settings(current_user: PublicUser = USER, db_session: Session = DB
 @router.put("/settings")
 async def update_settings(payload: ConnectSettingsUpdate, current_user: PublicUser = USER, db_session: Session = DB):
     return people.update_settings(db_session, current_user, payload.discoverable)
+
+
+# Plan threads (TH-7): rooms, steps, Share to Main thread, team access to a plan and helpers on the Main thread.
+
+
+class ShareToMain(BaseModel):
+    confirm: bool = False
+
+
+class TeamAccessSet(BaseModel):
+    level: Literal["off", "view", "comment"]
+
+
+class MainRequestCreate(BaseModel):
+    user_uuid: str
+
+
+class Decision(BaseModel):
+    accept: bool
+
+
+@router.get("/plans/{goal_uuid}/thread")
+async def get_plan_thread(goal_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    """A plan thread's header: the rooms you read with their people, its steps (active first) and progress."""
+    return plan_thread.thread(db_session, current_user, goal_uuid)
+
+
+@router.get("/plans/{goal_uuid}/thread/rooms/{room}")
+async def get_plan_room(goal_uuid: str, room: Literal["all", "team", "staff"], step_uuid: str | None = None, before: str | None = None,
+                        current_user: PublicUser = USER, db_session: Session = DB):
+    """One room's feed: messages not about a step and one item per step, or a step's messages in the room."""
+    return plan_thread.room(db_session, current_user, goal_uuid, room, step_uuid, before)
+
+
+@router.post("/plans/{goal_uuid}/thread/messages/{message_uuid}/share")
+async def share_plan_message(goal_uuid: str, message_uuid: str, payload: ShareToMain, current_user: PublicUser = USER, db_session: Session = DB):
+    """Share a My team message to the Main thread (the learner only, after confirming)."""
+    return plan_thread.share_to_main(db_session, current_user, goal_uuid, message_uuid, payload.confirm)
+
+
+@router.get("/plans/{goal_uuid}/team")
+async def get_plan_team(goal_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    return plan_thread.team_access(db_session, current_user, goal_uuid)
+
+
+@router.put("/plans/{goal_uuid}/team/{user_uuid}")
+async def set_plan_team(goal_uuid: str, user_uuid: str, payload: TeamAccessSet, current_user: PublicUser = USER, db_session: Session = DB):
+    """Give someone on your team this plan to view or comment on, or take it away."""
+    return plan_thread.set_team_access(db_session, current_user, goal_uuid, user_uuid, payload.level)
+
+
+@router.post("/plans/{goal_uuid}/main-requests")
+async def ask_for_main(goal_uuid: str, payload: MainRequestCreate, current_user: PublicUser = USER, db_session: Session = DB):
+    return plan_thread.ask_for_main(db_session, current_user, goal_uuid, payload.user_uuid)
+
+
+@router.post("/plans/{goal_uuid}/main-requests/{request_uuid}/answer")
+async def answer_main_request(goal_uuid: str, request_uuid: str, payload: Decision, current_user: PublicUser = USER, db_session: Session = DB):
+    return plan_thread.answer_main(db_session, current_user, goal_uuid, request_uuid, payload.accept)
+
+
+@router.post("/plans/{goal_uuid}/main-requests/{request_uuid}/decide")
+async def decide_main_request(goal_uuid: str, request_uuid: str, payload: Decision, current_user: PublicUser = USER, db_session: Session = DB):
+    return plan_thread.decide_main(db_session, current_user, goal_uuid, request_uuid, payload.accept)

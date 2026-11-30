@@ -105,12 +105,12 @@ def test_helpers_see_only_their_plan_and_are_never_messaged_directly():
         second = _goal(db, LEARNER, _assigned(db))
         _add_helper(db, first)
         assert db.exec(select(PlanCollaborator).where(PlanCollaborator.user_id == HELPER, PlanCollaborator.active == True)).first()  # noqa: E712
-        org_chat = school_chats.find(db, 1, LEARNER)
-        members = {row.user_id for row in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == org_chat.id)).all()}
+        other_thread = workspace.chat_for_goal(db, second)
+        members = {row.user_id for row in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == other_thread.id)).all()}
         assert HELPER not in members and {LEARNER, ADMIN} <= members
         # The helper's chat is that plan's own, with the learner and its staff, about that plan alone.
         found = workspace.goal_chat(db, _user(HELPER), first.goal_uuid)
-        assert found["conversation_uuid"] and found["conversation_uuid"] != org_chat.conversation_uuid and found["can_post"]
+        assert found["conversation_uuid"] and found["conversation_uuid"] != other_thread.conversation_uuid and found["can_post"]
         chat = chats.get_chat(db, _user(HELPER), found["conversation_uuid"])
         assert [topic["goal_uuid"] for topic in chat["topics"]] == [first.goal_uuid]
         assert {person["username"] for person in chat["people"]} >= {"lee", "teacher"}

@@ -25,7 +25,7 @@ from src.db.organizations import Organization
 from src.db.resources import Resource
 from src.db.goal_sharing import PlanCollaborator, PlanCollaboratorRequestCreate, PlanInvitationCreate, PlanRole
 from src.db.users import PublicUser, User
-from src.services.connect import chats, cohort, pairs, people, portfolio_talk, visibility
+from src.services.connect import chats, cohort, pairs, people, portfolio_talk, rooms, visibility
 from src.services.goals import access
 from src.services.goals.sharing_roles import _stamp, org_summary
 from src.services.school import chats as school_chats, roles
@@ -100,13 +100,14 @@ def _set_members(db: Session, conversation: Conversation, wanted: set[int]) -> N
 
 
 def _goal_chat(db: Session, goal: Goal, create: bool) -> Conversation | None:
-    """A personal plan's own chat, once someone besides its learner can see it: their direct chat while only two people are on it."""
+    """A plan's own thread, once someone besides its learner reads it, with its rooms' readers brought up to date (rooms.py).
+
+    Every plan has its own thread (CN-32): an organization's plan as soon as its staff are on it, a personal plan once
+    the learner gives someone on their team access. Plans no longer talk in a pair's direct chat (CN-52).
+    """
     conversation = db.exec(select(Conversation).where(Conversation.direct_key == _goal_key(int(goal.id)))).first()  # type: ignore[arg-type]
-    wanted = _goal_people(db, goal)
-    if len(wanted) == 2 and (pair := pairs.direct_for(db, goal, conversation, wanted, create)):
-        return pair
     if not conversation:
-        if not create or len(wanted) < 2:
+        if not create or len(rooms.readers(db, goal)) < 2:
             return None
         now = _stamp()
         conversation = Conversation(conversation_uuid=f"chat_{uuid4()}", kind=GOAL, direct_key=_goal_key(int(goal.id)), title=goal.title,  # type: ignore[arg-type]
@@ -116,7 +117,7 @@ def _goal_chat(db: Session, goal: Goal, create: bool) -> Conversation | None:
     elif conversation.title != goal.title:
         conversation.title = goal.title
         db.add(conversation)
-    _set_members(db, conversation, wanted)
+    rooms.sync(db, conversation, goal)
     return conversation
 
 
@@ -126,35 +127,20 @@ def helpers_on(db: Session, goal: Goal) -> set[int]:
 
 
 def helper_chat(db: Session, goal: Goal, create: bool = True) -> Conversation | None:
-    """The plan's own chat, for an organization's plan with helpers on it: the learner, the helpers and the plan's staff.
-
-    Helpers only ever talk here, so they never see the learner's other plans or their chat with the organization.
-    """
-    return _goal_chat(db, goal, create and bool(helpers_on(db, goal)))
+    """The plan's own thread. Helpers only ever talk there, so they never see the learner's other plans or their chat with the organization."""
+    return _goal_chat(db, goal, create)
 
 
 def chat_for_goal(db: Session, goal: Goal, create: bool = True, viewer_id: int | None = None) -> Conversation | None:
-    """The chat a plan talks in, with its people brought up to date. None while nobody else is on it.
-
-    A helper on an organization's plan gets that plan's own chat; everyone else gets the learner's chat with the organization.
-    """
-    if _external(goal):
-        if _value(goal.status) not in LIVE:
-            return None
-        if viewer_id is not None and viewer_id in helpers_on(db, goal):
-            return helper_chat(db, goal, create)
-        conversation = school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id)) if create else school_chats.find(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
-    else:
-        conversation = _goal_chat(db, goal, create)
-    return conversation
+    """The thread a plan talks in, with its people brought up to date. None while nobody else is on it (or an organization's plan isn't live)."""
+    if _external(goal) and _value(goal.status) not in LIVE:
+        return None
+    return _goal_chat(db, goal, create)
 
 
 def goals_in(db: Session, conversation: Conversation) -> list[Goal]:
     """The plans a chat is about, in the order they started."""
     key = conversation.direct_key or ""
-    if conversation.kind == portfolio_talk.DIRECT and ":" in key:
-        low, high = key.split(":")
-        return pairs.pair_goals(db, int(low), int(high))
     if conversation.kind == school_chats.SCHOOL and key.startswith("school:"):
         _, org_id, student_id = key.split(":")
         return org_goals(db, int(org_id), int(student_id))
@@ -165,22 +151,38 @@ def goals_in(db: Session, conversation: Conversation) -> list[Goal]:
 
 
 def sync_goal(db: Session, goal: Goal) -> None:
-    """Bring a plan's chat up to date after its people change."""
-    if _external(goal):
-        if school_chats.find(db, int(goal.org_id), int(goal.subject_user_id)) or _value(goal.status) in LIVE:  # type: ignore[arg-type]
-            school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
-        helper_chat(db, goal, create=False)
-    else:
-        _goal_chat(db, goal, create=False)
+    """Bring a plan's thread up to date after its people change (and the learner's old chat with the organization, while it lasts)."""
+    if _external(goal) and school_chats.find(db, int(goal.org_id), int(goal.subject_user_id)):  # type: ignore[arg-type]
+        school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
+    _goal_chat(db, goal, create=_external(goal) and _value(goal.status) in LIVE)
+
+
+def can_post_in(db: Session, conversation: Conversation, user_id: int, room: str) -> bool:
+    """Whether this person may write in a room of a plan thread: its learner and staff always, anyone else who can comment on the plan."""
+    goal = rooms.goal_of(db, conversation)
+    if not goal or room not in rooms.rooms_of(db, goal, user_id):
+        return False
+    if user_id == rooms.learner_of(goal) or room == rooms.STAFF or user_id in rooms.staff_on(db, goal) | rooms.admins_of(db, goal):
+        return True
+    return "comment" in access.capabilities(db, goal, user_id)
+
+
+def default_room(db: Session, conversation: Conversation, user_id: int) -> str:
+    """Where a message goes in a plan thread when its sender doesn't say: the Main thread if they read it, else My team."""
+    goal = rooms.goal_of(db, conversation)
+    readable = rooms.rooms_of(db, goal, user_id) if goal else set()
+    if goal and not rooms.external(goal):
+        return rooms.TEAM
+    return rooms.MAIN if rooms.MAIN in readable or not readable else next(iter(sorted(readable)))
 
 
 def can_post(db: Session, conversation: Conversation, user_id: int) -> bool:
-    """Whether a member may write here: everyone in an organization chat, and commenters on a personal plan."""
+    """Whether a member may write here: everyone in an organization chat, and in a plan thread anyone who may write in one of its rooms."""
     if conversation.kind == cohort.COHORT:
         return cohort.can_post(db, conversation)
     if conversation.kind != GOAL:
         return True
-    return any("comment" in access.capabilities(db, goal, user_id) for goal in goals_in(db, conversation))
+    return any(can_post_in(db, conversation, user_id, room) for room in rooms.ROOMS)
 
 
 # Tags in a message
@@ -251,6 +253,10 @@ def prepare(db: Session, conversation: Conversation, body: str, sender_id: int |
     about = portfolio_talk.tag(db, conversation, "step" if (scope or {}).get("step_uuid") else "plan", scope["goal_uuid"], scope.get("step_uuid")) if scope and scope.get("goal_uuid") and not goal and not in_cohort else None
     if about:
         add({**about[0], "scope": True}, uuids=about[1])
+    # Everything in a plan's own thread is about that plan, tagged or not, so it counts toward it.
+    only = next(iter(goals.values())) if conversation.kind == GOAL and len(goals) == 1 else None
+    if only and not any(goal_id == only.id for goal_id, _ in rows):
+        rows.append((int(only.id), None))  # type: ignore[arg-type]
     return text, refs, rows
 
 
@@ -489,6 +495,9 @@ def _tell_org(db: Session, current_user: PublicUser, conversation: Conversation,
     """A learner tagging one of their organizations in another chat shares that message into their chat with it."""
     org = db.exec(select(Organization).where(Organization.org_uuid == org_uuid)).first()
     target = school_chats.find(db, int(org.id), current_user.id) if org else None  # type: ignore[arg-type]
+    if org and not target and roles.org_role(db, int(org.id), current_user.id) == "learner":  # type: ignore[arg-type]
+        # Plans talk in their own threads now, so the chat with the organization starts the first time it's needed.
+        target = school_chats.school_chat(db, int(org.id), current_user.id)  # type: ignore[arg-type]
     if not target or target.id == conversation.id or not db.exec(select(ConversationMember).where(
         ConversationMember.conversation_id == target.id, ConversationMember.user_id == current_user.id,
     )).first():

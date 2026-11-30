@@ -86,6 +86,15 @@ def student_chat(db: Session, current_user: PublicUser, org_id: int, student_id:
                  audience: str | None = None) -> dict:
     """The learner's chat with the organization: to read, filtered by plan or step, and to write in if you're in it."""
     _require(db, current_user, org_id, student_id)
+    goal = db.exec(select(Goal).where(Goal.goal_uuid == goal_uuid, Goal.org_id == org_id, Goal.subject_user_id == student_id)).first() if goal_uuid else None
+    if goal:
+        # A plan talks in its own thread (CN-32): staff on it read and write there, admins read it too.
+        from src.services.connect import workspace
+
+        thread = workspace.chat_for_goal(db, goal)
+        db.commit()
+        if thread:
+            return chats.get_chat(db, current_user, thread.conversation_uuid, before, goal_uuid, step_uuid, audience)
     conversation = school_chats.school_chat(db, org_id, student_id)
     db.commit()
     member = db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id, ConversationMember.user_id == current_user.id)).first()

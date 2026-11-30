@@ -172,6 +172,17 @@ def list_my_invitations(db: Session, current_user: PublicUser) -> list[dict]:
     return result
 
 
+def _staff_brought_in(db: Session, goal: Goal, invitation: PlanInvitation) -> bool:
+    """Whether the organization's staff invited this helper or approved them: only then do they join a plan's Main thread (CN-42)."""
+    from src.services.connect import rooms
+    from src.services.school import roles
+
+    if not rooms.external(goal):
+        return False
+    staff = roles.staff_ids(db, int(goal.org_id))  # type: ignore[arg-type]
+    return invitation.invited_by_user_id in staff or invitation.reviewed_by_user_id in staff
+
+
 def respond_to_invitation(db: Session, current_user: PublicUser, invitation_uuid: str, accept: bool) -> dict:
     invitation = db.exec(select(PlanInvitation).where(
         PlanInvitation.invitation_uuid == invitation_uuid, PlanInvitation.goal_id.is_not(None), _mine(current_user),  # type: ignore[union-attr]
@@ -198,7 +209,8 @@ def respond_to_invitation(db: Session, current_user: PublicUser, invitation_uuid
     _resolve_messages(db, invitation, "accepted" if accept else "declined")
     if accept:
         if not access.membership(db, goal, current_user.id) and goal.owner_user_id != current_user.id:
-            access.add_member(db, goal, current_user.id, role)
+            member = access.add_member(db, goal, current_user.id, role)
+            member.in_main = _staff_brought_in(db, goal, invitation) and not subject_kind
         if subject_kind:
             if goal.org_id and goal.assignment_id:
                 # A plan an organization gives someone makes them its learner, like joining from Discover.

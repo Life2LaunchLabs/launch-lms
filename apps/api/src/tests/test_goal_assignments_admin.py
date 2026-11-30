@@ -306,7 +306,7 @@ def test_reminders_reach_who_hasnt_handed_in_in_their_plan_feed_once_per_cooldow
         assert [item["user"]["id"] for item in sent["reminded"]] == [OTHER]
         assert [(item["user"]["id"], item["reason"]) for item in sent["skipped"]] == [(LEARNER, "not_waiting")]
         theirs = _goal(db, OTHER, uuid)
-        feed = school_chats.find(db, 1, OTHER)
+        feed = workspace.chat_for_goal(db, theirs, create=False)
         assert sent["reminded"][0]["conversation_uuid"] == feed.conversation_uuid
         card = db.exec(select(ConversationMessage).where(ConversationMessage.conversation_id == feed.id, ConversationMessage.kind == "card")).all()[-1]
         assert card.body == "Due Friday!" and card.sender_user_id == ADMIN
@@ -339,7 +339,7 @@ def test_the_graders_note_reaches_the_learners_progress_card():
         goals.save_submission(db, _user(LEARNER), mine.goal_uuid, essay.step_uuid, StepSubmission(submission={"text": "Draft"}))
         _status(db, LEARNER, mine, {"step_uuid": essay.step_uuid}, StepStatus.COMPLETED)
         review.decide(db, _user(ADMIN), 1, essay.step_uuid, "flag", "Add a conclusion.")
-        feed = school_chats.find(db, 1, LEARNER)
+        feed = workspace.chat_for_goal(db, mine, create=False)
         last = db.exec(select(ConversationMessage).where(ConversationMessage.conversation_id == feed.id)).all()[-1]
         assert last.body == "Asked for changes on Essay" and last.card["events"][-1]["note"] == "Add a conclusion."
         _status(db, LEARNER, mine, {"step_uuid": essay.step_uuid}, StepStatus.SUBMITTED)

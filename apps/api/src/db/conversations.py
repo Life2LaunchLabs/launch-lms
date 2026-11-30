@@ -40,6 +40,9 @@ class ConversationMember(SQLModel, table=True):
     user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True))
     status: str = Field(default="active", sa_column=Column(String, nullable=False))
     last_read_at: str | None = None
+    # In a plan thread: the rooms they read, each with when they could first read it (None: from the start).
+    # Null for members from before rooms (services/connect/rooms.py).
+    room_since: dict | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     creation_date: str = ""
     update_date: str = ""
 
@@ -57,7 +60,8 @@ class ConversationMessage(SQLModel, table=True):
     card: dict | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     # What the message tags, in order: [{"kind": "plan"|"step"|"user"|"org", ...ids}].
     refs: list | None = Field(default=None, sa_column=Column(JSON, nullable=True))
-    # "all", or "staff": only the organization's staff read it (services/connect/visibility.py).
+    # The room it's in: "all" (Main thread), "team" (My team) or "staff" (Staff notes, Staff only).
+    # See services/connect/rooms.py and visibility.py.
     visibility: str = Field(default="all", sa_column=Column(String, nullable=False, server_default="all"))
     creation_date: str = ""
     update_date: str = ""
@@ -134,6 +138,8 @@ class ChatMessageCreate(BaseModel):
     share: dict[str, list[str]] | None = None
     # Only the organization's staff will read it: in a learner's chat with the organization or an assignment's group chat.
     staff_only: bool = False
+    # In a plan thread, the room it goes to: "all" (Main thread), "team" (My team) or "staff" (Staff notes).
+    room: str | None = PydanticField(default=None, pattern="^(all|team|staff)$")
 
 
 class ReactionToggle(BaseModel):

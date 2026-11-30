@@ -13,7 +13,7 @@ from sqlmodel import Session
 from src.db.conversations import Conversation, ConversationMessage
 from src.services.school import roles as school_roles
 
-ALL, STAFF = "all", "staff"
+ALL, STAFF, TEAM = "all", "staff", "team"
 # Chats with a staff side: a learner's chat with the organization, and an assignment's group chat.
 STAFF_KINDS = ("school", "cohort")
 AUDIENCES = ("all", "learner", "staff")
@@ -25,14 +25,30 @@ def _student(conversation: Conversation) -> int | None:
 
 
 def sees_staff(db: Session, conversation: Conversation, user_id: int | None) -> bool:
-    """Whether this person reads the chat's staff-only messages: its organization's staff, never its learner."""
+    """Whether this person reads the chat's staff-only messages: its organization's staff, never its learner.
+
+    In a plan thread: whether they read its Staff notes room (staff on the plan and admins, services/connect/rooms.py).
+    """
+    from src.services.connect import rooms
+
+    if conversation.kind == rooms.GOAL:
+        return rooms.can_read(db, conversation, user_id, rooms.STAFF)
     if not user_id or conversation.kind not in STAFF_KINDS or not conversation.org_id or user_id == _student(conversation):
         return False
     return school_roles.is_staff(db, int(conversation.org_id), int(user_id))
 
 
-def for_viewer(query, db: Session, conversation: Conversation, user_id: int | None):
-    """A message query narrowed to what this person may read."""
+def for_viewer(query, db: Session, conversation: Conversation, user_id: int | None, room: str | None = None):
+    """A message query narrowed to what this person may read: in a plan thread, the rooms they read and from when (CN-05, CN-32)."""
+    from src.services.connect import rooms
+
+    goal = rooms.goal_of(db, conversation)
+    if goal:
+        return rooms.narrow(query, db, conversation, goal, user_id, room)
+    if room == STAFF:
+        return query.where(ConversationMessage.visibility == STAFF) if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == "__none__")
+    if room == ALL:
+        return query.where(ConversationMessage.visibility == ALL)
     return query if sees_staff(db, conversation, user_id) else query.where(ConversationMessage.visibility == ALL)
 
 
