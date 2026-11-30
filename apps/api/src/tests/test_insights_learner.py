@@ -72,6 +72,20 @@ def test_days_active_and_check_ins_count_one_learners_days_and_staffs_messages(d
     assert check_ins["value"]["v"] == 2 and check_ins["headline"].startswith("Staff wrote 2 messages")
 
 
+def test_check_ins_count_only_messages_staff_typed_not_invitation_cards(db):
+    db.add(Conversation(id=4, conversation_uuid="conv_4", org_id=1))
+    db.add_all([ConversationMember(conversation_id=4, user_id=12), ConversationMember(conversation_id=4, user_id=ANA)])
+    db.add(ConversationMessage(message_uuid="msg_invite", conversation_id=4, sender_user_id=ANA, kind="card", body="Invitation to join Riverside",
+                               card={"type": "invitation"}, creation_date="2026-10-20T12:00:00"))
+    db.add(ConversationMessage(message_uuid="msg_reply", conversation_id=4, sender_user_id=12, body="Thanks!", creation_date="2026-10-21T12:00:00"))
+    db.commit()
+    check_ins = _run(db, {"measure": "check_ins"}, key="user_12", range_="28d")
+    assert check_ins["value"]["v"] == 0 and check_ins["headline"].startswith("Staff wrote 0 messages")
+    db.add(ConversationMessage(message_uuid="msg_typed", conversation_id=4, sender_user_id=ANA, body="Welcome!", creation_date="2026-10-22T12:00:00"))
+    db.commit()
+    assert _run(db, {"measure": "check_ins"}, key="user_12", range_="28d")["value"]["v"] == 1
+
+
 def test_learner_only_measures_stay_on_a_learner_dashboard():
     assert check(CardSpec(measure="days_active"), "org", see_reports=True)[0]["field"] == "measure"
     assert check(CardSpec(measure="check_ins"), "group", see_reports=True)[0]["field"] == "measure"

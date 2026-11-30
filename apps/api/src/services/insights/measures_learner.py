@@ -56,7 +56,10 @@ def _days_active(ctx: Ctx, since: date | None) -> list[Fact]:
 
 
 def _check_ins(ctx: Ctx, since: date | None) -> list[Fact]:
-    """Messages staff wrote in conversations the learner is in, that the learner can read."""
+    """Messages staff typed in conversations the learner is in, that the learner can read.
+
+    Invitation, notice and progress cards are stored as messages with the staff member as sender; they are not check-ins.
+    """
     if ctx.scope.kind != "learner":
         return []
     learner = int(ctx.scope.id)  # type: ignore[arg-type]
@@ -64,7 +67,7 @@ def _check_ins(ctx: Ctx, since: date | None) -> list[Fact]:
     rows = ctx.db.exec(
         select(ConversationMessage.creation_date).join(Conversation, Conversation.id == ConversationMessage.conversation_id)
         .join(ConversationMember, ConversationMember.conversation_id == Conversation.id)
-        .where(Conversation.org_id == ctx.org_id, ConversationMember.user_id == learner, ConversationMessage.visibility == "all",
+        .where(Conversation.org_id == ctx.org_id, ConversationMember.user_id == learner, ConversationMessage.visibility == "all", ConversationMessage.kind == "text",
                col(ConversationMessage.sender_user_id).in_(staff), ConversationMessage.sender_user_id != learner,
                ConversationMessage.creation_date >= _iso(since))
     ).all()
@@ -90,7 +93,7 @@ MEASURES: dict[str, Measure] = {measure.key: measure for measure in (
         phrase=("Active on {v} day", "Active on {v} days"), base=("day", "days"), keywords=("engagement", "activity", "logged in"),
     ),
     Measure(
-        "check_ins", "Check-ins", "Messages staff wrote to the learner in the range, in conversations the learner is in. Staff-only notes are left out.",
+        "check_ins", "Check-ins", "Messages staff wrote to the learner in the range, in conversations the learner is in. Staff-only notes and invitation or notice cards are left out.",
         kind="count", unit="count", direction="up", load=_check_ins, dims=("time",), scopes=("learner",),
         phrase=("Staff wrote {v} message", "Staff wrote {v} messages"), base=("message", "messages"), keywords=("messages", "contact", "touchpoints"),
     ),
