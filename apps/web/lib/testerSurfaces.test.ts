@@ -46,5 +46,6 @@ test('the persona bar never covers dialogs or page headers (DEV-127)', () => {
     '../components/Dashboard/Menus/DashLeftMenu.tsx',
     '../components/Dashboard/Menus/DashMobileMenu.tsx',
     '../app/orgs/[orgslug]/(withmenu)/layout.tsx',
-  ]) assert.match(source(header), /top-\[var\(--test-persona-bar-h,0px\)\]/, header)
+  // Org pages' headers also sit below the guest banner (DEV-258): top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))].
+  ]) assert.match(source(header), /top-\[(calc\()?var\(--test-persona-bar-h,0px\)/, header)
 })

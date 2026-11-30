@@ -27,7 +27,7 @@ from src.db.users import PublicUser, User
 from src.security.org_auth import is_org_admin
 from src.security.superadmin import is_user_superadmin
 from src.services.canvas import roster
-from src.services.connect import chats, people
+from src.services.connect import chats, people, rooms
 from src.services.goals import access, helper_requests
 from src.services.goals.sharing_roles import _now
 from src.services.school import chats as school_chats, directory, group_chats, plan_requests, roles
@@ -133,7 +133,14 @@ def _preview(row: dict) -> str:
     return row["_last"] or ""
 
 
-def _last_line(message: dict | None, group: bool) -> str:
+def _last_line(message: dict | None, group: bool, kind: str | None = None) -> str:
+    """A thread's latest line for a list; with the thread's kind, a line from a room other than the Main thread names its room (CN-16)."""
+    line = _plain_line(message, group)
+    label = rooms.room_label(kind, (message or {}).get("room")) if line and kind else None
+    return f"[{label}] {line}" if label else line
+
+
+def _plain_line(message: dict | None, group: bool) -> str:
     if not message:
         return ""
     text = message.get("preview") or message.get("body") or ""
@@ -179,7 +186,7 @@ def active_rows(db: Session, current_user: PublicUser, org_id: int, needle: str 
         entry["counts"]["messages"] += int(chat["unread"] or 0) + (1 if chat["status"] == "request" and not chat["unread"] else 0)
         entry["chat_uuid"] = chat["conversation_uuid"]
         if (chat["last_message_at"] or "") >= entry["_last_at"]:
-            entry["_last_at"], entry["_last"] = chat["last_message_at"] or "", _last_line(chat.get("last_message"), chat["kind"] == group_chats.GROUP)
+            entry["_last_at"], entry["_last"] = chat["last_message_at"] or "", _last_line(chat.get("last_message"), chat["kind"] == group_chats.GROUP, chat["kind"])
         touch(entry, chat["last_message_at"])
 
     if listed["groups_enabled"]:
@@ -192,7 +199,7 @@ def active_rows(db: Session, current_user: PublicUser, org_id: int, needle: str 
             entry = row("group", group_id)
             entry["group"] = _group_rows(db, [group])[0]["group"]
             last = chats._last(db, conversation, viewer)
-            entry["_last_at"], entry["_last"] = conversation.last_message_at or "", _last_line(chats._message_dict(db, last, viewer) if last else None, True)
+            entry["_last_at"], entry["_last"] = conversation.last_message_at or "", _last_line(chats._message_dict(db, last, viewer) if last else None, True, conversation.kind)
             touch(entry, conversation.last_message_at)
 
     school = [(student, conversation) for student, conversation in _school_chats(db, viewer, org_id) if conversation.last_message_at]
@@ -264,7 +271,7 @@ def active_rows(db: Session, current_user: PublicUser, org_id: int, needle: str 
         school_chat = entry.pop("_school", None)
         if school_chat is not None and (school_chat.last_message_at or "") >= entry["_last_at"]:
             last = chats._last(db, school_chat, viewer)
-            entry["_last"] = _last_line(chats._message_dict(db, last, viewer) if last else None, True)
+            entry["_last"] = _last_line(chats._message_dict(db, last, viewer) if last else None, True, school_chat.kind)
         entry["preview"] = _preview(entry)
         for key in [key for key in entry if key.startswith("_")]:
             entry.pop(key)

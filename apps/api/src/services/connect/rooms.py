@@ -30,6 +30,19 @@ ROOMS = (MAIN, TEAM, STAFF)
 # What each room is called, in the interface's words.
 NAMES = {MAIN: "Main thread", TEAM: "My team", STAFF: "Staff notes"}
 GOAL = "goal"
+# Threads whose every line is from one room, so a list never names it: a team thread or direct chat, and the all-staff room.
+ONE_ROOM_KINDS = ("team", "direct", "staff")
+
+
+def room_label(conversation_kind: str | None, room: str | None) -> str | None:
+    """Which room a line in a thread list came from, when it isn't the Main thread (CN-16): My team, Staff notes on a plan, Staff only elsewhere."""
+    if not room or room == MAIN or conversation_kind in ONE_ROOM_KINDS:
+        return None
+    if room == TEAM:
+        return NAMES[TEAM]
+    if room == STAFF:
+        return NAMES[STAFF] if conversation_kind == GOAL else "Staff only"
+    return None
 ORG_SOURCES = (GoalSource.ASSIGNMENT.value, GoalSource.JOINED.value)
 
 

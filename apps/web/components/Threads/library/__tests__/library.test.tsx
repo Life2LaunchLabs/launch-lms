@@ -25,6 +25,19 @@ describe('D-2 context thread row', () => {
   })
 })
 
+describe('CN-16 a row names the room of a latest line from outside the Main thread', () => {
+  test('a My team line shows the room in brackets before it', () => {
+    const html = render(<ContextThreadRow kind="plan" title="Senior portfolio" context="Lincoln High" latest={{ who: 'Mom', text: 'Proud of you', room: 'My team' }} onOpen={() => {}} />)
+    expect(text(html)).toContain('[My team] Mom: Proud of you')
+  })
+
+  test('a Main thread line shows as before', () => {
+    const html = render(<ContextThreadRow kind="plan" title="Senior portfolio" context="Lincoln High" latest={{ who: 'Ms. Rivera', text: 'Nice start!', room: null }} onOpen={() => {}} />)
+    expect(text(html)).toContain('Lincoln High Ms. Rivera: Nice start!')
+    expect(text(html)).not.toContain('[')
+  })
+})
+
 describe('D-1 revised: one step item for a learner or a group', () => {
   const six = ['Show your strengths', 'What my assessments told me', 'Careers I’m curious about', 'My goals', 'Pick 3 projects', 'Reflection essay']
     .map((title, index) => ({ key: `s${index}`, title, state: 'done' as const, label: 'Finished', onOpen: () => {} }))
