@@ -5,7 +5,6 @@ import useSWR, { useSWRConfig } from 'swr'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { ArrowLeft, BarChart3, Building2, Check, DoorOpen, Info, Lock, Route, UserPlus, Users, X } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import ChatWorkspace from '@components/Connect/workspace/ChatWorkspace'
 import type { TimelineItem } from '@components/Connect/workspace/feed'
@@ -22,7 +21,8 @@ import EppReportLink from '@components/Epp/EppReportLink'
 import { useSchoolRecords } from '@components/Hooks/useSchoolRecords'
 import { AskedCard, GradeCard, JoinRequestCard, PastDueCard, PlanRequestCard, RequestCard, ReviewCard, turnInHref } from './ThreadCards'
 import { firstNameOf, goesBy, rosterName } from '@/lib/names'
-import { GroupThreadInfo, groupStepItems, useAssignmentDetail } from './group/GroupThreadParts'
+import { GroupRoomChip, GroupThreadInfo, groupStepView, groupThreadFeed, groupProgress, useAssignmentDetail } from './group/GroupThreadParts'
+import { ProgressLine } from './library/StepItem'
 import PlanThread from './plan/PlanThread'
 
 /** Whose thread: a person (a learner, or someone on staff), a group, all staff, or the organization itself. */
@@ -231,20 +231,25 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   const me = (useLHSession() as any)?.data?.user?.id as number | undefined
   const openPerson = React.useCallback((person: PersonSummary) => onOpen?.({ kind: 'person', userId: person.id, plan: null, fromGroup: target.groupId }), [onOpen, target.groupId])
   const { data: detail } = useAssignmentDetail(orgId, focus, token)
-  const router = useRouter()
   const [info, setInfo] = React.useState(false)
+  const [room, setRoom] = React.useState<'all' | 'staff'>('all')
   const hideAll = React.useCallback(() => false, [])
+  // CN-91: on an assignment, messages about a step sit in that step's item, not loose in the thread.
+  const offSteps = React.useCallback((message: ChatMessage) => !(message.refs || []).some((ref: any) => ref?.kind === 'step' && ref.step_uuid), [])
 
   const timeline = React.useMemo<TimelineItem[]>(() => {
     if (!thread || filter === 'staff_only') return []
     const cards: TimelineItem[] = []
     if (filter === 'all' || filter === 'past_due') cards.push(...thread.past_due.filter((line) => !step || line.step_key === step).map((line) => ({ key: `due:${line.assignment_uuid}:${line.step_key}`,
       at: `${line.due_date || ''}T23:59:00`, node: <PastDueCard line={line} orgId={orgId} token={token} onPerson={openPerson} /> })))
-    // Each step as one item (CN-91), on the whole thread only: opening one narrows the thread to that group step.
-    if (filter === 'all' && !step && focus) cards.push(...groupStepItems({ detail, cohort, thread, onOpen: context.setStep,
-      onReview: (key) => router.push(getUriWithOrg(orgslug, routePaths.org.admin.planReview({ assignment: focus, objective: key, from: 'group', group: thread.group.id }))) }))
     return cards
-  }, [thread, filter, step, focus, detail, cohort, orgId, orgslug, token, openPerson, context.setStep, router])
+  }, [thread, filter, step, orgId, token, openPerson])
+  // On an assignment the thread works like a learner's plan thread (CN-91, CN-95): each step once, or one step's view.
+  const planTimeline = React.useMemo<TimelineItem[]>(() => {
+    if (!thread || !focus || room === 'staff') return []
+    if (step) return groupStepView({ stepKey: step, detail, thread, orgId, orgslug, token, meId: me, onPerson: openPerson })
+    return groupThreadFeed({ detail, cohort, thread, meId: me, onOpen: context.setStep })
+  }, [thread, focus, room, step, detail, cohort, orgId, orgslug, token, me, openPerson, context.setStep])
 
   if (!thread) return <Loading actions={actions} />
   const sub = `${thread.group.learner_count} learner${thread.group.learner_count === 1 ? '' : 's'}${thread.with.length ? ` · with ${names(thread.with, me)}` : ''}`
@@ -257,6 +262,27 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
       href={getUriWithOrg(orgslug, routePaths.org.admin.planReview({ assignment: focus, objective: key, from: 'group', group: thread.group.id }))} />) : []
   const cards = [...grading, ...(filter === 'all' || filter === 'questions' ? asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson}
     onAnswer={focus && chatUuid ? async (body) => { await connectApi.send(chatUuid, body, token, { scope: { goal_uuid: focus, step_uuid: item.step_key || undefined } }); await refresh() } : undefined} />) : [])]
+  const header = <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined}
+      actions={<><button type="button" onClick={() => setInfo(true)} aria-label="Thread info" title="Thread info" className="grid h-9 w-9 place-items-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]"><Info size={18} aria-hidden="true" /></button>{actions}</>} />
+  if (focus) {
+    // The room (Main thread, Staff only) in place of the filters; progress at the top only (CN-44), the group's or the step's.
+    const progress = groupProgress(detail, thread, step)
+    const stepCards = step && room === 'all' ? cards : []
+    return <Shell>
+      {header}
+      <GroupThreadInfo open={info} onOpenChange={setInfo} thread={thread} detail={detail} orgslug={orgslug} meId={me} />
+      <ContextBar plans={thread.plans} focus={focus} onFocus={context.setFocus} steps={steps} step={step} onStep={context.setStep} />
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-2 sm:px-5"><GroupRoomChip room={room} onRoom={setRoom} /></div>
+      {progress ? <ProgressLine className="sm:px-5" label={progress.label} detail={progress.detail} done={progress.done} total={progress.total} toReview={progress.toReview} pastDue={progress.pastDue} /> : null}
+      {room === 'all' ? <GroupReplyPicker orgId={orgId} assignmentUuid={focus} token={token} /> : null}
+      {chatUuid ? <ChatWorkspace key={`${chatUuid}:${room}`} source={{ chatUuid, audience: 'group' }} orgslug={orgslug} token={token} hideTopics
+        filter={{ goal_uuid: focus, step_uuid: step || undefined }} onFilter={(next) => context.setStep(next.step_uuid || null)}
+        steps={cohort?.topic} audience={room === 'staff' ? 'staff' : undefined} only={step || room === 'staff' ? undefined : offSteps} timeline={planTimeline} timelineFiltered
+        footer={stepCards.length ? <div className="mx-auto mb-4 flex w-full max-w-[46rem] flex-col gap-2">{stepCards}</div> : null}
+        empty={room === 'staff' ? 'Staff notes about this assignment. Learners never see them.' : step ? 'Nothing about this step yet.' : 'Nothing here yet. Say hello to the group.'} />
+        : <div className="flex-1" />}
+    </Shell>
+  }
   return <Shell>
     <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined}
       actions={<><button type="button" onClick={() => setInfo(true)} aria-label="Thread info" title="Thread info" className="grid h-9 w-9 place-items-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]"><Info size={18} aria-hidden="true" /></button>{actions}</>} />
