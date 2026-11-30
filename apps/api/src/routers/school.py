@@ -125,6 +125,12 @@ async def person_thread(org_id: int, user_id: int, goal_uuid: str | None = None,
     return threads.person_thread(db_session, current_user, org_id, user_id, goal_uuid)
 
 
+@router.post("/orgs/{org_id}/threads/people/{user_id}/opened")
+async def person_thread_opened(org_id: int, user_id: int, goal_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    """Staff opened this learner's plan thread: it moves to the top of their Recent threads (CN-82)."""
+    return staff_home.opened(db_session, current_user, org_id, user_id, goal_uuid)
+
+
 @router.get("/orgs/{org_id}/threads/groups/{group_id}")
 async def group_thread(org_id: int, group_id: int, assignment_uuid: str | None = None, current_user: PublicUser = USER, db_session: Session = DB):
     return threads.group_thread(db_session, current_user, org_id, group_id, assignment_uuid)

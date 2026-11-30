@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { ArrowLeft, BarChart3, Building2, Check, DoorOpen, Lock, Route, UserPlus, Users, X } from 'lucide-react'
@@ -99,6 +99,13 @@ function PersonThreadView({ target, orgId, orgslug, token, actions, onOpen, onPr
     () => threadsApi.person(orgId, target.userId, token, focus), { keepPreviousData: true, refreshInterval: 15_000 })
   const me = (useLHSession() as any)?.data?.user?.id as number | undefined
   const schoolRecords = useSchoolRecords()
+  // Opening a learner's plan thread counts as acting in it: it moves up Recent threads (CN-82).
+  const { mutate: mutateGlobal } = useSWRConfig()
+  const learner = thread?.kind === 'learner'
+  React.useEffect(() => {
+    if (!token || !focus || !learner) return
+    threadsApi.opened(orgId, target.userId, focus, token).then(() => mutateGlobal(threadKeys.home(orgId))).catch(() => undefined)
+  }, [token, focus, learner, orgId, target.userId, mutateGlobal])
   // Opened from an assignment: settle on the learner's plan from it, then on the step.
   const [landing, setLanding] = React.useState(Boolean(target.assignment))
   React.useEffect(() => {
