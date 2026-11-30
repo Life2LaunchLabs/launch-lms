@@ -177,10 +177,42 @@ export function JoinRequestCard({ request, token, onDone }: { request: OrgJoinRe
   </Notice>
 }
 
-/** In a group's thread: who asked about a step in their own thread, to answer there. */
-export function AskedCard({ item, onPerson }: { item: AskedItem; onPerson: (person: PersonSummary) => void }) { // eslint-disable-line no-unused-vars
+/**
+ * In a group's thread: who asked about a step in their own thread. Staff open one to answer there, or
+ * answer once for everyone (CN-93): the answer goes to the whole group on that step, and lands in each
+ * learner's own thread too.
+ */
+export function AskedCard({ item, onPerson, onAnswer }: {
+  item: AskedItem
+  onPerson: (person: PersonSummary) => void // eslint-disable-line no-unused-vars
+  /** Sends one answer to the whole group, about this step. */
+  onAnswer?: (body: string) => Promise<void> // eslint-disable-line no-unused-vars
+}) {
+  const [open, setOpen] = React.useState(false)
+  const [body, setBody] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const field = React.useId()
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!onAnswer || !body.trim()) return
+    setBusy(true)
+    try { await onAnswer(body.trim()); setBody(''); setOpen(false); toast.success(`Sent to the whole group and to each learner’s own thread`) }
+    catch (err: any) { toast.error(err?.message || 'That didn’t send') } finally { setBusy(false) }
+  }
   return <Notice icon={MessageCircleQuestion} tone="warn">
     <span>{item.learners.length === 1 ? inOrgWords(`${item.learners[0].name} asked`) : inOrgWords(`${item.learners.length} learners asked`)} about <b>{item.title}</b></span>
-    <span className="flex items-center gap-3"><Faces people={item.learners} onPerson={onPerson} /><span className="text-xs text-muted-foreground">Open one to answer in their thread</span></span>
+    <span className="flex flex-wrap items-center gap-3"><Faces people={item.learners} onPerson={onPerson} /><span className="text-xs text-muted-foreground">Open one to answer in their thread</span></span>
+    {onAnswer && item.step_key ? (open
+      ? <form onSubmit={send} className="flex flex-col gap-2">
+        <label htmlFor={field} className="text-xs font-semibold">Your answer to everyone in the group</label>
+        <textarea id={field} autoFocus value={body} onChange={(event) => setBody(event.target.value)} rows={3} maxLength={4000}
+          className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]" />
+        <span className="text-xs text-muted-foreground">Everyone in the group sees it on this step, and it shows in each learner’s own thread.</span>
+        <span className="flex flex-wrap gap-2">
+          <button type="submit" disabled={busy || !body.trim()} className={primary}>{busy ? 'Sending…' : 'Send to everyone'}</button>
+          <button type="button" disabled={busy} onClick={() => setOpen(false)} className={plain}>Cancel</button>
+        </span>
+      </form>
+      : <span><button type="button" onClick={() => setOpen(true)} className={plain}>Answer once for everyone</button></span>) : null}
   </Notice>
 }

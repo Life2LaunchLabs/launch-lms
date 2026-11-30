@@ -267,6 +267,7 @@ function MessageRow({ message, first, topic, orgslug, token, thread, room, canSh
   if (message.kind === 'card' && card?.type === 'main_request') return <MainRequestCard message={message} thread={thread} token={token} onChanged={onChanged} />
   if (message.kind === 'card' && card?.type !== 'shared_from_team') return <CardMessage message={message} orgslug={orgslug} token={token} topics={[topic]} time={timeOf(message.creation_date)} first={first} onTag={() => undefined} onAnswered={onChanged} />
   const shared = card?.type === 'shared_from_team' ? card : null
+  const toGroup = card?.type === 'group_post'
   const react = async (emoji: string) => { try { await connectApi.react(conversation, message.message_uuid, token, emoji); onChanged() } catch { toast.error(tr('threads.plan.not_reacted', 'Couldn’t add that')) } }
   const copy = async () => { try { await navigator.clipboard.writeText(message.preview); toast.success(tr('threads.plan.copied', 'Copied')) } catch { toast.error(tr('threads.plan.not_copied', 'Couldn’t copy')) } }
   const mine = message.mine
@@ -277,6 +278,7 @@ function MessageRow({ message, first, topic, orgslug, token, thread, room, canSh
       <div className={cn('flex items-center gap-1', mine ? 'flex-row-reverse' : 'flex-row')}>
         <div className={cn('rounded-2xl px-3.5 py-2 text-sm leading-relaxed', mine ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-muted text-foreground', room === 'staff' && !mine && 'bg-amber-50 dark:bg-amber-500/10')}>
           {shared ? <span className={cn('mb-1 flex items-center gap-1 text-[11px] font-semibold', mine ? 'text-white/80' : 'text-muted-foreground')}><Share2 size={11} aria-hidden="true" />{tr('threads.plan.shared_from', 'Shared from My team · {{name}}', { name: shared.sender?.name || '' })}</span> : null}
+          {toGroup ? <span className={cn('mb-1 flex items-center gap-1 text-[11px] font-semibold', mine ? 'text-white/80' : 'text-muted-foreground')}><Users size={11} aria-hidden="true" />{tr('threads.plan.sent_to_group', 'Sent to the whole group')}</span> : null}
           <MessageText body={message.body} refs={message.refs} inPlan={thread.goal_uuid} />
         </div>
         <DropdownMenu>

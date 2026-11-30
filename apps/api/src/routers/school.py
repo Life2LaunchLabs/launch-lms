@@ -15,7 +15,7 @@ from src.services.orgs import records_requests, school_records
 from src.db.school import GroupStaffSet
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.school import directory, feed, group_chats, messaging, profile, reports, staff, support, threads, views
+from src.services.school import directory, feed, group_chats, messaging, profile, reports, staff, staff_home, support, threads, views
 
 router = APIRouter()
 DB = Depends(get_db_session)
@@ -128,6 +128,12 @@ async def person_thread(org_id: int, user_id: int, goal_uuid: str | None = None,
 @router.get("/orgs/{org_id}/threads/groups/{group_id}")
 async def group_thread(org_id: int, group_id: int, assignment_uuid: str | None = None, current_user: PublicUser = USER, db_session: Session = DB):
     return threads.group_thread(db_session, current_user, org_id, group_id, assignment_uuid)
+
+
+@router.get("/orgs/{org_id}/threads/home")
+async def staff_connect_home(org_id: int, current_user: PublicUser = USER, db_session: Session = DB):
+    """A staff member's Connect home: staff threads, their assignments, their recent threads (CN-80)."""
+    return staff_home.home(db_session, current_user, org_id)
 
 
 @router.get("/orgs/{org_id}/threads/staff")

@@ -10,7 +10,7 @@ from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
+from src.services.connect import chats, cohort, group_thread, home, inbox, linking, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -86,6 +86,21 @@ def _group_plan(org_id: int, assignment_uuid: str, db_session: Session = DB) -> 
 async def cohort_chat(org_id: int, assignment_uuid: str, audience: str = "staff", current_user: PublicUser = USER, db_session: Session = DB):
     """A group assignment's chat with its staff and the whole group (audience is kept for older callers). Read and post it as any chat."""
     return cohort.cohort_chat(db_session, current_user, org_id, assignment_uuid, audience)
+
+
+class GroupReplies(BaseModel):
+    replies: Literal["staff", "everyone", "staff_post"]
+
+
+@router.get("/orgs/{org_id}/assignments/{assignment_uuid}/replies")
+async def group_replies(org_id: int, assignment_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
+    """How learners reply in a group assignment's thread (CN-92): to staff only, to everyone, or not at all."""
+    return group_thread.settings(db_session, current_user, org_id, assignment_uuid)
+
+
+@router.put("/orgs/{org_id}/assignments/{assignment_uuid}/replies")
+async def set_group_replies(org_id: int, assignment_uuid: str, payload: GroupReplies, current_user: PublicUser = USER, db_session: Session = DB):
+    return group_thread.set_replies(db_session, current_user, org_id, assignment_uuid, payload.replies)
 
 
 @router.post("/chats/{conversation_uuid}/messages")
