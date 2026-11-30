@@ -35,7 +35,8 @@ export interface ContextThreadRowProps {
   /** Where it sits: "Lincoln High · Resume draft", "With Mom and Coach Dee · Projects". */
   context?: string | null
   /** The newest line, with who wrote it. */
-  latest?: { who?: string | null; text: string } | null
+  /** `room` names the room the line came from when it isn't the Main thread (CN-16): "My team", "Staff notes". */
+  latest?: { who?: string | null; text: string; room?: string | null } | null
   /** "20m", "Tue": when it last moved. */
   time?: string | null
   unread?: boolean
@@ -63,7 +64,7 @@ export function ContextThreadRow({ kind, title, context, latest, time, unread = 
       {context ? <span className="block truncate text-xs leading-5 text-muted-foreground">{context}</span> : null}
       <span className="flex items-center gap-2">
         <span className={cn('min-w-0 flex-1 truncate text-sm leading-5', unread ? 'text-foreground' : 'text-muted-foreground')}>
-          {latest ? <>{latest.who ? `${latest.who}: ` : ''}{latest.text}</> : <span className="italic">{tr('threads.row.nothing_yet', 'Nothing here yet')}</span>}
+          {latest ? <>{latest.room ? <span className="font-semibold">[{latest.room}] </span> : null}{latest.who ? `${latest.who}: ` : ''}{latest.text}</> : <span className="italic">{tr('threads.row.nothing_yet', 'Nothing here yet')}</span>}
         </span>
         {unread ? <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400"><span className="sr-only">{tr('threads.row.unread', 'Unread')}</span></span> : null}
       </span>

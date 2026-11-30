@@ -114,7 +114,9 @@ def thread_row(db: Session, conversation: Conversation, member: ConversationMemb
     sender = people.person(db, latest.sender_user_id) if latest and latest.sender_user_id else None
     return {
         "conversation_uuid": conversation.conversation_uuid, "context": context(db, conversation, viewer_id),
-        "latest": {"who": "You" if latest.sender_user_id == viewer_id else (sender or {}).get("name"), "text": chats._message_dict(db, latest, viewer_id)["preview"] or "", "room": latest.visibility} if latest else None,
+        "latest": {"who": "You" if latest.sender_user_id == viewer_id else (sender or {}).get("name"), "text": chats._message_dict(db, latest, viewer_id)["preview"] or "", "room": latest.visibility,
+                   # CN-16: a line from a room other than the Main thread says which room it came from.
+                   "room_name": rooms.room_label(conversation.kind, latest.visibility)} if latest else None,
         "time": latest.update_date if latest else conversation.last_message_at, "unread": unread, "status": member.status,
     }
 

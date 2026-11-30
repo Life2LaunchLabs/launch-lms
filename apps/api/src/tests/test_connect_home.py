@@ -140,6 +140,34 @@ def test_cn14_a_person_shows_who_they_are_and_shared_threads_but_no_private_chat
         assert home.person(db, _user(PARENT), "lee")["portfolio"] == {"username": "lee"}
 
 
+def test_cn16_a_latest_line_from_a_room_other_than_main_thread_says_which_room():
+    with _session() as db:
+        _, uuid = _setup(db)
+        # Lee's list: Pat's My team reply is the plan's latest line, so the row names My team.
+        plan = next(row for row in home.threads(db, _user(LEARNER))["threads"] if row["conversation_uuid"] == uuid)
+        assert plan["latest"]["text"] == "Proud of you" and plan["latest"]["room_name"] == "My team"
+        # The same row on the organization's page.
+        row = next(row for row in home.organization(db, _user(LEARNER), "org_1")["threads"] if row["conversation_uuid"] == uuid)
+        assert row["latest"]["room_name"] == "My team"
+        # Staff: their newest line is in Staff notes, named; a Main thread line names no room.
+        staff = next(row for row in home.threads(db, _user(COACH))["threads"] if row["conversation_uuid"] == uuid)
+        assert staff["latest"]["text"] == "Keep an eye on Lee" and staff["latest"]["room_name"] == "Staff notes"
+        chats.send(db, _user(COACH), uuid, "See you Monday", room=rooms.MAIN)
+        main = next(row for row in home.threads(db, _user(LEARNER))["threads"] if row["conversation_uuid"] == uuid)
+        assert main["latest"]["text"] == "See you Monday" and main["latest"]["room_name"] is None
+
+
+def test_cn16_staff_lists_name_the_room_of_a_staff_line():
+    from src.services.school import feed
+
+    for kind, room, label in (("goal", "staff", "Staff notes"), ("cohort", "staff", "Staff only"), ("school", "staff", "Staff only"),
+                              ("goal", "team", "My team"), ("goal", "all", None), ("team", "team", None), ("staff", "all", None)):
+        assert rooms.room_label(kind, room) == label
+    message = {"preview": "Keep an eye on Lee", "room": "staff", "sender": {"name": "Casey Coach"}, "mine": False}
+    assert feed._last_line(message, True, "goal") == "[Staff notes] Casey Coach: Keep an eye on Lee"
+    assert feed._last_line({**message, "room": "all"}, True, "goal") == "Casey Coach: Keep an eye on Lee"
+
+
 def test_cn20_all_threads_narrow_to_one_room():
     with _session() as db:
         _, uuid = _setup(db)

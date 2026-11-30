@@ -22,7 +22,8 @@ export interface ThreadContext {
 export interface ThreadRow {
   conversation_uuid: string
   context: ThreadContext
-  latest: { who: string | null; text: string; room: string } | null
+  /** `room_name` says which room the line is from when it isn't the Main thread (CN-16). */
+  latest: { who: string | null; text: string; room: string; room_name?: string | null } | null
   time: string | null
   unread: number
   status: string
