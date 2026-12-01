@@ -71,7 +71,7 @@ export function ProgressTrack({ done, total, toReview = 0, pastDue = 0, classNam
 export interface ActivityLineProps {
   title: string
   state: StepDotState
-  /** On the right: the status ("Approved"), or for a group "26 of 30" or "4 to review". */
+  /** On the right: the status ("Approved"). */
   label?: string | null
   /** The step's latest line: a review note, a reply, or for a group who did it last ("Eli M. turned it in"). */
   latest?: string | null
@@ -92,12 +92,13 @@ export function ActivityLine({ title, state, label, latest, progress, onOpen }: 
     {progress ? <span className="mt-1 flex items-center gap-2 pl-8 text-xs text-muted-foreground">
       <ProgressTrack {...progress} className="w-[88px] shrink-0" />
       <span className="min-w-0 truncate">{[tr('threads.step.n_of_total_done', '{{done}} of {{total}} done', { done: progress.done, total: progress.total }),
+        progress.toReview ? tr('threads.step.n_to_review', '{{count}} to review', { count: progress.toReview }) : null,
         progress.pastDue ? tr('threads.step.n_past_due', '{{count}} past due', { count: progress.pastDue }) : null].filter(Boolean).join(' · ')}</span>
     </span> : null}
     {latest ? <span className="ml-8 mt-1.5 block border-l-2 border-border pl-2.5 text-[13px] leading-5 text-muted-foreground">{latest}</span> : null}
   </>
   const shell = 'block w-full rounded-xl px-2.5 py-2.5 text-left'
-  return onOpen ? <button type="button" onClick={onOpen} data-activity-line="" aria-label={`${title}, ${label || statusDotLabel(state)}`}
+  return onOpen ? <button type="button" onClick={onOpen} data-activity-line="" aria-label={[title, label || statusDotLabel(state), progress ? progressLabel(progress) : null].filter(Boolean).join(', ')}
     className={cn(shell, 'hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]')}>{body}</button>
     : <div data-activity-line="" className={shell}>{body}</div>
 }

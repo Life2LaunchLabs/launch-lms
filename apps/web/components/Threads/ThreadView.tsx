@@ -22,6 +22,7 @@ import { useSchoolRecords } from '@components/Hooks/useSchoolRecords'
 import { AskedCard, GradeCard, JoinRequestCard, PastDueCard, PlanRequestCard, RequestCard, ReviewCard, turnInHref } from './ThreadCards'
 import { firstNameOf, goesBy, rosterName } from '@/lib/names'
 import { GroupRoomChip, GroupThreadInfo, groupStepView, groupThreadFeed, groupProgress, useAssignmentDetail } from './group/GroupThreadParts'
+import { personFromGroup } from './group/groupFeed'
 import { ProgressLine } from './library/StepItem'
 import PlanThread from './plan/PlanThread'
 
@@ -230,7 +231,9 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   // An assignment's own chat with the whole group, with its template's steps to filter by.
   const { data: cohort } = useSWR(token && focus ? connectKeys.cohortChat(orgId, focus, 'group') : null, () => connectApi.cohortChat(orgId, focus as string, 'group', token))
   const me = (useLHSession() as any)?.data?.user?.id as number | undefined
-  const openPerson = React.useCallback((person: PersonSummary) => onOpen?.({ kind: 'person', userId: person.id, plan: null, fromGroup: target.groupId }), [onOpen, target.groupId])
+  // CN-96: a learner opened from an assignment's thread opens on their plan from it, and on the step it was about.
+  const openPersonAt = React.useCallback((assignment?: string | null, stepKey?: string | null) => (person: PersonSummary) => onOpen?.(personFromGroup(person.id, target.groupId, assignment, stepKey)), [onOpen, target.groupId])
+  const openPerson = React.useMemo(() => openPersonAt(focus, step), [openPersonAt, focus, step])
   const { data: detail } = useAssignmentDetail(orgId, focus, token)
   const [info, setInfo] = React.useState(false)
   const [room, setRoom] = React.useState<'all' | 'staff'>('all')
@@ -242,9 +245,9 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
     if (!thread || filter === 'staff_only') return []
     const cards: TimelineItem[] = []
     if (filter === 'all' || filter === 'past_due') cards.push(...thread.past_due.filter((line) => !step || line.step_key === step).map((line) => ({ key: `due:${line.assignment_uuid}:${line.step_key}`,
-      at: `${line.due_date || ''}T23:59:00`, node: <PastDueCard line={line} orgId={orgId} token={token} onPerson={openPerson} /> })))
+      at: `${line.due_date || ''}T23:59:00`, node: <PastDueCard line={line} orgId={orgId} token={token} onPerson={openPersonAt(line.assignment_uuid || focus, line.step_key)} /> })))
     return cards
-  }, [thread, filter, step, orgId, token, openPerson])
+  }, [thread, filter, step, focus, orgId, token, openPersonAt])
   // On an assignment the thread works like a learner's plan thread (CN-91, CN-95): each step once, or one step's view.
   const planTimeline = React.useMemo<TimelineItem[]>(() => {
     if (!thread || !focus || room === 'staff') return []
@@ -261,7 +264,7 @@ function GroupThreadView({ target, orgId, orgslug, token, actions, onOpen, onPro
   const grading = focus && (filter === 'all' || filter === 'review') ? Object.entries(thread.to_review || {}).filter(([key, count]) => count > 0 && (!step || key === step)).map(([key, count]) =>
     <GradeCard key={`grade:${key}`} count={count} title={cohort?.topic.steps.find((item) => item.step_uuid === key)?.title || 'this step'}
       href={getUriWithOrg(orgslug, routePaths.org.admin.planReview({ assignment: focus, objective: key, from: 'group', group: thread.group.id }))} />) : []
-  const cards = [...grading, ...(filter === 'all' || filter === 'questions' ? asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPerson}
+  const cards = [...grading, ...(filter === 'all' || filter === 'questions' ? asked.map((item) => <AskedCard key={item.step_key || item.title} item={item} onPerson={openPersonAt(focus, item.step_key || step)}
     onAnswer={focus && chatUuid ? async (body) => { await connectApi.send(chatUuid, body, token, { scope: { goal_uuid: focus, step_uuid: item.step_key || undefined } }); await refresh() } : undefined} />) : [])]
   const header = <Header art={<Mark icon={Users} />} title={thread.group.name} sub={sub} onProfile={onProfile ? () => onProfile({ groupId: thread.group.id }) : undefined}
       actions={<><button type="button" onClick={() => setInfo(true)} aria-label="Thread info" title="Thread info" className="grid h-9 w-9 place-items-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]"><Info size={18} aria-hidden="true" /></button>{actions}</>} />

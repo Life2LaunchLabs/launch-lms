@@ -60,9 +60,9 @@ describe('D-1 revised: one step item for a learner or a group', () => {
 
   test('a learner row and a group row look the same; the group adds a progress line', () => {
     const learner = render(<ActivityLine title="Resume draft" state="review" label="Turned in" latest="Here it is" onOpen={() => {}} />)
-    const group = render(<ActivityLine title="Resume draft" state="review" label="6 to review" latest="Omar B. turned it in" progress={{ done: 12, total: 30, toReview: 6, pastDue: 3 }} onOpen={() => {}} />)
+    const group = render(<ActivityLine title="Resume draft" state="review" latest="Omar B. turned it in" progress={{ done: 12, total: 30, toReview: 6, pastDue: 3 }} onOpen={() => {}} />)
     expect(text(learner)).toBe('Resume draft Turned in Here it is')
-    expect(text(group)).toBe('Resume draft 6 to review 12 of 30 done · 3 past due Omar B. turned it in')
+    expect(text(group)).toBe('Resume draft 12 of 30 done · 6 to review · 3 past due Omar B. turned it in')
     expect(group).toContain('aria-label="12 of 30 done, 6 to review, 3 past due"')
     expect(learner).not.toContain('role="img"')
   })

@@ -109,3 +109,11 @@ export function groupFeed({ steps, total, ended, toReview, pastDue, latest, acti
 }
 
 const GATHER_MS = 6 * 60 * 60 * 1000
+
+/**
+ * CN-96: where a learner opened from a group's thread lands: on an assignment, their plan from it and the step it was
+ * about (the person view settles on both); always with a way back to the group (CN-110).
+ */
+export function personFromGroup(userId: number, groupId: number, assignment?: string | null, stepKey?: string | null) {
+  return { kind: 'person' as const, userId, plan: null, assignment: assignment || null, stepKey: assignment ? stepKey || null : null, fromGroup: groupId }
+}
