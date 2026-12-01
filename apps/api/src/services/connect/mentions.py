@@ -58,10 +58,12 @@ def _candidates(db: Session, conversation: Conversation) -> set[int]:
     return found
 
 
-def readers(db: Session, conversation: Conversation, room: str, topic_id: int | None = None, among: set[int] | None = None) -> set[int]:
-    """Who would read a message written now in this room (and topic) of the thread, by the thread's own rules.
+def readers(db: Session, conversation: Conversation, room: str, topic_id: int | None = None, among: set[int] | None = None,
+            sender_id: int | None = None) -> set[int]:
+    """Who would read a message this person writes now in this room (and topic) of the thread, by the thread's own rules.
 
-    A trial message is written and taken back, so the answer is the one the thread gives its real messages.
+    A trial message is written by them and taken back, so the answer is the one the thread gives their real messages: a
+    learner's reply to staff in a group thread is read by staff and its writer (CN-92), so the writer must be the sender.
     """
     from src.services.connect import notify, rooms
 
@@ -74,7 +76,7 @@ def readers(db: Session, conversation: Conversation, room: str, topic_id: int | 
     now = _stamp()
     trial = db.begin_nested()
     try:
-        probe = ConversationMessage(message_uuid="chat_message_mention_probe", conversation_id=int(conversation.id), sender_user_id=None,  # type: ignore[arg-type]
+        probe = ConversationMessage(message_uuid="chat_message_mention_probe", conversation_id=int(conversation.id), sender_user_id=sender_id,  # type: ignore[arg-type]
                                     kind="text", body="", visibility=room, topic_id=topic_id, creation_date=now, update_date=now)
         db.add(probe)
         db.flush()
@@ -86,7 +88,7 @@ def readers(db: Session, conversation: Conversation, room: str, topic_id: int | 
 
 def mentionable(db: Session, conversation: Conversation, sender_id: int, room: str, topic_id: int | None = None, among: set[int] | None = None) -> set[int]:
     """Who this person may mention in this room: its readers but themselves, and for a learner only staff and their team."""
-    found = readers(db, conversation, room, topic_id, among) - {sender_id}
+    found = readers(db, conversation, room, topic_id, among, sender_id) - {sender_id}
     limit = learner_limit(db, conversation, sender_id)
     return found if limit is None else found & limit
 
@@ -117,7 +119,7 @@ def offered(db: Session, current_user: PublicUser, conversation_uuid: str, room:
         return []
     where = visibility.STAFF if staff_only else stored or visibility.ALL
     topic_id = int(topic.id) if topic else None  # type: ignore[arg-type]
-    if not readers(db, conversation, where, topic_id, {int(current_user.id)}):  # type: ignore[arg-type]
+    if not readers(db, conversation, where, topic_id, {int(current_user.id)}, int(current_user.id)):  # type: ignore[arg-type]
         return []
     among = None
     if conversation.kind == rooms.GOAL:
