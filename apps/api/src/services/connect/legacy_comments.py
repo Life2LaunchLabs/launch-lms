@@ -15,9 +15,8 @@ from sqlmodel import Session, select
 
 from src.db.conversations import Conversation, ConversationMessage
 from src.db.goals import Goal, GoalStep
-from src.services.connect import workspace
+from src.services.connect import rooms, workspace
 from src.services.goals.sharing_roles import _stamp
-from src.services.school import chats as school_chats
 
 GOALCOMMENT = sa.Table(
     "goalcomment", sa.MetaData(),
@@ -33,17 +32,17 @@ GOALCOMMENT = sa.Table(
 
 
 def _chat(db: Session, goal: Goal) -> Conversation:
-    if workspace._external(goal):
-        return school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
     conversation = workspace._goal_chat(db, goal, create=True)
     if conversation:
+        # Everyone on the plan now could read these comments before: they keep them.
+        rooms.sync(db, conversation, goal, from_start=True)
         return conversation
     now = _stamp()
     conversation = Conversation(conversation_uuid=f"chat_{uuid4()}", kind=workspace.GOAL, direct_key=workspace._goal_key(int(goal.id)), title=goal.title,  # type: ignore[arg-type]
                                 org_id=goal.org_id, created_by_user_id=goal.owner_user_id, creation_date=now, update_date=now)
     db.add(conversation)
     db.flush()
-    workspace._set_members(db, conversation, workspace._goal_people(db, goal))
+    rooms.sync(db, conversation, goal, from_start=True)
     return conversation
 
 
@@ -61,6 +60,8 @@ def move_all(db: Session) -> int:
         steps = {step.step_uuid for step in db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id)).all()}
         threads = {int(row["id"]): row["step_uuid"] for row in comments}
         newest = conversation.last_message_at or ""
+        # An organization's plan talked where its staff read; a personal plan with the learner's team.
+        room = rooms.MAIN if rooms.external(goal) else rooms.TEAM
         for row in comments:
             step_uuid = threads.get(int(row["parent_id"])) if row["parent_id"] else row["step_uuid"]
             on_step = step_uuid if step_uuid in steps else None
@@ -69,7 +70,7 @@ def move_all(db: Session) -> int:
             stamp = row["update_date"] or row["creation_date"]
             message = ConversationMessage(
                 message_uuid=f"chat_message_{uuid4()}", conversation_id=int(conversation.id), sender_user_id=row["author_user_id"],  # type: ignore[arg-type]
-                kind="text", body=f"{token} {row['body']}", refs=[ref], creation_date=row["creation_date"], update_date=stamp,
+                kind="text", body=f"{token} {row['body']}", refs=[ref], visibility=room, creation_date=row["creation_date"], update_date=stamp,
             )
             db.add(message)
             db.flush()

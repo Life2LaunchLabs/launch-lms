@@ -25,16 +25,13 @@ import HubResourceTray from '../resources/HubResourceTray'
 import { asAdvisorResource } from '../resources/HubResourceContext'
 import { addHubContextResource, addHubContextResources, hubAdvisorHistory, inferHubResponseKind, newHubTranscriptResources, removeHubContextResource, restoreSubmittedDraft } from '@services/hub/interaction'
 import { buildHubRunTimeline, mergePendingHubEditOperations, placeHubRunTimeline, recoverHubEditOperations, unreviewedSuggestions } from './editRunTimeline'
-import EndSessionDialog from './EndSessionDialog'
+import EndSessionDialog from './EndSessionDialog'; import { advisorErrorMessage } from './advisorError'
 import useHubMemory from './useHubMemory'
 import useHubEditRun from './useHubEditRun'
+import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
+import useCoachRoom from '../coach/useCoachRoom'; import { planContext } from '@services/hub/coachRooms'
 
 import { tr } from '@/lib/tr'
-function advisorErrorMessage(error: any) {
-  if (error?.status === 422) return 'I couldn’t send that turn. Please try again—your message is still here.'
-  return error?.message || tr('lit.hub_conversation.the_advisor_is_temporarily_unavailable', 'The advisor is temporarily unavailable. Your message has been restored.')
-}
-
 type HubConversationProps = {
   orgslug: string
   /** True while the coach is out; sending is only allowed then (continuations aside). */
@@ -97,6 +94,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
   const reportError = useCallback((message: string) => setError(message), [])
   const memory = useHubMemory(org?.id, accessToken, reportError)
   const editing = useHubEditRun({ hub, orgslug, orgId: org?.id, accessToken, messages, onError: reportError })
+  const coach = useCoachRoom({ orgId: org?.id, token: accessToken, onError: reportError })
 
   useEffect(() => { onStartedChange(conversationStarted) }, [conversationStarted, onStartedChange])
 
@@ -136,6 +134,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       setConversationUuid(conversation.conversation_uuid)
       setConversationTitle(conversation.title)
       setContextResources(conversation.context_resources)
+      coach.setChatTags(conversation.contexts || [])
       setPendingResources([])
       setTrayUuid(openResources ? conversation.context_resources.at(-1)?.resource_uuid ?? null : null)
       introducedResourceUuidsRef.current = new Set(restored.flatMap((message) => (message.resources || []).map((resource) => resource.resource_uuid)))
@@ -195,6 +194,10 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
   useEffect(() => {
     if (!intent || !accessToken || !org?.id || !memory.loaded) return
     onIntentConsumed()
+    if (intent.room) {
+      const key = intent.room
+      endingSession(() => { resetChat(); coach.openRoom(key) })
+    }
     if (intent.conversation && intent.conversation !== conversationUuid) void openConversation(intent.conversation)
     if (intent.resource) {
       const uuid = intent.resource.startsWith('resource_') ? intent.resource : `resource_${intent.resource}`
@@ -203,15 +206,18 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
     if (intent.starter) {
       const starter = intent.starter
       endingSession(() => {
-        resetChat()
+        resetChat(); coach.startFrom(intent.from || null)
         starterRef.current = starter
         messageSequenceRef.current += 1
         setMessages([{ id: `opener-${messageSequenceRef.current}`, role: 'assistant', content: starter.opener, createdAt: new Date().toISOString() }])
         window.requestAnimationFrame(() => composerRef.current?.focus())
       })
     } else if (intent.prompt?.trim()) {
-      pendingSubmissionRef.current = { content: intent.prompt, preserveDraft: true, allowHidden: true }
-      window.requestAnimationFrame(() => composerRef.current?.submit())
+      const { prompt: content, from } = intent
+      const ask = () => { pendingSubmissionRef.current = { content, preserveDraft: true, allowHidden: true }; window.requestAnimationFrame(() => composerRef.current?.submit()) }
+      // Asked from a context (a plan's step): a new chat about it, not a turn in whatever chat was open (CN-75).
+      if (from) endingSession(() => { resetChat(); coach.openRoom(null); coach.startFrom(from); ask() })
+      else ask()
     } else window.requestAnimationFrame(() => composerRef.current?.focus())
   }, [intent, accessToken, org?.id, memory.loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -235,7 +241,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
     // A conversation still loading (a resumed one) must not land over the new chat.
     loadSequence.current += 1
     setConversationLoading(false)
-    setMessages([]); setConversationUuid(null); setConversationTitle(''); setContextResources([]); setPendingResources([]); setTrayUuid(null)
+    setMessages([]); setConversationUuid(null); setConversationTitle(''); setContextResources([]); setPendingResources([]); setTrayUuid(null); coach.setChatTags([]); coach.startFrom(null)
     introducedResourceUuidsRef.current.clear()
     setDraft(''); setError('')
     starterRef.current = null
@@ -283,6 +289,8 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    // A new chat sent from a room starts tagged with it (CN-71), or with the context it was started from (CN-75).
+    const newChatContexts = coach.newChatTags(conversationUuid), startedFrom = coach.newChatStart(conversationUuid)
     const pending = pendingSubmissionRef.current
     pendingSubmissionRef.current = null
     const content = (pending?.content || draft).trim()
@@ -312,20 +320,22 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       setPendingResources(submittedResources)
       if (!pending?.preserveDraft) setDraft((current) => restoreSubmittedDraft(current, content))
     }
+    let sentTo: string | undefined
     try {
       if (!starter && inferHubResponseKind(content) === 'search') {
         const persisted = await recordHubSearch(org.id, content, accessToken, {
           conversationUuid: conversationUuid || undefined, resourceUuids: contextResources.map((resource) => resource.resource_uuid),
           learnerResourceUuids: submittedResources.map((resource) => resource.resource_uuid), surface: pageSurface(), signal: controller.signal,
+          contexts: newChatContexts, startedFrom,
         })
         if (!alive.current) return
         setMessages([...previousMessages,
           userMessage(persisted.user_message_uuid, persisted.user_message_created_at, { page_context: persisted.page_context }),
           { id: persisted.assistant_message_uuid, role: 'assistant', content: '', searchQuery: content, createdAt: persisted.assistant_message_created_at, page_context: persisted.page_context },
         ])
-        setConversationUuid(persisted.conversation_uuid); setConversationTitle(persisted.title); rememberConversation(persisted.conversation_uuid)
+        setConversationUuid(persisted.conversation_uuid); setConversationTitle(persisted.title); rememberConversation(persisted.conversation_uuid); sentTo = persisted.conversation_uuid
       } else {
-        const response = await askHubAdvisor(org.id, [...history, { role: 'user', content }], accessToken, contextResources.map((resource) => resource.resource_uuid), conversationUuid || undefined, submittedResources.map((resource) => resource.resource_uuid), pageSurface(), controller.signal, starter || undefined)
+        const response = await askHubAdvisor(org.id, [...history, { role: 'user', content }], accessToken, contextResources.map((resource) => resource.resource_uuid), conversationUuid || undefined, submittedResources.map((resource) => resource.resource_uuid), pageSurface(), controller.signal, starter || undefined, newChatContexts, startedFrom)
         if (!alive.current) return
         if (starter && starterRef.current === starter) starterRef.current = null
         const transcriptResources = newHubTranscriptResources(introducedResourceUuidsRef.current, response.resources)
@@ -337,12 +347,13 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         setContextResources((current) => addHubContextResources(current, response.resources))
         hub?.setEditOperations((current) => mergePendingHubEditOperations(current, response.edit_operations || [], response.edit_run || hub.editRun))
         if (response.edit_run) hub?.setEditRun(response.edit_run)
-        setConversationUuid(response.conversation_uuid); setConversationTitle(response.title); rememberConversation(response.conversation_uuid)
+        setConversationUuid(response.conversation_uuid); setConversationTitle(response.title); rememberConversation(response.conversation_uuid); sentTo = response.conversation_uuid
         if (continuationInFlightRef.current) {
           hub?.removeEditContinuation(continuationInFlightRef.current)
           continuationInFlightRef.current = null
         }
       }
+      const shown = loadSequence.current; coach.sent(newChatContexts.length > 0, sentTo, startedFrom, () => alive.current && shown === loadSequence.current)  // another chat opened moves it on
       onReply()
       await refreshHistory()
     } catch (requestError: any) {
@@ -428,7 +439,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
   const pick = (content: string) => { pendingSubmissionRef.current = { content, preserveDraft: true }; composerRef.current?.submit() }
   // On a goal, Coach's notes on it show as cards: before anything else, or after the conversation.
   const noteGoal = hub?.surface?.hint.surface === 'goal' ? hub.surface.hint.entity_id : undefined
-  const notes = noteGoal ? <CoachNoteCards goalUuid={noteGoal} orgslug={orgslug} token={accessToken} disabled={busy} onAsk={pick} /> : null
+  const notes = noteGoal ? <CoachNoteCards goalUuid={noteGoal} orgslug={orgslug} token={accessToken} disabled={busy} onAsk={(prompt, note) => { if (!conversationUuid) coach.startFrom(planContext(note.goal_uuid)); pick(prompt) }} /> : null
   // The memory choice scrolls with the conversation instead of docking over it: on a phone the docked
   // card covered Coach's answer until it was answered (FEED-239).
   const memoryNotice = memory.visible ? <HubMemoryNotice orgslug={orgslug} enabled={memory.enabled} saving={memory.saving} onSave={memory.onSave}
@@ -454,7 +465,11 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
     <div ref={scrollRef} className={`scrollbar-subtle absolute inset-x-0 bottom-0 overflow-y-auto overscroll-contain scroll-smooth ${hub?.editRun?.status === 'active' ? 'top-[5.25rem]' : 'top-14'}`}>
       <div className="min-h-full w-full px-3 pt-4 sm:px-4" style={{ paddingBottom: Math.max(composerHeight + 88 + (libraryOpen ? 290 : 0) + (hub?.editReviewItems.length ? 58 : 0), overlayHeight + 40) }}>
         <div className="space-y-6" aria-live="polite" aria-busy={busy}>
-          {!conversationStarted ? <>{memoryNotice}{notes}<HubHome orgslug={orgslug} token={accessToken} disabled={busy} conversations={conversations} historyLoading={historyLoading} onHistoryOpen={refreshHistory} onSelect={openConversation} onOpenResources={(uuid) => void openConversation(uuid, true)} onPick={pick} /></> : null}
+          {coach.barContext ? <CoachRoomBar context={coach.barContext} chatTitle={conversationStarted ? conversationTitle || tr('coach.room.new_chat', 'New chat') : null} chatCount={coach.roomChatCount}
+            onBack={() => endingSession(() => { resetChat(); coach.openRoom(null) })} onAllChats={() => endingSession(resetChat)} /> : null}
+          {conversationUuid ? <ChatTags orgId={org?.id} token={accessToken} tags={coach.chatTags} disabled={busy} onChange={(keys) => coach.saveTags(conversationUuid, keys, () => alive.current)} /> : null}
+          {!conversationStarted && coach.roomKey ? <CoachRoom orgId={org?.id} token={accessToken} contextKey={coach.roomKey} disabled={busy} refreshKey={coach.refresh} onOpenChat={(uuid) => void openConversation(uuid)} onLoaded={coach.roomLoaded} /> : null}
+          {!conversationStarted && !coach.roomKey ? <>{memoryNotice}{notes}<HubHome orgslug={orgslug} orgId={org?.id} token={accessToken} disabled={busy} roomsRefresh={coach.refresh} onOpenRoom={(context) => coach.openRoom(context.key, context)} onSelect={openConversation} onPick={pick} /></> : null}
           {conversationLoading ? <div className="py-16 text-center text-sm text-muted-foreground" role="status">{tr('coach.hub_conversation.loading_conversation', 'Loading conversation…')}</div> : null}
           <HubThread
             messages={messages} timelineSlots={timelineSlots} editRun={hub?.editRun || null} editObjects={hub?.editRun?.objects || []}
@@ -475,6 +490,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       ref={composerRef} orgslug={orgslug} orgId={org?.id} accessToken={accessToken} draft={draft} setDraft={setDraft} onSubmit={submit}
       onStop={() => advisorAbortRef.current?.abort()} sending={sending} loading={conversationLoading} onHeightChange={setComposerHeight} onOverlayHeightChange={setOverlayHeight}
       reviewItems={hub?.editReviewItems || []} onReview={editing.pointTo} conversationStarted={conversationStarted}
+      placeholder={conversationStarted ? undefined : coach.placeholder}
       contextResources={contextResources} onOpenTray={() => setTrayUuid(contextResources.at(-1)?.resource_uuid ?? null)}
       libraryOpen={libraryOpen} setLibraryOpen={setLibraryOpen} onAddResource={addResource}
       onBrowse={() => { router.push(getUriWithOrg(orgslug, '/discover?type=resources')); if (window.matchMedia('(max-width: 767px)').matches) hub?.tuck() }}

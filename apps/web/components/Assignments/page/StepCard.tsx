@@ -27,7 +27,8 @@ export interface StepCardContext {
   /** Where staff review this step's work. */
   reviewHref: (stepKey: string) => string // eslint-disable-line no-unused-vars
   onMessageStep: (stepKey: string) => void // eslint-disable-line no-unused-vars
-  onMessageLearner: (person: AssignmentPerson) => void // eslint-disable-line no-unused-vars
+  /** Message one learner, on this step when one is given (CN-96). */
+  onMessageLearner: (person: AssignmentPerson, stepKey?: string) => void // eslint-disable-line no-unused-vars
 }
 
 const CHIP = 'inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold [&_svg]:h-4 [&_svg]:w-4'
@@ -83,7 +84,7 @@ export default function StepCard({ step, open, onToggle, ctx }: { step: Assignme
         </button> : null}
       </div>
       {lateOpen && needs.late.length ? <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        {needs.late.map((id) => detail.people[String(id)]).filter(Boolean).map((person) => <button key={person.id} type="button" onClick={() => ctx.onMessageLearner(person)}
+        {needs.late.map((id) => detail.people[String(id)]).filter(Boolean).map((person) => <button key={person.id} type="button" onClick={() => ctx.onMessageLearner(person, step.key)}
           className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card pl-1 pr-3 text-[13px] font-semibold hover:bg-muted">
           <PersonTile person={person} size="sm" />{personLabel(person)}
         </button>)}
@@ -95,7 +96,8 @@ export default function StepCard({ step, open, onToggle, ctx }: { step: Assignme
   </div>
 }
 
-function StepBody({ step, ctx }: { step: AssignmentStep; ctx: StepCardContext }) {
+/** What learners read on a step, Try it, and the staff instructions; also in the group step's thread (CN-95). */
+export function StepBody({ step, ctx }: { step: AssignmentStep; ctx: Pick<StepCardContext, 'detail' | 'orgId' | 'orgslug' | 'token'> }) {
   const [trying, setTrying] = React.useState(false)
   const [guide, setGuide] = React.useState(false)
   const materials = (step.materials || []) as StepMaterial[]

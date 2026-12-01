@@ -7,7 +7,7 @@ from fastapi import HTTPException
 
 from src.db.goal_templates import StepSchedule
 from src.db.goals import StepStatus, StepSubmission
-from src.services.connect import chats
+from src.services.connect import chats, workspace
 from src.services.goals import assignment_views, assignments, goals
 from src.services.school import chats as school_chats
 from src.tests.test_goal_assignments_admin import COACH, ESSAY, VISIT, _assign, _goal, _goal_step, _session
@@ -91,7 +91,7 @@ def test_unread_learner_questions_need_staff_until_they_read_them():
     with _session() as db:
         uuid = _assign(db, ESSAY)["assignment_uuid"]
         mine = _goal(db, LEARNER, uuid)
-        feed = school_chats.find(db, 1, LEARNER)
+        feed = workspace.chat_for_goal(db, mine, create=False)
         assert feed is not None
         chats.mark_read(db, _user(ADMIN), feed.conversation_uuid)
         chats.send(db, _user(LEARNER), feed.conversation_uuid, "How long should it be?",

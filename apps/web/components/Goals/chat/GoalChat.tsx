@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/lib/utils'
 import { useHub } from '@components/Hub/HubContext'
 import ChatWorkspace, { type ChatSource } from '@components/Connect/workspace/ChatWorkspace'
+import PlanThread from '@components/Threads/plan/PlanThread'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { connectApi, connectKeys, type GoalChat as GoalChatData } from '@services/connect/connect'
 import { can, type Goal, type Step } from '@services/goals/types'
@@ -130,6 +131,12 @@ function GoalChatPanel({ chat, stepUuid, token, orgslug, onOpenPlan, onClose }: 
   const [home, setHome] = React.useState<Element | null>(null)
   React.useEffect(() => setHome(document.querySelector('.hub-shell') || document.body), [])
   if (!home) return null
+  if ('chatUuid' in chat.source) {
+    // Every plan talks in its own thread now (TH-7): its rooms, steps as subthreads and thread info.
+    return createPortal(<aside aria-label={`${chat.chat.title || tr('lit.goal_chat.chat', 'Chat')} about ${chat.about}`} className="side-chat-panel">
+      <PlanThread key={`${chat.key}:${stepUuid || ''}`} goalUuid={chat.topicUuid} token={token} orgslug={orgslug} initialStep={stepUuid} onClose={onClose} />
+    </aside>, home)
+  }
   return createPortal(<aside aria-label={`${chat.chat.title || tr('lit.goal_chat.chat', 'Chat')} about ${chat.about}`} className="side-chat-panel">
     <ChatWorkspace key={`${chat.key}:${stepUuid || ''}`} source={chat.source} orgslug={orgslug} token={token} initialFilter={{ goal_uuid: chat.topicUuid, step_uuid: stepUuid || undefined }}
       onOpenPlan={onOpenPlan}

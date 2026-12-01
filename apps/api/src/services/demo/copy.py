@@ -53,7 +53,7 @@ portfoliodocument portfolioimport resumeversion
 CONVERSATION_CHILDREN = frozenset(
     """
 hubconversationmessage hubconversationmessageresource hubconversationresource
-hubmemorysource hubconversationmessagememory hubeditrunevent hubeditobjectstate
+hubconversationcontext hubmemorysource hubconversationmessagememory hubeditrunevent hubeditobjectstate
 """.split()
 )
 COPYABLE = (

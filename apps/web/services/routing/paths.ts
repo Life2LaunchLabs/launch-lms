@@ -138,6 +138,15 @@ export const routePaths = {
     epp: (school?: string) => withQuery('/epp', { org: school || null }),
     connect: () => '/connect',
     chat: (conversationUuid: string) => `/connect/${encodeURIComponent(conversationUuid)}`,
+    /** All threads (CN-12, CN-20). */
+    threads: () => '/connect/threads',
+    /** An organization the learner works with, from their side (CN-13). */
+    connectOrg: (orgUuid: string) => `/connect/org/${encodeURIComponent(orgUuid)}`,
+    /** Someone the learner shares threads with (CN-14). */
+    connectPerson: (username: string) => `/connect/people/${encodeURIComponent(username)}`,
+    /** Your team (TH-3), and what one member can see. */
+    team: () => '/connect/team',
+    teamMember: (userUuid: string) => `/connect/team/${encodeURIComponent(userUuid)}`,
     /** One invitation to a plan, where its email links: opens the chat it waits in. */
     invitation: (invitationUuid: string) => `/connect/invitation/${encodeURIComponent(invitationUuid)}`,
     portfolioProjects: () => '/portfolio/projects',
@@ -193,9 +202,9 @@ export const routePaths = {
       plans: (tab: PlansTabId = 'plans') => PLANS_TAB_PATHS[tab],
       assignments: () => PLANS_TAB_PATHS.assignments,
       // The grading stack: `objective` is a step's template key (step_key), `planObjective` one goal step's uuid.
-      // From 'assignment' it goes back to the assignment rather than the list.
-      planReview: (params: { assignment: string; objective?: string | null; planObjective?: string | null; activity?: string | null; focus?: string | null; from?: 'assignment' | null }) =>
-        withQuery('/admin/plans/review', { assignment: params.assignment, step_key: params.objective, step: params.planObjective, activity: params.activity, focus: params.focus, from: params.from }),
+      // From 'assignment' it goes back to the assignment rather than the list; from 'group', to that group's step (CN-101).
+      planReview: (params: { assignment: string; objective?: string | null; planObjective?: string | null; activity?: string | null; focus?: string | null; from?: 'assignment' | 'group' | null; group?: number | null }) =>
+        withQuery('/admin/plans/review', { assignment: params.assignment, step_key: params.objective, step: params.planObjective, activity: params.activity, focus: params.focus, from: params.from, group: params.group ? String(params.group) : null }),
       // One assignment (a template handed to a group or a person): its plan, or its learners.
       planAssignment: (assignmentUuid: string, subpage: 'plan' | 'learners' = 'plan') => subpage === 'plan'
         ? `/admin/plans/assignments/${encodeURIComponent(assignmentUuid)}` : `/admin/plans/assignments/${encodeURIComponent(assignmentUuid)}/${subpage}`,
@@ -209,7 +218,9 @@ export const routePaths = {
        */
       threads: {
         root: (params?: { invite?: 'learner' | 'staff' }) => withQuery('/admin/threads', params),
-        person: (userId: number, plan?: string | null, step?: string | null) => withQuery(`/admin/threads/people/${userId}`, { plan, step }),
+        /** A learner's thread; from an assignment, its plan there and a step by template key (CN-96). */
+        person: (userId: number, plan?: string | null, step?: string | null, fromGroup?: number | null, from?: { assignment?: string | null; stepKey?: string | null }) =>
+          withQuery(`/admin/threads/people/${userId}`, { plan, step, from_group: fromGroup ? String(fromGroup) : null, assignment: from?.assignment, step_key: from?.assignment ? from.stepKey : null }),
         group: (groupId: number, plan?: string | null, step?: string | null) => withQuery(`/admin/threads/groups/${groupId}`, { plan, step }),
         staff: () => '/admin/threads/staff',
         org: () => '/admin/threads/org',

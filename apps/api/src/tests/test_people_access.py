@@ -8,6 +8,7 @@ from src.db.life_plans import LifePlan
 from src.db.portfolio_people import PersonAccess, PersonLink
 from src.db.portfolio_records import ContactWrite
 from src.services import people_access, portfolio_people, portfolio_records as records
+from src.services.connect import team
 from src.services.life_plans import plans
 from src.tests.test_goals import LEARNER, OTHER, _user
 from src.tests.test_portfolio_people import _session as _people_session
@@ -28,12 +29,16 @@ def test_a_person_with_an_account_gets_two_switches_and_sees_only_what_is_on():
     with _session() as db:
         _plan(db)
         sam = people_access.add_account(PersonLink(handle="@sam"), _user(LEARNER), db)
-        assert sam["account"] == {"username": "sam", "user_uuid": _user(OTHER).user_uuid, "portfolio": False, "plans": False}
+        assert sam["account"] == {"username": "sam", "user_uuid": _user(OTHER).user_uuid, "portfolio": False, "plans": False, "invited": False}
         with pytest.raises(HTTPException):
             plans.shared_plan(db, _user(OTHER), _user(LEARNER).user_uuid)
 
         # Plans on, portfolio off: the budget opens but the private portfolio stays closed.
         sam = people_access.set_access(sam["contact_uuid"], PersonAccess(plans=True), _user(LEARNER), db)
+        # CN-51: nothing opens until Sam accepts.
+        with pytest.raises(HTTPException):
+            plans.shared_plan(db, _user(OTHER), _user(LEARNER).user_uuid)
+        team.answer(db, _user(OTHER), "user_2", True)
         assert sam["account"]["plans"] and not sam["account"]["portfolio"]
         assert plans.shared_plan(db, _user(OTHER), _user(LEARNER).user_uuid)["plan"]["plan_uuid"] == "lp_1"
         assert [person["username"] for person in plans.shared_plans(db, _user(OTHER))] == ["lee"]
@@ -61,6 +66,7 @@ def test_someone_without_an_account_can_be_linked_and_removing_them_takes_access
         linked = people_access.link(grandpa["contact_uuid"], PersonLink(handle="@sam"), _user(LEARNER), db)
         assert linked["account"]["username"] == "sam"
         people_access.set_access(grandpa["contact_uuid"], PersonAccess(plans=True), _user(LEARNER), db)
+        team.answer(db, _user(OTHER), "user_2", True)
         assert plans.shared_plan(db, _user(OTHER), _user(LEARNER).user_uuid)
 
         records.delete_contact(grandpa["contact_uuid"], _user(LEARNER), db)

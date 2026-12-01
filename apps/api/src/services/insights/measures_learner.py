@@ -56,7 +56,11 @@ def _days_active(ctx: Ctx, since: date | None) -> list[Fact]:
 
 
 def _check_ins(ctx: Ctx, since: date | None) -> list[Fact]:
-    """Messages staff wrote in conversations the learner is in, that the learner can read."""
+    """Messages staff typed in conversations the learner is in, that the learner can read.
+
+    Cards (plan invitations, progress and group notices) are stored with a staff member as sender but
+    nobody wrote them, so they are left out.
+    """
     if ctx.scope.kind != "learner":
         return []
     learner = int(ctx.scope.id)  # type: ignore[arg-type]
@@ -66,7 +70,7 @@ def _check_ins(ctx: Ctx, since: date | None) -> list[Fact]:
         .join(ConversationMember, ConversationMember.conversation_id == Conversation.id)
         .where(Conversation.org_id == ctx.org_id, ConversationMember.user_id == learner, ConversationMessage.visibility == "all",
                col(ConversationMessage.sender_user_id).in_(staff), ConversationMessage.sender_user_id != learner,
-               ConversationMessage.creation_date >= _iso(since))
+               ConversationMessage.kind != "card", ConversationMessage.creation_date >= _iso(since))
     ).all()
     return [Fact(learner, day, {}) for stamp in rows if (day := as_date(stamp))]
 

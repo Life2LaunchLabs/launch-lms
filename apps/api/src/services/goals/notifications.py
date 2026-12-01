@@ -43,7 +43,14 @@ def _base(goal: Goal, step: GoalStep) -> dict:
 def on_step_status(db: Session, goal: Goal, step: GoalStep, progress: StepProgress, previous: str, actor_user_id: int | None, note: str | None) -> None:
     """Called by completion after every status change, inside its transaction."""
     current = _value(progress.status)
-    if current == previous or not goal.org_id:
+    if current == previous:
+        return
+    if current == StepStatus.COMPLETED.value:
+        from src.services.connect import notify as thread_emails
+
+        # The learner's team hears about it, on plans they share with them (CN-131).
+        thread_emails.on_step_done(db, goal, step, actor_user_id)
+    if not goal.org_id:
         return
     if current == StepStatus.SUBMITTED.value:
         assignment_uuid = db.exec(select(GoalAssignment.assignment_uuid).where(GoalAssignment.id == goal.assignment_id)).first() if goal.assignment_id else None

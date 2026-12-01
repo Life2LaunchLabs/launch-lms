@@ -206,7 +206,15 @@ export type HubConversationSummary = {
 export type HubConversation = HubConversationSummary & {
   messages: HubConversationMessage[]
   context_resources: HubAdvisorResource[]
+  /** The contexts this chat is tagged with: which Coach rooms list it (CN-73). */
+  contexts?: CoachContext[]
 }
+
+/**
+ * Something a learner works in that has a Coach room (CN-71): one of their plans, their portfolio, a group they're in
+ * or the organization. Keys match the context threads: ``plan:<goal_uuid>``, ``portfolio``, ``group:<usergroup_uuid>``, ``org``.
+ */
+export type CoachContext = { key: string; kind: 'plan' | 'portfolio' | 'group' | 'org'; label: string; status?: string }
 
 type ConversationWriteResult = {
   conversation_uuid: string
@@ -241,6 +249,8 @@ export async function askHubAdvisor(
   surface?: HubSurfaceHint,
   signal?: AbortSignal,
   starter?: HubChatStarter,
+  contexts: string[] = [],
+  startedFrom?: string,
 ): Promise<{
   answer: string
   page_context?: HubPageReceipt
@@ -268,6 +278,10 @@ export async function askHubAdvisor(
         conversation_uuid: conversationUuid,
         surface,
         ...(starter && !conversationUuid ? { starter } : {}),
+        // A new chat started in a context's Coach room starts tagged with it.
+        ...(contexts.length && !conversationUuid ? { contexts } : {}),
+        // A new chat started from a plan's step, the portfolio or an organization starts tagged with it (CN-75).
+        ...(startedFrom && !conversationUuid ? { started_from: startedFrom } : {}),
       },
         null,
         accessToken
@@ -376,9 +390,13 @@ export function recordHubSearch(orgId: number, query: string, accessToken: strin
   learnerResourceUuids?: string[]
   surface?: HubSurfaceHint
   signal?: AbortSignal
+  contexts?: string[]
+  startedFrom?: string
 } = {}) {
   return hubRequest<ConversationWriteResult>(`conversations/search?org_id=${encodeURIComponent(orgId)}`, 'POST', accessToken, {
     conversation_uuid: options.conversationUuid,
+    ...(options.contexts?.length && !options.conversationUuid ? { contexts: options.contexts } : {}),
+    ...(options.startedFrom && !options.conversationUuid ? { started_from: options.startedFrom } : {}),
     query,
     resource_uuids: options.resourceUuids || [],
     learner_resource_uuids: options.learnerResourceUuids || [],

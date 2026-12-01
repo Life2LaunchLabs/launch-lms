@@ -10,13 +10,14 @@ from src.db.portfolio_people import PortfolioPersonCreate
 from src.services import portfolio as portfolio_service, portfolio_people
 from src.services.connect import chats, legacy_portfolio_comments, portfolio_talk
 from src.services.connect.portfolio_talk import PortfolioChatOpen
-from src.tests.test_goals import LEARNER, NOW, OTHER, _user
+from src.tests.test_goals import LEARNER, NOW, OTHER, _outside, _user
 from src.tests.test_portfolio_people import _session as _portfolio_session
 
 
 def _session():
     db = _portfolio_session()
     SQLModel.metadata.create_all(db.get_bind(), tables=[ConversationMessageRef.__table__, ConversationReaction.__table__], checkfirst=True)  # type: ignore[attr-defined]
+    _outside(db)  # Sam is someone from outside: learners never message each other (CN-03)
     return db
 
 
@@ -27,6 +28,9 @@ def _portfolio(db) -> dict:
     project = portfolio_service.create_project(ProjectItemCreate(title="Barn rebuild"), _user(LEARNER), db)
     portfolio_service.create_project(ProjectItemCreate(title="Diary", visibility=PortfolioVisibility.PRIVATE), _user(LEARNER), db)
     portfolio_people.add_person(db, _user(LEARNER), PortfolioPersonCreate(handle="sam", role="commenter"))
+    from src.services.connect import team
+
+    team.answer(db, _user(OTHER), "user_2", True)  # CN-51: Sam joins once he accepts.
     return {"portfolio_uuid": portfolio.portfolio_uuid, "experience": entry["timeline_uuid"], "project": project["project_uuid"]}
 
 

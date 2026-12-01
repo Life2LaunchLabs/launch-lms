@@ -24,6 +24,7 @@ from src.services.hub_conversations import (
     archive_conversation, advisor_history, conversation_detail, delete_conversation, list_conversations, record_advice, record_search, rename_conversation, save_state,
     ChatStarter, starter_history,
 )
+from src.services.hub_coach_rooms import NewChatTags, starting_tags
 from src.services.resources import list_resources
 from src.services.hub_memory import (
     active_memory_summaries,
@@ -56,7 +57,7 @@ class HubAdvisorMessage(BaseModel):
     content: str = Field(min_length=1, max_length=2_000)
 
 
-class HubAdvisorRequest(BaseModel):
+class HubAdvisorRequest(NewChatTags):
     surface: HubSurfaceHint | None = None
     messages: list[HubAdvisorMessage] = Field(min_length=1, max_length=12)
     starter: ChatStarter | None = None  # a chat a page button opened with Coach's own first line (DEV-113)
@@ -140,7 +141,7 @@ class HubConversationRename(BaseModel):
     archived: bool | None = None
 
 
-class HubConversationSearchRequest(BaseModel):
+class HubConversationSearchRequest(NewChatTags):
     conversation_uuid: str | None = None
     query: str = Field(min_length=1, max_length=2_000)
     resource_uuids: list[str] = Field(default_factory=list, max_length=8)
@@ -290,11 +291,10 @@ async def create_hub_search_event(
     accessible = {str(item.get("resource_uuid")) for item in accessible_resources}
     context = page_context(db_session, org_id, current_user.id, body.surface)
     return record_search(
-        db_session, org_id=org_id, user_id=current_user.id,
-        conversation_uuid=body.conversation_uuid, query=body.query.strip(),
+        db_session, org_id=org_id, user_id=current_user.id, conversation_uuid=body.conversation_uuid, query=body.query.strip(),
         learner_resource_uuids=[uuid for uuid in body.learner_resource_uuids if uuid in accessible],
         context_resource_uuids=[uuid for uuid in body.resource_uuids if uuid in accessible],
-        page_receipt=context["receipt"],
+        page_receipt=context["receipt"], contexts=starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else [],  # CN-71, CN-75
     )
 
 
@@ -332,6 +332,7 @@ async def create_hub_advice(
     )
     user_content = body.messages[-1].content.strip()
     starter = body.starter if not body.conversation_uuid else None
+    tags = starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else []  # CN-71, CN-75
     model_messages = (
         starter_history(starter, user_content) if starter
         else advisor_history(db_session, body.conversation_uuid, org_id, current_user.id, user_content) if body.conversation_uuid
@@ -386,7 +387,7 @@ async def create_hub_advice(
         suggested_resource_uuids=[item["resource_uuid"] for item in grounding_resources],
         model=result.model, input_tokens=result.input_tokens, output_tokens=result.output_tokens,
         page_receipt=context["receipt"],
-        suggested_actions=suggested_actions, starter=starter,
+        suggested_actions=suggested_actions, starter=starter, contexts=tags,
     )
     record_used_memories(db_session, persisted["assistant_message_uuid"], used_memories, org_id, current_user.id)
     questions = record_questions(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], questions=list(result.questions), edit_run=edit_run, target=target)

@@ -1,13 +1,8 @@
 """Chats as the shared workspace on someone's plans.
 
-Every plan with people on it talks in one chat. A plan an organization gave a learner (an
-assignment, a badge) talks in the learner's chat with that organization, alongside their other
-plans with it; a personal plan talks in a chat of its own once someone else is on it. A plan only
-two people are on talks in their direct chat, so the same two people never have two chats. A message
-tags plans, steps, people and organizations inline as tokens (``<step:goal_uuid/step_uuid>``),
-so the chat filters by plan and then by step: a comment on a step is just a message that tags
-it. The app posts each plan's progress there as cards (see progress.py), and older goal comments move in the
-first time their plan's chat is opened.
+Every plan with people on it talks in its own thread, with rooms (rooms.py). A message tags plans, steps, people and
+organizations inline as tokens (``<step:goal_uuid/step_uuid>``), so the chat filters by plan and then by step: a comment
+on a step is just a message that tags it. The app posts each plan's progress there as cards (see progress.py).
 """
 
 from __future__ import annotations
@@ -23,9 +18,9 @@ from src.db.conversations import Conversation, ConversationMember, ConversationM
 from src.db.goals import DONE_STEP_STATUSES, Goal, GoalOwnership, GoalSource, GoalStage, GoalStatus, GoalStep, StepProgress, StepStatus
 from src.db.organizations import Organization
 from src.db.resources import Resource
-from src.db.goal_sharing import PlanCollaborator, PlanCollaboratorRequestCreate, PlanInvitationCreate, PlanRole
+from src.db.goal_sharing import PlanCollaborator, PlanRole
 from src.db.users import PublicUser, User
-from src.services.connect import chats, cohort, pairs, people, portfolio_talk, visibility
+from src.services.connect import chats, cohort, pairs, people, portfolio_talk, rooms, visibility
 from src.services.goals import access
 from src.services.goals.sharing_roles import _stamp, org_summary
 from src.services.school import chats as school_chats, roles
@@ -39,7 +34,6 @@ ORG_MENTION = "org_mention"
 TOKEN = re.compile(r"<(plan|step|user|org|resource):([A-Za-z0-9_.-]+)(?:/([A-Za-z0-9_.-]+))?>")
 # Plans a chat is about: waiting to be accepted, under way, or finished.
 LIVE = (GoalStatus.PENDING.value, GoalStatus.ACTIVE.value, GoalStatus.FINISHED.value)
-INVITE_ROLE = "commenter"
 ORG_SOURCES = (GoalSource.ASSIGNMENT.value, GoalSource.JOINED.value)
 
 
@@ -100,13 +94,10 @@ def _set_members(db: Session, conversation: Conversation, wanted: set[int]) -> N
 
 
 def _goal_chat(db: Session, goal: Goal, create: bool) -> Conversation | None:
-    """A personal plan's own chat, once someone besides its learner can see it: their direct chat while only two people are on it."""
+    """A plan's own thread (CN-32, never a pair's direct chat, CN-52) once someone besides its learner reads it, readers synced (rooms.py)."""
     conversation = db.exec(select(Conversation).where(Conversation.direct_key == _goal_key(int(goal.id)))).first()  # type: ignore[arg-type]
-    wanted = _goal_people(db, goal)
-    if len(wanted) == 2 and (pair := pairs.direct_for(db, goal, conversation, wanted, create)):
-        return pair
     if not conversation:
-        if not create or len(wanted) < 2:
+        if not create or len(rooms.readers(db, goal)) < 2:
             return None
         now = _stamp()
         conversation = Conversation(conversation_uuid=f"chat_{uuid4()}", kind=GOAL, direct_key=_goal_key(int(goal.id)), title=goal.title,  # type: ignore[arg-type]
@@ -116,7 +107,7 @@ def _goal_chat(db: Session, goal: Goal, create: bool) -> Conversation | None:
     elif conversation.title != goal.title:
         conversation.title = goal.title
         db.add(conversation)
-    _set_members(db, conversation, wanted)
+    rooms.sync(db, conversation, goal)
     return conversation
 
 
@@ -126,35 +117,20 @@ def helpers_on(db: Session, goal: Goal) -> set[int]:
 
 
 def helper_chat(db: Session, goal: Goal, create: bool = True) -> Conversation | None:
-    """The plan's own chat, for an organization's plan with helpers on it: the learner, the helpers and the plan's staff.
-
-    Helpers only ever talk here, so they never see the learner's other plans or their chat with the organization.
-    """
-    return _goal_chat(db, goal, create and bool(helpers_on(db, goal)))
+    """The plan's own thread. Helpers only ever talk there, so they never see the learner's other plans or their chat with the organization."""
+    return _goal_chat(db, goal, create)
 
 
 def chat_for_goal(db: Session, goal: Goal, create: bool = True, viewer_id: int | None = None) -> Conversation | None:
-    """The chat a plan talks in, with its people brought up to date. None while nobody else is on it.
-
-    A helper on an organization's plan gets that plan's own chat; everyone else gets the learner's chat with the organization.
-    """
-    if _external(goal):
-        if _value(goal.status) not in LIVE:
-            return None
-        if viewer_id is not None and viewer_id in helpers_on(db, goal):
-            return helper_chat(db, goal, create)
-        conversation = school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id)) if create else school_chats.find(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
-    else:
-        conversation = _goal_chat(db, goal, create)
-    return conversation
+    """The thread a plan talks in, with its people brought up to date. None while nobody else is on it (or an organization's plan isn't live)."""
+    if _external(goal) and _value(goal.status) not in LIVE:
+        return None
+    return _goal_chat(db, goal, create)
 
 
 def goals_in(db: Session, conversation: Conversation) -> list[Goal]:
     """The plans a chat is about, in the order they started."""
     key = conversation.direct_key or ""
-    if conversation.kind == portfolio_talk.DIRECT and ":" in key:
-        low, high = key.split(":")
-        return pairs.pair_goals(db, int(low), int(high))
     if conversation.kind == school_chats.SCHOOL and key.startswith("school:"):
         _, org_id, student_id = key.split(":")
         return org_goals(db, int(org_id), int(student_id))
@@ -165,22 +141,38 @@ def goals_in(db: Session, conversation: Conversation) -> list[Goal]:
 
 
 def sync_goal(db: Session, goal: Goal) -> None:
-    """Bring a plan's chat up to date after its people change."""
-    if _external(goal):
-        if school_chats.find(db, int(goal.org_id), int(goal.subject_user_id)) or _value(goal.status) in LIVE:  # type: ignore[arg-type]
-            school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
-        helper_chat(db, goal, create=False)
-    else:
-        _goal_chat(db, goal, create=False)
+    """Bring a plan's thread up to date after its people change (and the learner's old chat with the organization, while it lasts)."""
+    if _external(goal) and school_chats.find(db, int(goal.org_id), int(goal.subject_user_id)):  # type: ignore[arg-type]
+        school_chats.school_chat(db, int(goal.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
+    _goal_chat(db, goal, create=_external(goal) and _value(goal.status) in LIVE)
+
+
+def can_post_in(db: Session, conversation: Conversation, user_id: int, room: str) -> bool:
+    """Whether this person may write in a plan thread's room: its learner and staff always, anyone else who can comment."""
+    goal = rooms.goal_of(db, conversation)
+    if not goal or room not in rooms.rooms_of(db, goal, user_id):
+        return False
+    if user_id == rooms.learner_of(goal) or room == rooms.STAFF or user_id in rooms.staff_on(db, goal) | rooms.admins_of(db, goal):
+        return True
+    return "comment" in access.capabilities(db, goal, user_id)
+
+
+def default_room(db: Session, conversation: Conversation, user_id: int) -> str:
+    """Where a message goes in a plan thread when its sender doesn't say: the Main thread if they read it, else My team."""
+    goal = rooms.goal_of(db, conversation)
+    readable = rooms.rooms_of(db, goal, user_id) if goal else set()
+    if goal and not rooms.external(goal):
+        return rooms.TEAM
+    return rooms.MAIN if rooms.MAIN in readable or not readable else next(iter(sorted(readable)))
 
 
 def can_post(db: Session, conversation: Conversation, user_id: int) -> bool:
-    """Whether a member may write here: everyone in an organization chat, and commenters on a personal plan."""
+    """Whether a member may write here: everyone in an organization chat, and in a plan thread anyone who may write in one of its rooms."""
     if conversation.kind == cohort.COHORT:
         return cohort.can_post(db, conversation)
     if conversation.kind != GOAL:
         return True
-    return any("comment" in access.capabilities(db, goal, user_id) for goal in goals_in(db, conversation))
+    return any(can_post_in(db, conversation, user_id, room) for room in rooms.ROOMS)
 
 
 # Tags in a message
@@ -199,9 +191,8 @@ def _taggable(db: Session, goal_uuid: str, sender_id: int | None) -> Goal | None
 def prepare(db: Session, conversation: Conversation, body: str, sender_id: int | None = None, scope: dict | None = None) -> tuple[str, list[dict], list[tuple[int | None, str | None]]]:
     """A message's text with only the tags that resolve here kept, what it tags, and the plan rows to filter it by.
 
-    Plans outside the chat stay tagged when their sender can see them. ``scope`` is the plan or
-    step the chat was filtered to: the message is about it without saying so in its text. A
-    cohort chat's plan is its assignment, and its steps are the template's (see cohort.py).
+    Plans outside the chat stay tagged when their sender can see them. ``scope`` is the plan or step the chat was filtered
+    to: the message is about it unsaid. A cohort chat's plan is its assignment, its steps the template's (cohort.py).
     """
     goals = {goal.goal_uuid: goal for goal in goals_in(db, conversation)}
     in_cohort = conversation.kind == cohort.COHORT
@@ -251,6 +242,10 @@ def prepare(db: Session, conversation: Conversation, body: str, sender_id: int |
     about = portfolio_talk.tag(db, conversation, "step" if (scope or {}).get("step_uuid") else "plan", scope["goal_uuid"], scope.get("step_uuid")) if scope and scope.get("goal_uuid") and not goal and not in_cohort else None
     if about:
         add({**about[0], "scope": True}, uuids=about[1])
+    # Everything in a plan's own thread is about that plan, tagged or not, so it counts toward it.
+    only = next(iter(goals.values())) if conversation.kind == GOAL and len(goals) == 1 else None
+    if only and not any(goal_id == only.id for goal_id, _ in rows):
+        rows.append((int(only.id), None))  # type: ignore[arg-type]
     return text, refs, rows
 
 
@@ -266,10 +261,7 @@ def _step_status(db: Session, step: GoalStep) -> str:
 
 
 def resolve(db: Session, refs: list[dict] | None, cache: dict, viewer_id: int | None = None) -> list[dict]:
-    """Tags as the reader sees them now: current titles, names and states. Gone things drop out.
-
-    A plan from outside the chat shows only to readers it's shared with; others see that it's private.
-    """
+    """Tags as the reader sees them now; gone things drop out. A plan from outside the chat shows only to readers it's shared with."""
     resolved: list[dict] = []
     for ref in refs or []:
         kind = ref.get("kind")
@@ -427,6 +419,10 @@ def goal_chat(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
     conversation = chat_for_goal(db, goal, viewer_id=current_user.id)
     db.commit()
     member = db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id, ConversationMember.user_id == current_user.id)).first() if conversation else None
+    if conversation and not member and conversation.kind == GOAL and rooms.rooms_of(db, goal, current_user.id):
+        # An admin reads every plan thread of their organization: they join it as they open it.
+        member = rooms.admin_member(db, conversation, goal, int(current_user.id))  # type: ignore[arg-type]
+        db.commit()
     topic = next((item for item in topics(db, conversation, current_user.id) if item["goal_uuid"] == goal_uuid), None) if conversation else None
     return {
         "goal_uuid": goal_uuid, "conversation_uuid": conversation.conversation_uuid if member else None,  # type: ignore[union-attr]
@@ -438,50 +434,18 @@ def goal_chat(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
 # Sending
 
 
-def _bring_in(db: Session, current_user: PublicUser, goal: Goal, target: User, body: str) -> str:
-    """Someone tagged who can't see the plan: invite them as a Commenter, or ask the plan's admins to."""
-    from src.services.goals import sharing
-
-    granted = access.capabilities(db, goal, current_user.id)
-    try:
-        if "manage_collaborators" in granted:
-            sharing.create_invitation(db, current_user, goal.goal_uuid, PlanInvitationCreate(email=target.email, role_key=INVITE_ROLE))
-            return "invited"
-        if "request_collaborators" in granted:
-            sharing.create_collaborator_request(db, current_user, goal.goal_uuid, PlanCollaboratorRequestCreate(email=target.email, role_key=INVITE_ROLE, message=body[:200]))
-            return "requested"
-    except HTTPException as error:
-        # Already invited or already asked for: the earlier invitation or request still stands.
-        if error.status_code == 409:
-            return "invited" if "manage_collaborators" in granted else "requested"
-        raise
-    return "no_access"
-
-
 def after_send(db: Session, current_user: PublicUser, conversation: Conversation, message: ConversationMessage) -> list[dict]:
-    """What tagging people and organizations does: bring in people who can't see the plan, and tell a tagged organization."""
-    about_plans = conversation.kind in KINDS or conversation.kind == portfolio_talk.DIRECT
-    if not about_plans and not any(ref.get("kind") == "org" for ref in message.refs or []):
-        return []
-    members = {member.user_id for member in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id)).all()}
-    goals = {goal.goal_uuid: goal for goal in goals_in(db, conversation)} if about_plans else {}
-    tagged = [goals[ref["goal_uuid"]] for ref in message.refs or [] if ref.get("goal_uuid") in goals]
-    goal = tagged[0] if tagged else (next(iter(goals.values())) if len(goals) == 1 else None)
-    outcomes = []
-    staff_only = message.visibility == visibility.STAFF
-    for ref in message.refs or []:
-        if ref.get("kind") == "user":
-            user = db.exec(select(User).where(User.user_uuid == ref["user_uuid"])).first()
-            if not user or user.id == current_user.id:
-                continue
-            if staff_only:
-                # A staff-only message reaches staff alone: nobody else is told or brought in.
-                outcomes.append({"user": people.person(db, user.id), "status": "notified" if visibility.sees_staff(db, conversation, user.id) else "staff_only"})
-                continue
-            status = "notified" if user.id in members else _bring_in(db, current_user, goal, user, message.body) if goal else "not_here"
-            outcomes.append({"user": people.person(db, user.id), "status": status})
-        elif ref.get("kind") == "org" and not staff_only:
-            _tell_org(db, current_user, conversation, message, ref["org_uuid"])
+    """What tagging people and organizations does: tell the people mentioned (CN-123), and tell a tagged organization.
+
+    Everyone still mentioned can read the room (chats.send kept only them, CN-121), so nobody is brought in by a mention.
+    """
+    from src.services.connect import mentions
+
+    outcomes = mentions.tell(db, conversation, message, int(current_user.id))  # type: ignore[arg-type]
+    if message.visibility != visibility.STAFF:
+        for ref in message.refs or []:
+            if ref.get("kind") == "org":
+                _tell_org(db, current_user, conversation, message, ref["org_uuid"])
     return outcomes
 
 
@@ -489,6 +453,9 @@ def _tell_org(db: Session, current_user: PublicUser, conversation: Conversation,
     """A learner tagging one of their organizations in another chat shares that message into their chat with it."""
     org = db.exec(select(Organization).where(Organization.org_uuid == org_uuid)).first()
     target = school_chats.find(db, int(org.id), current_user.id) if org else None  # type: ignore[arg-type]
+    if org and not target and roles.org_role(db, int(org.id), current_user.id) == "learner":  # type: ignore[arg-type]
+        # Plans talk in their own threads now, so the chat with the organization starts the first time it's needed.
+        target = school_chats.school_chat(db, int(org.id), current_user.id)  # type: ignore[arg-type]
     if not target or target.id == conversation.id or not db.exec(select(ConversationMember).where(
         ConversationMember.conversation_id == target.id, ConversationMember.user_id == current_user.id,
     )).first():

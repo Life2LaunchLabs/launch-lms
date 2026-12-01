@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import HubHeader from '@components/Hub/conversation/HubHeader'
-import HubHomeRecents, { visibleHubRecents } from '@components/Hub/home/HubHomeRecents'
 import type { HubConversationSummary } from '@services/hub/advisor'
 
 const conversation = (n: number) => ({
@@ -32,19 +31,5 @@ describe('Coach home history', () => {
     const html = header({ conversationUuid: 'conversation_1', title: 'Chat 1' })
     expect(html).toContain('Chat 1')
     expect(html).toContain('lucide-chevron-down')
-  })
-
-  test('All conversations adds more rows to the same list', () => {
-    expect(visibleHubRecents(many, false).map((c) => c.title)).toEqual(['Chat 1', 'Chat 2', 'Chat 3', 'Chat 4', 'Chat 5'])
-    expect(visibleHubRecents(many, true)).toHaveLength(8)
-    const html = renderToStaticMarkup(<HubHomeRecents conversations={many} loading={false} disabled={false} onHistoryOpen={noop} onSelect={noop} onOpenResources={noop} />)
-    expect(html).toContain('All conversations')
-    expect(html).not.toContain('Chat 6')
-  })
-
-  test('a short history has nothing more to show', () => {
-    const html = renderToStaticMarkup(<HubHomeRecents conversations={many.slice(0, 3)} loading={false} disabled={false} onHistoryOpen={noop} onSelect={noop} onOpenResources={noop} />)
-    expect(html).toContain('Chat 3')
-    expect(html).not.toContain('All conversations')
   })
 })

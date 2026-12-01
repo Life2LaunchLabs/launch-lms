@@ -27,10 +27,10 @@ from src.db.usergroups import UserGroup
 from src.db.users import PublicUser, User
 from src.security.org_auth import is_org_admin
 from src.security.rbac.constants import ADMIN_ROLE_ID
-from src.services.connect import chats, cohort, people, visibility, workspace
-from src.services.goals import assignment_messages, assignment_status, helper_requests
+from src.services.connect import chats, cohort, people, rooms, visibility, workspace
+from src.services.goals import assignment_messages, assignment_status, helper_requests, review as grading
 from src.services.goals.sharing_roles import _stamp
-from src.services.school import chats as school_chats, feed, group_chats, plan_requests, roles, views
+from src.services.school import chats as school_chats, feed, group_activity, group_chats, plan_requests, roles, views
 
 FILTERS = ("review", "questions", "requests", "past_due", "staff_only")
 # How far back open questions are looked for.
@@ -133,7 +133,10 @@ def plan_steps(db: Session, goal: Goal, conversation: Conversation | None, viewe
         query = select(ConversationMessageRef.step_uuid, func.count(func.distinct(ConversationMessageRef.message_id))).join(
             ConversationMessage, ConversationMessage.id == ConversationMessageRef.message_id,
         ).where(ConversationMessageRef.conversation_id == conversation.id, ConversationMessageRef.goal_id == goal.id, col(ConversationMessageRef.step_uuid).is_not(None))
-        if not visibility.sees_staff(db, conversation, viewer):
+        if conversation.kind == rooms.GOAL:
+            # Only rooms the viewer reads: staff never count My team (CN-33), learners never Staff notes (CN-112).
+            query = rooms.narrow(query, db, conversation, goal, viewer)
+        elif not visibility.sees_staff(db, conversation, viewer):
             query = query.where(ConversationMessage.visibility == visibility.ALL)
         updates = {str(step_uuid): int(count) for step_uuid, count in db.exec(query.group_by(ConversationMessageRef.step_uuid)).all()}
     student = int(goal.subject_user_id or 0)
@@ -175,13 +178,16 @@ def person_thread(db: Session, current_user: PublicUser, org_id: int, user_id: i
     if role != plan_requests.APPLICANT:
         views._require(db, current_user, org_id, user_id)
     conversation = school_chats.school_chat(db, org_id, user_id)
-    db.commit()
     admin = is_org_admin(viewer, org_id, db)
 
     goals = workspace.org_goals(db, org_id, user_id)
     focus = next((goal for goal in goals if goal.goal_uuid == goal_uuid), None) if goal_uuid else None
     if goal_uuid and not focus:
         raise HTTPException(status_code=404, detail="Plan not found in this thread")
+    # Each plan talks in its own thread (CN-32); the chat with the organization keeps what isn't about a plan.
+    plan_threads = {int(goal.id): thread for goal in goals if (thread := workspace.chat_for_goal(db, goal))}  # type: ignore[arg-type]
+    db.commit()
+    focus_thread = plan_threads.get(int(focus.id)) if focus else None  # type: ignore[arg-type]
     assignments = {int(item.id): item for item in db.exec(select(GoalAssignment).where(col(GoalAssignment.id).in_([goal.assignment_id for goal in goals if goal.assignment_id] or [0]))).all()}  # type: ignore[arg-type]
     templates = {int(item.id): item for item in db.exec(select(GoalTemplate).where(col(GoalTemplate.id).in_([goal.template_id for goal in goals if goal.template_id] or [0]))).all()}  # type: ignore[arg-type]
 
@@ -191,7 +197,7 @@ def person_thread(db: Session, current_user: PublicUser, org_id: int, user_id: i
     requests = [{**helper_requests._dict(db, invitation, goal), "goal_uuid": goal.goal_uuid} for invitation, goal in feed.waiting_helpers(db, org_id, user_id)] if admin else []
     goal_ids = {int(goal.id): goal for goal in goals}  # type: ignore[arg-type]
     questions = [{"message_uuid": message.message_uuid, "goal_uuid": goal_ids[goal_id].goal_uuid if goal_id in goal_ids else None, "step_uuid": step_uuid}
-                 for message, goal_id, step_uuid in open_questions(db, conversation, user_id)]
+                 for chat in [conversation, *plan_threads.values()] for message, goal_id, step_uuid in open_questions(db, chat, user_id)]
     past_due = []
     for goal in goals:
         assignment = assignments.get(int(goal.assignment_id)) if goal.assignment_id else None
@@ -215,9 +221,10 @@ def person_thread(db: Session, current_user: PublicUser, org_id: int, user_id: i
     staff += [row.user_id for row in school_chats.team(db, org_id, user_id)]
     asked = [] if focus else asked  # a request isn't about a plan they have yet
     counts = {"review": len(scoped(review)), "questions": len(scoped(questions)), "requests": len(scoped(requests)) + len(asked), "past_due": len(scoped(past_due)),
-              "staff_only": _staff_only(db, conversation, focus)}
-    return {"kind": "learner", "person": people.roster_person(db, user_id), "role": role, "chat_uuid": conversation.conversation_uuid, "with": _people(db, staff, viewer),
-            "plans": plans, "focus": focus.goal_uuid if focus else None, "steps": plan_steps(db, focus, conversation, viewer) if focus else [], "counts": counts,
+              "staff_only": _staff_only(db, focus_thread, None) if focus_thread else 0 if focus else sum(_staff_only(db, chat, None) for chat in [conversation, *plan_threads.values()])}
+    return {"kind": "learner", "person": people.roster_person(db, user_id), "role": role, "chat_uuid": (focus_thread or conversation).conversation_uuid,
+            "with": _people(db, staff, viewer), "plans": plans, "focus": focus.goal_uuid if focus else None,
+            "steps": plan_steps(db, focus, focus_thread, viewer) if focus else [], "counts": counts,
             "review": scoped(review), "questions": scoped(questions), "requests": scoped(requests), "plan_requests": asked, "past_due": scoped(past_due)}
 
 
@@ -243,7 +250,7 @@ def _asked(db: Session, assignment: GoalAssignment) -> list[dict]:
     keys = {step.step_uuid: step for step in db.exec(select(GoalStep).where(col(GoalStep.goal_id).in_(list(goals) or [0]))).all()}
     found: dict[str, dict] = {}
     for goal in goals.values():
-        conversation = school_chats.find(db, int(assignment.org_id), int(goal.subject_user_id))  # type: ignore[arg-type]
+        conversation = workspace.chat_for_goal(db, goal, create=False)
         if not conversation:
             continue
         for _, goal_id, step_uuid in open_questions(db, conversation, int(goal.subject_user_id)):  # type: ignore[arg-type]
@@ -255,6 +262,17 @@ def _asked(db: Session, assignment: GoalAssignment) -> list[dict]:
             if learner and learner not in entry["learners"]:
                 entry["learners"].append(learner)
     return list(found.values())
+
+
+def _helpers_waiting(db: Session, assignment_id: int) -> int:
+    """Helpers who said yes and wait for staff to let them into an assignment's plans' Main threads (CN-42, CN-94)."""
+    from src.db.goal_sharing import PlanCollaboratorRequest, PlanCollaboratorRequestStatus
+
+    goals = select(Goal.id).where(Goal.assignment_id == assignment_id)
+    return int(db.exec(select(func.count()).select_from(PlanCollaboratorRequest).where(
+        col(PlanCollaboratorRequest.goal_id).in_(goals), PlanCollaboratorRequest.status == PlanCollaboratorRequestStatus.PENDING.value,
+        PlanCollaboratorRequest.role_key == "main_request",
+    )).one())
 
 
 def group_thread(db: Session, current_user: PublicUser, org_id: int, group_id: int, assignment_uuid: str | None = None) -> dict:
@@ -296,10 +314,16 @@ def group_thread(db: Session, current_user: PublicUser, org_id: int, group_id: i
     if focus_chat:
         conversation = db.exec(select(Conversation).where(Conversation.conversation_uuid == focus_chat)).first()
         staff_only = _staff_only(db, conversation, None) if conversation else 0
-    counts = {**_empty_counts(), "questions": sum(len(item["learners"]) for item in asked), "past_due": len(past_due), "staff_only": staff_only}
+    # Hand-ins waiting on the viewer, by step, so a group step opens grading (CN-100).
+    to_review = grading.waiting_by_step(db, viewer, org_id, int(focus.id)) if focus and _value(focus.status) == "active" else {}  # type: ignore[arg-type]
+    helpers = _helpers_waiting(db, int(focus.id)) if focus and _value(focus.status) == "active" else 0  # type: ignore[arg-type]
+    counts = {**_empty_counts(), "review": sum(to_review.values()), "questions": sum(len(item["learners"]) for item in asked), "requests": helpers,
+              "past_due": len(past_due), "staff_only": staff_only}
     return {"kind": "group", "group": {"id": group.id, "name": group.name, "learner_count": learners}, "chat_uuid": chat.conversation_uuid if chat else None, "chat_note": note,
             "with": _people(db, [int(item) for item in staff], viewer), "plans": plans, "focus": focus.assignment_uuid if focus else None,
-            "counts": counts, "past_due": past_due, "asked": asked}
+            "counts": counts, "past_due": past_due, "asked": asked, "to_review": to_review,
+            # CN-95: each step's updates as dated lines with a count and the names behind it.
+            "step_activity": group_activity.step_lines(db, focus) if focus else {}}
 
 
 # The all-staff room ----------------------------------------------------------------------

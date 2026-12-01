@@ -97,7 +97,7 @@ function NoteCard({ note, busy, onAct }: { note: CoachNote; busy: boolean; onAct
  */
 export function CoachNoteCards({ goalUuid, orgslug, token, disabled = false, onAsk }: {
   goalUuid: string; orgslug: string; token?: string; disabled?: boolean
-  onAsk: (prompt: string) => void // eslint-disable-line no-unused-vars
+  onAsk: (prompt: string, note: CoachNote) => void // eslint-disable-line no-unused-vars
 }) {
   const router = useRouter()
   const hub = useHub()
@@ -113,7 +113,7 @@ export function CoachNoteCards({ goalUuid, orgslug, token, disabled = false, onA
       await actOnCoachNote(note.goal_uuid, note.note_uuid, action.id, token)
       await refresh()
       void mutate((key: unknown) => isGoalsKey(key))
-      if (action.kind === 'ask' && action.prompt) onAsk(action.prompt)
+      if (action.kind === 'ask' && action.prompt) onAsk(action.prompt, note)
       else if (action.kind === 'session') await coach.start(action.prompt)
       else if (action.kind === 'step' && action.step_uuid) {
         router.push(getUriWithOrg(orgslug, `/plans/${encodeURIComponent(note.goal_uuid)}?step=${encodeURIComponent(action.step_uuid)}`))

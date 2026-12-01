@@ -88,10 +88,10 @@ class CustomizationConfig(BaseModel):
 # ============================================================================
 
 class MessagingPolicy(BaseModel):
-    """Who may message whom in an organization. Helpers are never messaged directly: only in their plan's feed."""
+    """Who may message whom in an organization. Staff never message a learner or a helper one to one (CN-04): only in
+    threads the organization's other staff on that context can read. The old ``staff_dm_learners`` switch is gone (C-2);
+    a stored value is ignored."""
 
-    # Staff and learners may open one-to-one chats (on by default, as before the policy). Off keeps every staff-learner conversation in a plan feed.
-    staff_dm_learners: bool = True
     # A learner's plan feed takes messages only once at least two staff are on it.
     min_two_staff_on_feeds: bool = False
     # A helper a learner invites to a plan the organization gave them joins only after an admin approves.

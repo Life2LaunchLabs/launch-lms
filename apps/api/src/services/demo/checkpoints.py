@@ -44,7 +44,7 @@ learningpageprogress usersavedresourcechannel portfoliosection
 projectitem projectitemblock timelineentry timelineentryblock timelineprojectlink
 portfoliolink profiletrait planrole goal_stage goal_step step_progress step_entry goal_story
 planattachment planactivity hubconversationmessage hubconversationmessageresource
-hubconversationresource hubmemorysource hubconversationmessagememory hubeditrunevent
+hubconversationresource hubconversationcontext hubmemorysource hubconversationmessagememory hubeditrunevent
 hubeditobjectstate requirementattainmentsource
 portfolioresult portfolioperson portfolioquote portfoliocontact portfoliocredential
 portfoliodocument portfolioimport resumeversion
@@ -54,7 +54,7 @@ portfoliodocument portfolioimport resumeversion
 # the rest), and only messages the cohort wrote.
 CONNECT = frozenset(
     """
-conversation conversationmember conversationmessage conversationmessageref conversationreaction
+conversation conversationmember conversationmessage conversationmessageref conversationreaction conversationtopic conversationtopicmember
 """.split()
 )
 # Platform reference data with nothing personal in it (sourced budget estimates, the
@@ -97,6 +97,7 @@ ANCHORS = {
     "hubconversationmessage": "conversation_id",
     "hubconversationmessageresource": "message_id",
     "hubconversationresource": "conversation_id",
+    "hubconversationcontext": "conversation_id",
     "hubmemorysource": "memory_id",
     "hubconversationmessagememory": "message_id",
     "hubeditrunevent": "run_id",
@@ -119,6 +120,8 @@ ANCHORS = {
     "conversationmessage": "conversation_id",
     "conversationmessageref": "message_id",
     "conversationreaction": "message_id",
+    "conversationtopic": "conversation_id",
+    "conversationtopicmember": "topic_id",
 }
 # Never exported: credentials, payments, moderation, operator tooling, other
 # people's requests and demo control state. A new table must be added to one of

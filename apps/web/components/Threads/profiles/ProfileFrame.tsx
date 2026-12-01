@@ -50,7 +50,7 @@ export function ProfileFrame({ orgslug, art, title, sub, chips, actions, tabs, t
   return <div className="@container scrollbar-subtle min-h-0 flex-1 overflow-y-auto">
     <div className={cn('mx-auto w-full', compact ? 'px-4 pb-8' : 'max-w-[62rem] px-4 pb-12 pt-5 md:px-8')}>
       {compact ? null : <nav aria-label="Breadcrumb" className="mb-4 flex min-w-0 items-center gap-2 text-sm">
-        <Link href={getUriWithOrg(orgslug, routePaths.org.admin.threads.root())} className="font-semibold text-muted-foreground hover:text-foreground">Threads</Link>
+        <Link href={getUriWithOrg(orgslug, routePaths.org.admin.threads.root())} className="font-semibold text-muted-foreground hover:text-foreground">Connect</Link>
         <span aria-hidden="true" className="text-muted-foreground">/</span>
         <span className="truncate font-semibold">{title}</span>
       </nav>}

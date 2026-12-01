@@ -45,6 +45,12 @@ def _membership(db: Session, conversation_uuid: str, user_id: int) -> tuple[Conv
     member = cohort.member(db, conversation, user_id) if conversation and conversation.kind == cohort.COHORT else db.exec(select(ConversationMember).where(
         ConversationMember.conversation_id == conversation.id, ConversationMember.user_id == user_id,
     )).first() if conversation else None
+    if conversation and not member and conversation.kind == "goal":
+        # The organization's admins read every plan thread of theirs: they join it as they open it (rooms.py).
+        from src.services.connect import rooms
+
+        goal = rooms.goal_of(db, conversation)
+        member = rooms.admin_member(db, conversation, goal, user_id) if goal else None
     if not conversation or not member:
         raise HTTPException(status_code=404, detail="Chat not found")
     return conversation, member
@@ -100,14 +106,15 @@ def ensure_direct(db: Session, a: int, b: int) -> Conversation | None:
 
 
 def post(db: Session, conversation: Conversation, sender_id: int | None, body: str, kind: str = "text", card: dict | None = None, refs: list[dict] | None = None,
-         message_uuid: str | None = None, staff_only: bool = False) -> ConversationMessage:
+         message_uuid: str | None = None, staff_only: bool = False, room: str | None = None, topic_id: int | None = None) -> ConversationMessage:
     now = _stamp()
+    room = visibility.STAFF if staff_only else room or visibility.ALL
     message = ConversationMessage(
         message_uuid=message_uuid or f"chat_message_{uuid4()}", conversation_id=int(conversation.id), sender_user_id=sender_id,  # type: ignore[arg-type]
-        kind=kind, body=body, card=card, refs=refs or None, visibility=visibility.STAFF if staff_only else visibility.ALL, creation_date=now, update_date=now,
+        kind=kind, body=body, card=card, refs=refs or None, visibility=room, topic_id=topic_id, creation_date=now, update_date=now,
     )
     # A staff-only message doesn't move the chat up learners' lists.
-    if not staff_only:
+    if room != visibility.STAFF:
         conversation.last_message_at = now
     conversation.update_date = now
     db.add(message)
@@ -120,6 +127,10 @@ def post(db: Session, conversation: Conversation, sender_id: int | None, body: s
             sender.last_read_at = now
             db.add(sender)
     db.flush()
+    from src.services.connect import notify
+
+    # An email to each reader who leaves it unread (CN-130), never to anyone who can't read it (CN-133).
+    notify.queue_message(db, conversation, message)
     return message
 
 
@@ -155,13 +166,25 @@ def _message_dict(db: Session, message: ConversationMessage, viewer_id: int, cac
         "message_uuid": message.message_uuid, "kind": message.kind, "body": message.body, "card": support.live(db, inbox.live(db, message.card, viewer_id), viewer_id), "refs": refs,
         "preview": workspace.plain(db, message.body, message.refs, viewer_id) if message.refs else message.body,
         "sender": _sender(db, message, viewer_id, cache), "mine": message.sender_user_id == viewer_id,
-        "staff_only": message.visibility == visibility.STAFF, "creation_date": message.creation_date, "update_date": message.update_date,
+        "staff_only": message.visibility == visibility.STAFF, "room": message.visibility, "creation_date": message.creation_date, "update_date": message.update_date,
         "reactions": reactions.of(db, int(message.id), viewer_id, (cache or {}).get(REACTIONS)),  # type: ignore[arg-type]
     }
 
 
+def _seen(db: Session, conversation: Conversation, viewer_id: int) -> set[int] | None:
+    """In a plan thread: the people in a room the viewer reads, so My team's people never reach staff (CN-33). Elsewhere: everyone (None)."""
+    from src.services.connect import rooms
+
+    goal = rooms.goal_of(db, conversation)
+    if not goal:
+        return None
+    by_room = rooms.room_people(db, goal)
+    return {rooms.learner_of(goal), *(user_id for room in rooms.rooms_of(db, goal, viewer_id) for user_id in by_room[room])}
+
+
 def _chat_dict(db: Session, conversation: Conversation, member: ConversationMember) -> dict:
-    others = [item for item in _members(db, conversation) if item.user_id != member.user_id]
+    seen = _seen(db, conversation, member.user_id)
+    others = [item for item in _members(db, conversation) if item.user_id != member.user_id and (seen is None or item.user_id in seen)]
     other_people = [summary for summary in (people.person(db, item.user_id) for item in others) if summary]
     # Someone who declined a request still looks like they haven't answered yet.
     waiting = conversation.kind == "direct" and any(item.status in ("request", "declined") for item in others)
@@ -273,15 +296,16 @@ def open_direct(db: Session, current_user: PublicUser, payload: DirectChatOpen) 
         school = school_chats.school_chat(db, *found)
         db.commit()
         return get_chat(db, current_user, school.conversation_uuid)
+    conversation = _direct(db, current_user.id, target_id)
+    known = bool(conversation) or people.knows(db, current_user.id, target_id)
+    if not known and not people.discoverable(target):
+        # Someone you can't find stays unfound, whatever the reason you couldn't message them.
+        raise HTTPException(status_code=404, detail="No one goes by that handle")
     reason = messaging.direct_block(db, current_user.id, target_id)
     if reason:
         raise HTTPException(status_code=403, detail=reason)
-    conversation = _direct(db, current_user.id, target_id)
     if not conversation:
-        known = people.knows(db, current_user.id, target_id)
-        if not known and not people.discoverable(target):
-            raise HTTPException(status_code=404, detail="No one goes by that handle")
-        conversation = _create_direct(db, current_user.id, target_id, "active" if known else "request")
+        conversation = _create_direct(db, current_user.id, target_id, "active" if people.knows(db, current_user.id, target_id) else "request")
     _, member = _membership(db, conversation.conversation_uuid, current_user.id)
     if member.status in ("request", "declined"):
         # Reaching out yourself answers their request.
@@ -290,18 +314,43 @@ def open_direct(db: Session, current_user: PublicUser, payload: DirectChatOpen) 
     return get_chat(db, current_user, conversation.conversation_uuid)
 
 
+def writing_room(db: Session, conversation: Conversation, user_id: int, staff_only: bool = False, room: str | None = None) -> tuple[bool, str | None]:
+    """Where a message this person writes goes: (staff only, the room it's stored in). Refuses a room they can't write in."""
+    from src.services.connect import workspace
+
+    if conversation.kind == "goal":
+        room = visibility.STAFF if staff_only else room or workspace.default_room(db, conversation, user_id)
+        staff_only = room == visibility.STAFF
+        if not workspace.can_post_in(db, conversation, user_id, room):
+            raise HTTPException(status_code=403, detail="You can't write in that room of this thread")
+    elif room not in (None, visibility.ALL, visibility.STAFF):
+        raise HTTPException(status_code=422, detail="Only plan threads have that room")
+    else:
+        staff_only = staff_only or room == visibility.STAFF
+        room = None
+        if conversation.kind == "cohort" and not staff_only:
+            from src.services.connect import group_thread
+
+            # How learners reply in a group thread is the group's setting (CN-92).
+            room = group_thread.learner_room(db, conversation, user_id)
+    if staff_only and not visibility.sees_staff(db, conversation, user_id):
+        raise HTTPException(status_code=403, detail="Only staff can send staff-only messages, in a learner's or a group's messages")
+    return staff_only, room
+
+
 def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: str, scope: dict | None = None, share: dict[str, list[str]] | None = None,
-         staff_only: bool = False) -> dict:
-    """Send a message. Tagging your plan from elsewhere asks first whether to share it with the people here who can't see it.
+         staff_only: bool = False, room: str | None = None, topic_id: int | None = None) -> dict:
+    """Send a message (in an inbox's or a team thread's topic, when ``topic_id`` says which). Tagging your plan from elsewhere asks first whether to share it with the people here who can't see it.
 
     Staff can send it staff only, in a learner's chat with the organization or an assignment's group chat.
     """
-    from src.services.connect import linking, workspace
+    from src.services.connect import linking, mentions, workspace
 
     conversation, member = _membership(db, conversation_uuid, current_user.id)
-    if staff_only and not visibility.sees_staff(db, conversation, current_user.id):
-        raise HTTPException(status_code=403, detail="Only staff can send staff-only messages, in a learner's or a group's messages")
+    staff_only, room = writing_room(db, conversation, int(current_user.id), staff_only, room)  # type: ignore[arg-type]
     text, refs, rows = workspace.prepare(db, conversation, body or "", current_user.id, scope)
+    # A mention only of someone who can read the room it's written in (CN-121, CN-122): anyone else is dropped unnamed.
+    text, refs = mentions.keep_readers(db, conversation, int(current_user.id), text, refs, visibility.STAFF if staff_only else room or visibility.ALL, topic_id)  # type: ignore[arg-type]
     if not text:
         raise HTTPException(status_code=422, detail="Write a message first")
     if not workspace.can_post(db, conversation, current_user.id):
@@ -322,13 +371,18 @@ def send(db: Session, current_user: PublicUser, conversation_uuid: str, body: st
         )).first():
             raise HTTPException(status_code=409, detail="You can send more once they accept your request")
     # A cohort chat never offers to share a learner's plan with the group: it stays private to whoever can't see it.
-    blind = [] if conversation.kind == workspace.cohort.COHORT or staff_only else linking.missing(db, conversation, refs, current_user.id)
+    blind = [] if conversation.kind == workspace.cohort.COHORT or staff_only or room == visibility.TEAM else linking.missing(db, conversation, refs, current_user.id)
     if blind and share is None:
         raise HTTPException(status_code=409, detail={"code": "needs_access", "plans": blind})
     shared = {item["goal_uuid"]: linking.share(db, current_user, conversation, item["goal_uuid"], (share or {}).get(item["goal_uuid"]) or [])
               for item in blind if (share or {}).get(item["goal_uuid"])}
-    message = post(db, conversation, current_user.id, text, refs=refs, staff_only=staff_only)
+    message = post(db, conversation, current_user.id, text, refs=refs, staff_only=staff_only, room=room, topic_id=topic_id)
     workspace.attach(db, message, rows)
+    if conversation.kind == "cohort":
+        from src.services.connect import group_thread
+
+        # A staff post to the whole group also lands in each learner's plan thread (CN-97).
+        group_thread.mirror(db, conversation, message)
     outcomes = workspace.after_send(db, current_user, conversation, message)
     db.commit()
     return {**_message_dict(db, message, current_user.id), "mentions": outcomes, "shared": shared}

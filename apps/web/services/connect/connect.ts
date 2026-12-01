@@ -16,7 +16,7 @@ export const filterQuery = (filter: ChatFilter) => {
   return params.size ? `?${params.toString()}` : ''
 }
 
-async function request<T = any>(url: string, token?: string, method = 'GET', body: any = null): Promise<T> {
+export async function request<T = any>(url: string, token?: string, method = 'GET', body: any = null): Promise<T> {
   const response = await fetch(url, RequestBodyWithAuthHeader(method, body, null, token))
   return errorHandling(response)
 }
@@ -119,6 +119,8 @@ export interface ChatMessage {
   mine: boolean
   /** Only the organization's staff read it. */
   staff_only?: boolean
+  /** In a plan thread, the room it's in. */
+  room?: PlanRoom
   /** Cheers on it, each emoji once with how many and whether one is yours. */
   reactions?: Reaction[]
   creation_date: string
@@ -130,7 +132,7 @@ export interface Reaction { emoji: string; count: number; mine: boolean }
 export interface ChatSummary {
   conversation_uuid: string
   /** school: a learner and an organization's people on their plans, named after it. goal: a plan's own people. group: a group and its staff. cohort: an assignment's staff, or its whole group. */
-  kind: 'direct' | 'group' | 'school' | 'goal' | 'cohort'
+  kind: 'direct' | 'group' | 'school' | 'goal' | 'cohort' | 'team'
   title: string
   people: PersonSummary[]
   /** Yours: active, or request while someone you don't know waits for your answer. */
@@ -227,6 +229,8 @@ export interface CohortChat {
   count: number
   /** The assignment's plan as a chat topic, keyed by the assignment, its steps the template's. */
   topic: ChatTopic
+  /** The newest line about each template step (CN-91). */
+  latest?: Record<string, { who: string | null; text: string; at: string }>
 }
 
 export type MentionOutcome = { user: PersonSummary; status: 'notified' | 'invited' | 'requested' | 'no_access' | 'not_here' }
@@ -235,6 +239,9 @@ export type SentMessage = ChatMessage & { mentions: MentionOutcome[]; shared?: R
 /** A plan you tagged from elsewhere that people here can't see yet. */
 export interface BlindPlan { goal_uuid: string; title: string; how: 'share' | 'request' | 'none'; people: PersonSummary[] }
 
+/** CN-92: learners' replies go to staff only, to the whole group, or only staff post. */
+export type GroupReplies = 'staff' | 'everyone' | 'staff_post'
+
 export interface SendOptions {
   /** The plan, or step, the chat is filtered to: the message is about it. */
   scope?: ChatFilter
@@ -242,7 +249,12 @@ export interface SendOptions {
   share?: Record<string, string[]>
   /** Only the organization's staff read it. */
   staffOnly?: boolean
+  /** In a plan thread, the room it goes to: Main thread, My team or Staff notes. */
+  room?: PlanRoom
 }
+
+/** A plan thread's rooms: Main thread (all), My team (team) and Staff notes (staff). */
+export type PlanRoom = 'all' | 'team' | 'staff'
 
 export interface ChatCounts { unread: number; requests: number }
 export interface ChatList extends ChatCounts { chats: ChatSummary[] }
@@ -255,8 +267,11 @@ export const connectKeys = {
   goalChat: (goalUuid: string) => connectUrl(`/goals/${q(goalUuid)}/chat`),
   portfolioChats: (portfolioUuid: string, itemUuid?: string) => connectUrl(`/portfolios/${q(portfolioUuid)}/chats${itemUuid ? `?item_uuid=${q(itemUuid)}` : ''}`),
   cohortChat: (orgId: number, assignmentUuid: string, audience: ChatAudience) => connectUrl(`/orgs/${orgId}/assignments/${q(assignmentUuid)}/chat?audience=${audience}`),
+  groupReplies: (orgId: number, assignmentUuid: string) => connectUrl(`/orgs/${orgId}/assignments/${q(assignmentUuid)}/replies`),
   settings: () => connectUrl('/settings'),
   plans: () => connectUrl('/plans'),
+  /** Who can be mentioned in a room (and topic) of a thread: the people who read it (CN-120). */
+  mentionable: (uuid: string, room?: string | null, topic?: string | null) => connectUrl(`/chats/${q(uuid)}/mentionable${room || topic ? `?${[room ? `room=${q(room)}` : '', topic ? `topic=${q(topic)}` : ''].filter(Boolean).join('&')}` : ''}`),
   blocked: () => connectUrl('/blocked'),
 }
 
@@ -271,6 +286,10 @@ export const connectApi = {
    * error and no chat button. Its messages are read, filtered and sent like any other chat's.
    */
   cohortChat: (orgId: number, assignmentUuid: string, audience: ChatAudience, token?: string) => request<CohortChat>(connectKeys.cohortChat(orgId, assignmentUuid, audience), token),
+  /** How learners reply in a group assignment's thread (CN-92). Only its staff read or change it. */
+  groupReplies: (orgId: number, assignmentUuid: string, token?: string) => request<{ assignment_uuid: string; replies: GroupReplies }>(connectKeys.groupReplies(orgId, assignmentUuid), token),
+  setGroupReplies: (orgId: number, assignmentUuid: string, replies: GroupReplies, token?: string) =>
+    request<{ assignment_uuid: string; replies: GroupReplies }>(connectKeys.groupReplies(orgId, assignmentUuid), token, 'PUT', { replies }),
   portfolioChats: (portfolioUuid: string, itemUuid?: string, token?: string) => request<PortfolioChats>(connectKeys.portfolioChats(portfolioUuid, itemUuid), token),
   /** The chat to talk about a portfolio or one item in it, started if needed: the owner names who with. */
   openPortfolioChat: (target: { portfolio_uuid: string; user_uuid?: string; item_uuid?: string }, token?: string) =>
@@ -281,9 +300,10 @@ export const connectApi = {
   askToConnect: (portfolioUuid: string, note: string, token?: string) => request<ConnectRequestState>(connectUrl(`/portfolios/${q(portfolioUuid)}/request`), token, 'POST', { note }),
   openDirect: (target: { handle?: string; user_uuid?: string }, token?: string) => request<Chat>(connectUrl('/chats/direct'), token, 'POST', target),
   send: (uuid: string, body: string, token?: string, options: SendOptions = {}) => request<SentMessage>(connectUrl(`/chats/${q(uuid)}/messages`), token, 'POST', {
-    body, goal_uuid: options.scope?.goal_uuid, step_uuid: options.scope?.goal_uuid ? options.scope.step_uuid : undefined, share: options.share, staff_only: options.staffOnly || undefined,
+    body, goal_uuid: options.scope?.goal_uuid, step_uuid: options.scope?.goal_uuid ? options.scope.step_uuid : undefined, share: options.share, staff_only: options.staffOnly || undefined, room: options.room,
   }),
   plans: (token?: string) => request<ChatTopic[]>(connectKeys.plans(), token),
+  mentionable: (uuid: string, token?: string, room?: string | null, topic?: string | null) => request<PersonSummary[]>(connectKeys.mentionable(uuid, room, topic), token),
   /** The chat holding your invitation to a plan (404 when it was sent to another address). */
   invitation: (invitationUuid: string, token?: string) =>
     request<{ conversation_uuid: string; message_uuid: string; state: string }>(connectUrl(`/invitations/${q(invitationUuid)}`), token),

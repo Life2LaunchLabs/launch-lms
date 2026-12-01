@@ -6,13 +6,16 @@ import { AtSign, Library, Loader2, Plus, Send, Slash } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
-import { connectApi, connectKeys, connectUrl, type ChatTopic, type FoundPerson } from '@services/connect/connect'
+import { connectApi, connectKeys, type ChatTopic, type FoundPerson } from '@services/connect/connect'
 import type { PersonSummary } from '@services/goals/types'
 import { ResourcePickerModal } from '@components/Resources/admin/ResourcePicker'
-import { OptionIcon, ZWSP, chipFor, detail, ghostFor, label, optionsFor, paintDraft, resourceChip, type Draft, type Option, type TagOrg } from './composerParts'
+import { OptionIcon, ZWSP, chipFor, detail, ghostFor, label, optionsFor, paintDraft, resourceChip, tagStart, type Draft, type Option, type TagOrg } from './composerParts'
 
 import { tr } from '@/lib/tr'
 export type { TagOrg }
+
+// Only the people who read this room are offered for @ (CN-120), never a search of everyone (CN-121).
+const NO_SEARCH: FoundPerson[] = []
 
 export type TagComposerHandle = {
   focus: () => void
@@ -24,7 +27,7 @@ const SPACE = /[\s\u00a0\u200b]/
 /**
  * Coach's composer for people. Typing / makes a plan tag right away and fills in the best match
  * as you type; picking a plan keeps the tag open with › for one of its steps (Tab, or space after
- * the ›, keeps the whole plan). @ and a letter does the same for people and organizations. The + button
+ * the ›, keeps the whole plan). @ does the same for the people and organizations of this room. The + button
  * starts either. Tags sit inline as chips and go out as tokens.
  */
 const TagComposer = React.forwardRef<TagComposerHandle, {
@@ -47,11 +50,9 @@ const TagComposer = React.forwardRef<TagComposerHandle, {
   const [active, setActive] = React.useState(0)
   const [picking, setPicking] = React.useState(false)
   const setDraft = (next: Draft | null) => { current.current = next; setDraftState(next); setActive(0) }
-  const query = draft?.stage === 'person' ? draft.query : ''
-  const { data: found = [] } = useSWR<FoundPerson[]>(token && query.length >= 2 ? connectUrl(`/search?q=${encodeURIComponent(query)}`) : null, () => connectApi.search(query, token), { keepPreviousData: true })
   // Your plans from elsewhere, to point to from this chat.
   const { data: mine = [] } = useSWR<ChatTopic[]>(token ? connectKeys.plans() : null, () => connectApi.plans(token), { revalidateOnFocus: false })
-  const options = React.useMemo(() => optionsFor(draft, topics, mine, people, orgs, found), [draft, topics, mine, people, orgs, found])
+  const options = React.useMemo(() => optionsFor(draft, topics, mine, people, orgs, NO_SEARCH), [draft, topics, mine, people, orgs])
   const top = options[Math.min(active, options.length - 1)]
   React.useEffect(() => { if (draft) paintDraft(draft, ghostFor(draft.query, top)) }, [draft, top])
 
@@ -126,7 +127,9 @@ const TagComposer = React.forwardRef<TagComposerHandle, {
       const tag = current.current
       if (!tag) { document.execCommand('insertText', false, char); continue }
       if (char === ' ' && tag.stage === 'step' && !tag.query) { close(wholePlan(tag)); continue }
-      if (char === '/' && tag.stage === 'plan' && tag.query) { pick(optionsFor(tag, topics, mine, people, orgs, found)[0]); continue }
+      // "@ " is just an at sign: put it back as text and keep typing.
+      if (SPACE.test(char) && tag.stage === 'person' && !tag.query) { close(null); document.execCommand('insertText', false, char); continue }
+      if (char === '/' && tag.stage === 'plan' && tag.query) { pick(optionsFor(tag, topics, mine, people, orgs, NO_SEARCH)[0]); continue }
       setDraft({ ...tag, query: tag.query + char })
     }
   }
@@ -161,10 +164,8 @@ const TagComposer = React.forwardRef<TagComposerHandle, {
     const node = selection?.anchorNode
     if (current.current || !selection?.rangeCount || !node || node.nodeType !== Node.TEXT_NODE || !editor.current?.contains(node)) return
     const before = (node.textContent || '').slice(0, selection.anchorOffset)
-    const slash = before.match(/(^|[\s\u00a0\u200b])\/$/)
-    const at = before.match(/(^|[\s\u00a0\u200b])@([^\s\u00a0\u200b@/])$/)
-    if (slash) open('/', '', node as Text, selection.anchorOffset - 1, selection.anchorOffset)
-    else if (at) open('@', at[2], node as Text, selection.anchorOffset - 2, selection.anchorOffset)
+    const tag = tagStart(before)
+    if (tag) open(tag.char, tag.typed, node as Text, selection.anchorOffset - 1 - tag.typed.length, selection.anchorOffset)
   }
 
   const serialize = () => {

@@ -52,14 +52,23 @@ def relation(db: Session, a: int, b: int) -> tuple[int, int] | None:
     return None
 
 
+def answerers(db: Session, org_id: int, student_id: int) -> set[int]:
+    """Who answers a learner's inbox with an organization (CN-61, CN-62): its admins and staff who manage learners, the
+    staff of the learner's groups, and staff on their plans. Never the learner's team or other learners."""
+    from src.security.org_auth import is_org_admin
+    from src.services.school import roles
+    from src.services.connect.workspace import plan_people
+
+    managers = {user_id for user_id in roles.staff_ids(db, org_id) if is_org_admin(user_id, org_id, db, "manage_learners")}
+    return (managers | {row.user_id for row in team(db, org_id, student_id)} | plan_people(db, org_id, student_id)) - {student_id}
+
+
 def find(db: Session, org_id: int, student_id: int) -> Conversation | None:
     return db.exec(select(Conversation).where(Conversation.direct_key == _key(org_id, student_id))).first()
 
 
 def school_chat(db: Session, org_id: int, student_id: int) -> Conversation:
-    """The learner's chat with an organization, created if needed, with its members brought up to date."""
-    from src.services.connect.workspace import plan_people
-
+    """The learner's inbox with an organization, created if needed, with the people who answer it brought up to date."""
     conversation = find(db, org_id, student_id)
     now = _stamp()
     if not conversation:
@@ -70,7 +79,7 @@ def school_chat(db: Session, org_id: int, student_id: int) -> Conversation:
         )
         db.add(conversation)
         db.flush()
-    wanted = {student_id, *(row.user_id for row in team(db, org_id, student_id)), *plan_people(db, org_id, student_id)}
+    wanted = {student_id, *answerers(db, org_id, student_id)}
     current = {member.user_id: member for member in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id)).all()}
     for user_id in wanted - set(current):
         db.add(ConversationMember(conversation_id=int(conversation.id), user_id=user_id, status="active", creation_date=now, update_date=now))  # type: ignore[arg-type]

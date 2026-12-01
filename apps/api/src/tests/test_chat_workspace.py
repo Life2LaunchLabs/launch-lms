@@ -4,16 +4,15 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import select
 
-from src.db.conversations import ConversationMember, DirectChatOpen
+from src.db.conversations import DirectChatOpen
 from src.db.goals import Goal, GoalStatus, GoalStep, StepStatus, StepStatusChange
 from src.db.organizations import Organization
-from src.db.goal_sharing import PlanInvitation
-from src.services.connect import chats, legacy_comments, people, workspace
+from src.services.connect import chats, legacy_comments, rooms, workspace
 from src.services.goals import goals, sharing
 from src.services.messages import create_inbox_message
-from src.services.school import chats as school_chats, views
+from src.services.school import views
 from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session
-from src.tests.test_goals import ADMIN, LEARNER, NOW, OTHER, _issue, _published, _user
+from src.tests.test_goals import ADMIN, LEARNER, NOW, OTHER, _issue, _outside, _published, _user
 
 
 def _plan(db) -> Goal:
@@ -30,6 +29,11 @@ def _org_chat(db, user_id: int = LEARNER) -> dict:
     return next(chat for chat in listed if chat["kind"] == "school")
 
 
+def _thread(db, goal: Goal, user_id: int = LEARNER) -> str:
+    """The plan's own thread (CN-32): where its talk and progress go."""
+    return workspace.goal_chat(db, _user(user_id), goal.goal_uuid)["conversation_uuid"]
+
+
 def _status(db, user_id: int, goal: Goal, step_uuid: str, status: StepStatus) -> None:
     goals.change_status(db, _user(user_id), goal.goal_uuid, step_uuid, StepStatusChange(status=status))
 
@@ -37,8 +41,10 @@ def _status(db, user_id: int, goal: Goal, step_uuid: str, status: StepStatus) ->
 def test_a_plan_from_an_organization_connects_the_learner_to_it():
     with _session() as db:
         goal = _plan(db)
-        chat = _org_chat(db)
-        assert chat["title"] == "Studio" and [person["username"] for person in chat["people"]] == ["teacher"]
+        chat = next(chat for chat in chats.list_chats(db, _user(LEARNER))["chats"] if chat["kind"] == workspace.GOAL)
+        # Its own thread, not the learner's chat with the organization (CN-32).
+        assert chat["title"] == "College ready" and [person["username"] for person in chat["people"]] == ["teacher"]
+        assert not any(item["kind"] == "school" for item in chats.list_chats(db, _user(LEARNER))["chats"])
         assert chat["last_message"]["body"] == "Started College ready" and chat["last_message"]["card"]["type"] == workspace.PROGRESS
         topic = chats.get_chat(db, _user(LEARNER), chat["conversation_uuid"])["topics"][0]
         assert (topic["goal_uuid"], topic["title"], topic["count"]) == (goal.goal_uuid, "College ready", 1)
@@ -50,7 +56,7 @@ def test_a_comment_on_a_step_is_a_message_that_tags_it_and_the_chat_filters_by_p
     with _session() as db:
         goal = _plan(db)
         steps = _steps(db, goal)
-        uuid = _org_chat(db)["conversation_uuid"]
+        uuid = _thread(db, goal)
         visit = f"<step:{goal.goal_uuid}/{steps['Visit a campus']}>"
         sent = chats.send(db, _user(LEARNER), uuid, f"{visit} which campus first?")
         assert [ref["kind"] for ref in sent["refs"]] == ["step"] and sent["refs"][0]["plan_title"] == "College ready"
@@ -59,20 +65,21 @@ def test_a_comment_on_a_step_is_a_message_that_tags_it_and_the_chat_filters_by_p
         chats.send(db, _user(ADMIN), uuid, f"<plan:{goal.goal_uuid}> looks good overall")
         everything = chats.get_chat(db, _user(LEARNER), uuid)["messages"]
         assert len(everything) == 4
+        # Everything in a plan's own thread is about that plan.
         on_plan = chats.get_chat(db, _user(LEARNER), uuid, goal_uuid=goal.goal_uuid)["messages"]
-        assert [item["preview"] for item in on_plan] == ["Started College ready", "Visit a campus which campus first?", "College ready looks good overall"]
+        assert [item["preview"] for item in on_plan] == ["Started College ready", "Visit a campus which campus first?", "Hi Lee, welcome!", "College ready looks good overall"]
         on_step = chats.get_chat(db, _user(ADMIN), uuid, goal_uuid=goal.goal_uuid, step_uuid=steps["Visit a campus"])["messages"]
         assert [item["preview"] for item in on_step] == ["Visit a campus which campus first?"]
         # The plan's chat button knows the counts, so each step can show its own.
         found = workspace.goal_chat(db, _user(LEARNER), goal.goal_uuid)
-        assert found["conversation_uuid"] == uuid and found["can_post"] and found["counts"][steps["Visit a campus"]] == 1 and found["count"] == 3
+        assert found["conversation_uuid"] == uuid and found["can_post"] and found["counts"][steps["Visit a campus"]] == 1 and found["count"] == 4
 
 
 def test_tags_only_keep_plans_in_this_chat():
     with _session() as db:
         goal = _plan(db)
         other = _personal(db, OTHER, "Someone else's plan")["goal_uuid"]
-        uuid = _org_chat(db)["conversation_uuid"]
+        uuid = _thread(db, goal)
         sent = chats.send(db, _user(LEARNER), uuid, f"<plan:{other}> <plan:{goal.goal_uuid}> <step:{goal.goal_uuid}/goal_step_missing> hi")
         assert sent["body"] == f"<plan:{goal.goal_uuid}> hi" and [ref["goal_uuid"] for ref in sent["refs"]] == [goal.goal_uuid]
         with pytest.raises(HTTPException) as empty:
@@ -87,7 +94,7 @@ def test_progress_posts_as_cards_that_gather_per_person():
     with _session() as db:
         goal = _plan(db)
         steps = _steps(db, goal)
-        uuid = _org_chat(db)["conversation_uuid"]
+        uuid = _thread(db, goal)
         _status(db, LEARNER, goal, steps["Visit a campus"], StepStatus.COMPLETED)
         _status(db, LEARNER, goal, steps["Write your essay"], StepStatus.COMPLETED)
         messages = chats.get_chat(db, _user(ADMIN), uuid)["messages"]
@@ -124,67 +131,18 @@ def _direct_chats(db, user_id: int) -> list[dict]:
     return [chat for chat in chats.list_chats(db, _user(user_id))["chats"] if chat["kind"] in ("direct", workspace.GOAL)]
 
 
-def test_a_plan_only_two_people_share_talks_in_their_direct_chat_with_both_sides():
+def test_cn32_a_plan_shared_with_one_person_talks_in_its_own_thread_not_their_direct_chat():
     with _session() as db:
         uuid = _personal(db)["goal_uuid"]
-        # She invites her mom: the invitation is a card in their direct chat.
+        # She gives her mom the plan: it gets its own thread, and their talk about it goes to its My team room.
         _join(db, uuid, OTHER, OTHER_EMAIL, "commenter")
         found = workspace.goal_chat(db, _user(LEARNER), uuid)
-        direct = chats._direct(db, LEARNER, OTHER)
-        assert direct and found["conversation_uuid"] == direct.conversation_uuid and found["can_post"]
-        assert found["title"] == people.person(db, OTHER)["name"]
-        # She asks from the plan's Chat; her mom answers from Connect without tagging the plan.
-        asked = chats.send(db, _user(LEARNER), found["conversation_uuid"], "Can you help me pick a school?", scope={"goal_uuid": uuid})
-        answered = chats.send(db, _user(OTHER), direct.conversation_uuid, "Yes! Let's look tonight.")
-        on_plan = chats.get_chat(db, _user(LEARNER), found["conversation_uuid"], goal_uuid=uuid)["messages"]
-        assert [item["message_uuid"] for item in on_plan][-2:] == [asked["message_uuid"], answered["message_uuid"]]
-        assert workspace.goal_chat(db, _user(OTHER), uuid)["conversation_uuid"] == direct.conversation_uuid
-        # One chat each, with the plan as a topic.
-        for person in (LEARNER, OTHER):
-            listed = _direct_chats(db, person)
-            assert [chat["conversation_uuid"] for chat in listed] == [direct.conversation_uuid]
-        topics = chats.get_chat(db, _user(OTHER), direct.conversation_uuid)["topics"]
-        assert [topic["goal_uuid"] for topic in topics] == [uuid]
-
-
-def test_a_plan_chat_split_from_the_pairs_direct_chat_moves_into_it():
-    with _session() as db:
-        uuid = _personal(db)["goal_uuid"]
-        _join(db, uuid, OTHER, OTHER_EMAIL, "commenter")
-        goal = db.exec(select(Goal).where(Goal.goal_uuid == uuid)).first()
-        # A plan chat from before plans of two talked in the pair's direct chat.
-        from uuid import uuid4
-        from src.db.conversations import Conversation
-        old = Conversation(conversation_uuid=f"chat_{uuid4()}", kind=workspace.GOAL, direct_key=workspace._goal_key(int(goal.id)), title=goal.title,
-                           org_id=goal.org_id, created_by_user_id=LEARNER, creation_date=NOW, update_date=NOW)
-        db.add(old)
-        db.flush()
-        workspace._set_members(db, old, {LEARNER, OTHER})
-        message = chats.post(db, old, OTHER, "Her reply, in the chat named after the plan")
-        db.commit()
-        listed = _direct_chats(db, LEARNER)
-        direct = chats._direct(db, LEARNER, OTHER)
-        assert [chat["conversation_uuid"] for chat in listed] == [direct.conversation_uuid]
-        assert listed[0]["last_message"]["message_uuid"] == message.message_uuid
-        on_plan = chats.get_chat(db, _user(LEARNER), direct.conversation_uuid, goal_uuid=uuid)["messages"]
-        assert message.message_uuid in [item["message_uuid"] for item in on_plan]
-        with pytest.raises(HTTPException):
-            chats.get_chat(db, _user(OTHER), old.conversation_uuid)
-
-
-def test_tagging_someone_who_cant_see_the_plan_invites_them_as_a_commenter():
-    with _session() as db:
-        uuid = _personal(db)["goal_uuid"]
-        _join(db, uuid, ADMIN, "t@example.com", "commenter")
-        chat = workspace.goal_chat(db, _user(LEARNER), uuid)["conversation_uuid"]
-        sent = chats.send(db, _user(LEARNER), chat, f"<plan:{uuid}> <user:user_3> can you look at this?")
-        assert [(item["user"]["username"], item["status"]) for item in sent["mentions"]] == [("sam", "invited")]
-        invitation = db.exec(select(PlanInvitation)).all()[-1]
-        sharing.respond_to_invitation(db, _user(OTHER), invitation.invitation_uuid, True)
-        # Three people on it now: the plan talks in a chat of its own.
-        group = workspace.goal_chat(db, _user(OTHER), uuid)["conversation_uuid"]
-        assert group != chat
-        assert chats.send(db, _user(OTHER), group, "Looks good!")["sender"]["username"] == "sam"
+        assert found["conversation_uuid"] and found["can_post"]
+        assert chats._direct(db, LEARNER, OTHER) is None or chats._direct(db, LEARNER, OTHER).conversation_uuid != found["conversation_uuid"]
+        asked = chats.send(db, _user(LEARNER), found["conversation_uuid"], "Can you help me pick a school?")
+        answered = chats.send(db, _user(OTHER), found["conversation_uuid"], "Yes! Let's look tonight.")
+        assert (asked["room"], answered["room"]) == ("team", "team")
+        assert workspace.goal_chat(db, _user(OTHER), uuid)["conversation_uuid"] == found["conversation_uuid"]
 
 
 def test_the_migration_moves_older_comments_into_the_plans_chat_on_their_step():
@@ -207,6 +165,7 @@ def test_the_migration_moves_older_comments_into_the_plans_chat_on_their_step():
 def test_a_learner_tagging_their_organization_elsewhere_shares_it_there():
     with _session() as db:
         _plan(db)
+        _outside(db)  # Sam is a friend from outside: learners never message each other (CN-03)
         _join(db, _personal(db)["goal_uuid"], OTHER, OTHER_EMAIL, "commenter")
         direct = chats.open_direct(db, _user(LEARNER), DirectChatOpen(handle="sam"))
         org = db.get(Organization, 1)
@@ -215,19 +174,18 @@ def test_a_learner_tagging_their_organization_elsewhere_shares_it_there():
         assert last["body"] == "Tagged Studio in a chat with Sam Other" and last["card"]["excerpt"] == "Asking @Studio about it"
 
 
-def test_admins_read_a_students_chat_by_plan_without_being_in_it():
+def test_admins_read_a_learners_plan_thread_without_being_on_the_plan():
     with _session() as db:
         goal = _plan(db)
-        conversation = school_chats.find(db, 1, LEARNER)
         # An admin with no role on the plan reads along.
         goal.owner_user_id = LEARNER
         db.add(goal)
         db.commit()
-        school_chats.school_chat(db, 1, LEARNER)
+        conversation = workspace.chat_for_goal(db, goal)
         db.commit()
-        assert ADMIN not in {member.user_id for member in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == conversation.id)).all()}
+        assert ADMIN not in rooms.staff_on(db, goal)
         seen = views.student_chat(db, _user(ADMIN), 1, LEARNER, goal_uuid=goal.goal_uuid)
-        assert seen["can_post"] is False and seen["conversation_uuid"] == conversation.conversation_uuid
+        assert seen["conversation_uuid"] == conversation.conversation_uuid
         assert [item["body"] for item in seen["messages"]] == ["Started College ready"]
 
 
@@ -235,7 +193,7 @@ def test_a_message_sent_while_filtered_is_about_that_step_without_saying_so():
     with _session() as db:
         goal = _plan(db)
         steps = _steps(db, goal)
-        uuid = _org_chat(db)["conversation_uuid"]
+        uuid = _thread(db, goal)
         sent = chats.send(db, _user(LEARNER), uuid, "which campus first?", {"goal_uuid": goal.goal_uuid, "step_uuid": steps["Visit a campus"]})
         assert sent["body"] == "which campus first?" and sent["preview"] == "which campus first?"
         assert [(ref["kind"], ref["title"], ref.get("scope")) for ref in sent["refs"]] == [("step", "Visit a campus", True)]
@@ -245,9 +203,9 @@ def test_a_message_sent_while_filtered_is_about_that_step_without_saying_so():
 
 def test_tagging_your_plan_from_elsewhere_asks_before_sharing_it_with_the_chat():
     with _session() as db:
-        _plan(db)
+        goal = _plan(db)
         mine = _personal(db, LEARNER, "Personality assessment")["goal_uuid"]
-        uuid = _org_chat(db)["conversation_uuid"]
+        uuid = _thread(db, goal)
         assert mine in [plan["goal_uuid"] for plan in chats_plans(db)]
         with pytest.raises(HTTPException) as asked:
             chats.send(db, _user(LEARNER), uuid, f"<plan:{mine}> would this count?")
@@ -283,10 +241,11 @@ def test_an_assigned_plan_waiting_for_a_yes_is_an_invitation_in_the_organization
         staff = chats.get_chat(db, _user(ADMIN), chat["conversation_uuid"])["messages"][-1]["card"]
         assert staff["for_me"] is False and staff["for_name"]
         goals.respond(db, _user(LEARNER), goal.goal_uuid, True)
-        listed = chats.list_chats(db, _user(LEARNER))["chats"]
-        messages = chats.get_chat(db, _user(LEARNER), listed[0]["conversation_uuid"])["messages"]
-        assert [item["card"]["type"] for item in messages] == ["invitation", workspace.PROGRESS]
-        assert messages[0]["card"]["state"] == "accepted"
+        messages = chats.get_chat(db, _user(LEARNER), chat["conversation_uuid"])["messages"]
+        assert [item["card"]["type"] for item in messages] == ["invitation"] and messages[0]["card"]["state"] == "accepted"
+        # Once started, the plan talks in its own thread.
+        started = chats.get_chat(db, _user(LEARNER), _thread(db, goal))["messages"]
+        assert [item["card"]["type"] for item in started] == [workspace.PROGRESS]
 
 
 def test_an_organizations_notice_is_a_message_from_it():
@@ -316,8 +275,8 @@ def test_a_resource_tag_shows_its_title_and_link_when_the_sender_can_see_it():
                             external_url=f"https://example.com/{channel_id}", creation_date=NOW, update_date=NOW))
             db.add(ResourceChannelResource(channel_id=channel_id, resource_id=channel_id))
         db.commit()
-        _plan(db)
-        uuid = _org_chat(db)["conversation_uuid"]
+        goal = _plan(db)
+        uuid = _thread(db, goal)
         sent = chats.send(db, _user(LEARNER), uuid, "Have a look <resource:resource_1> <resource:resource_2>")
         assert sent["body"] == "Have a look <resource:resource_1>"
         assert [(ref["kind"], ref["title"], ref["url"]) for ref in sent["refs"]] == [("resource", "Guide 1", "https://example.com/1")]
@@ -344,3 +303,21 @@ def test_the_invitation_emails_link_opens_the_chat_holding_that_invitation(monke
         with pytest.raises(HTTPException) as denied:
             inbox.find_invitation(db, _user(ADMIN), invitation["invitation_uuid"])
         assert denied.value.status_code == 404
+
+
+def test_cn52_a_plan_invitation_answered_before_opening_connect_opens_no_one_to_one_chat(monkeypatch):
+    """The plan's own thread is where the two of them talk: an invitation already accepted isn't placed in a direct chat."""
+    from src.services.connect import inbox
+    from src.services.goals import invitation_emails
+
+    monkeypatch.setattr(invitation_emails, "send_email", lambda to, subject, body: None)
+    with _session() as db:
+        uuid = _personal(db)["goal_uuid"]
+        invitation = sharing.create_invitation(db, _user(LEARNER), uuid, sharing.PlanInvitationCreate(email=OTHER_EMAIL, role_key="commenter"))
+        sharing.respond_to_invitation(db, _user(OTHER), invitation["invitation_uuid"], True)
+        # Sam opens Connect for the first time, and so does the learner.
+        chats.list_chats(db, _user(OTHER))
+        assert chats._direct(db, min(LEARNER, OTHER), max(LEARNER, OTHER)) is None
+        assert all(chat["kind"] != "direct" for chat in chats.list_chats(db, _user(LEARNER))["chats"])
+        # The email's link still opens the invitation, showing it was accepted.
+        assert inbox.find_invitation(db, _user(OTHER), invitation["invitation_uuid"])["state"] == "accepted"

@@ -90,6 +90,16 @@ export function paintDraft(draft: Draft, ghost: string) {
   if (ghost) chip.append(el('span', 'font-medium opacity-45', ghost))
 }
 
+/**
+ * What just typed opens a tag: "/" at the start of a word, or "@" at the start of a word with or without a letter after it.
+ * A bare @ opens it too, so the people who read this room show at once (CN-120); an email address's @ never does.
+ */
+export function tagStart(before: string): { char: '/' | '@'; typed: string } | null {
+  if (/(^|[\s\u00a0\u200b])\/$/.test(before)) return { char: '/', typed: '' }
+  const at = before.match(/(^|[\s\u00a0\u200b])@([^\s\u00a0\u200b@/]?)$/)
+  return at ? { char: '@', typed: at[2] } : null
+}
+
 /** What a draft can become, best first. */
 export function optionsFor(draft: Draft | null, topics: ChatTopic[], mine: ChatTopic[], people: PersonSummary[], orgs: TagOrg[], found: FoundPerson[]): Option[] {
   if (!draft) return []

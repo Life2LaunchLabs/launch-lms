@@ -4,12 +4,13 @@ import type { PersonSummary } from '@services/goals/types'
 import type { HelperRequest, OrgRole } from '@services/school/people'
 import type { JoinRequest } from '@services/goals/planJoining'
 import type { OrgJoinRequest } from '@services/organizations/joinRequests'
+import type { StatusCounts } from '@services/assignments/assignments'
 
 const q = encodeURIComponent
 const base = (orgId: number, path: string) => `${getAPIUrl()}school/orgs/${orgId}/threads${path}`
 
-async function request<T = any>(url: string, token?: string): Promise<T> {
-  const response = await fetch(url, RequestBodyWithAuthHeader('GET', null, null, token))
+async function request<T = any>(url: string, token?: string, method: 'GET' | 'POST' = 'GET'): Promise<T> {
+  const response = await fetch(url, RequestBodyWithAuthHeader(method, null, null, token))
   return errorHandling(response)
 }
 
@@ -84,6 +85,21 @@ export interface GroupThread {
   past_due: PastDueItem[]
   /** On a focused assignment: per step, who asked about it in their own thread and is still waiting. */
   asked: AskedItem[]
+  /** On a focused assignment: hand-ins waiting on you, by template step key. */
+  to_review?: Record<string, number>
+  /** On a focused assignment: each step's updates by template step key, as dated lines with a count and names (CN-95). */
+  step_activity?: Record<string, GroupStepLine[]>
+}
+
+/** One kind of update on a group step, by its learners or by one staff member, within a few hours. */
+export interface GroupStepLine {
+  event: 'finished' | 'turned_in' | 'approved' | 'changes' | 'marked_done' | 'excused'
+  first_at: string
+  last_at: string
+  count: number
+  /** The staff member who did it; none when learners did. */
+  by: PersonSummary | null
+  learners: PersonSummary[]
 }
 
 export interface StaffRoomThread { kind: 'staff_room'; title: string; chat_uuid: string; with: PersonSummary[]; counts: ThreadCounts }
@@ -109,7 +125,31 @@ export interface OrgThread {
 
 const focusQuery = (name: string, value?: string | null) => value ? `?${name}=${q(value)}` : ''
 
+/** Where a row on the staff home opens (ThreadTarget on the Threads page). */
+export type HomeThread = { kind: 'group'; group_id: number; plan?: string } | { kind: 'person'; user_id: number; plan?: string; assignment?: string } | { kind: 'staff_room' } | { kind: 'none' }
+export interface HomeAssignment {
+  assignment_uuid: string
+  plan: { template_uuid: string; title: string; thumbnail_image?: string | null; icon?: any; color?: string | null }
+  target: { type: 'group' | 'person' | 'email'; name: string; id?: number }
+  learner_count: number
+  counts: StatusCounts
+  needs: { review: number; late: number; questions: number }
+  done: number
+  total: number
+  thread: HomeThread
+}
+export interface HomeStaffRow { key: string; kind: 'staff_room' | 'staff_group'; title: string; preview: string; at: string | null; unread?: number; group_id?: number; people?: number }
+export interface HomeRecent { key: string; target: HomeThread; title: string; sub: string; preview: string; at: string | null; acted_at: string; unread: number }
+/** A staff member's Connect home (CN-80): staff threads, their assignments, their recent threads, and the organization. */
+export interface StaffHome {
+  staff: { threads: HomeStaffRow[]; new: number; latest: string; people: PersonSummary[] }
+  assignments: HomeAssignment[]
+  recent: HomeRecent[]
+  org: { key: 'org'; kind: 'org'; title: string; preview: string; at: string | null; unread?: number }
+}
+
 export const threadKeys = {
+  home: (orgId: number) => base(orgId, '/home'),
   person: (orgId: number, userId: number, goalUuid?: string | null) => base(orgId, `/people/${userId}${focusQuery('goal_uuid', goalUuid)}`),
   group: (orgId: number, groupId: number, assignmentUuid?: string | null) => base(orgId, `/groups/${groupId}${focusQuery('assignment_uuid', assignmentUuid)}`),
   staffRoom: (orgId: number) => base(orgId, '/staff'),
@@ -117,8 +157,12 @@ export const threadKeys = {
 }
 
 export const threadsApi = {
+  home: (orgId: number, token?: string) => request<StaffHome>(threadKeys.home(orgId), token),
   person: (orgId: number, userId: number, token?: string, goalUuid?: string | null) => request<PersonThread>(threadKeys.person(orgId, userId, goalUuid), token),
   group: (orgId: number, groupId: number, token?: string, assignmentUuid?: string | null) => request<GroupThread>(threadKeys.group(orgId, groupId, assignmentUuid), token),
   staffRoom: (orgId: number, token?: string) => request<StaffRoomThread>(threadKeys.staffRoom(orgId), token),
   org: (orgId: number, token?: string) => request<OrgThread>(threadKeys.org(orgId), token),
+  /** Staff opened a learner's plan thread: it comes to the top of their Recent threads (CN-82). */
+  opened: (orgId: number, userId: number, goalUuid: string, token?: string) =>
+    request<{ acted_at: string }>(`${base(orgId, `/people/${userId}/opened`)}?goal_uuid=${encodeURIComponent(goalUuid)}`, token, 'POST'),
 }

@@ -57,55 +57,47 @@ def _open(db, by: int, to: str) -> dict:
 
 def test_the_policy_lives_in_the_org_config_and_only_admins_change_it():
     with _session() as db:
-        assert messaging.get_policy(db, _user(TEACHER), 1) == {"staff_dm_learners": True, "min_two_staff_on_feeds": False, "helper_approval": False}
+        assert messaging.get_policy(db, _user(TEACHER), 1) == {"min_two_staff_on_feeds": False, "helper_approval": False}
         with pytest.raises(HTTPException) as learner:
             messaging.get_policy(db, _user(LEARNER), 1)
         assert learner.value.status_code == 403
         with pytest.raises(HTTPException):
-            messaging.update_policy(db, _user(TEACHER), 1, MessagingPolicy(staff_dm_learners=True))
-        messaging.update_policy(db, _user(ADMIN), 1, MessagingPolicy(staff_dm_learners=False, helper_approval=True))
+            messaging.update_policy(db, _user(TEACHER), 1, MessagingPolicy(helper_approval=True))
+        messaging.update_policy(db, _user(ADMIN), 1, MessagingPolicy(helper_approval=True))
         stored = db.exec(select(OrganizationConfig)).one().config
-        assert stored["tier"] == "full" and stored["messaging"]["staff_dm_learners"] is False and stored["messaging"]["helper_approval"]
+        assert stored["tier"] == "full" and stored["messaging"] == {"min_two_staff_on_feeds": False, "helper_approval": True}
 
 
-def test_a_fresh_org_lets_staff_message_learners_directly():
+def test_cn04_c2_the_staff_direct_message_setting_is_gone():
+    # An organization that switched staff_dm_learners on before C-2 keeps the value in its stored config: it's ignored.
     with _session() as db:
-        # An organization whose config has no messaging block yet keeps today's behaviour.
         row = db.exec(select(OrganizationConfig)).one()
-        row.config = {key: value for key, value in row.config.items() if key != "messaging"}
+        row.config = {**row.config, "messaging": {"staff_dm_learners": True}}
         db.add(row)
         db.commit()
-        assert messaging.policy(db, 1) == MessagingPolicy(staff_dm_learners=True, min_two_staff_on_feeds=False, helper_approval=False)
-        people.update_settings(db, _user(LEARNER), True)
-        direct = _open(db, TEACHER, "lee")
-        assert direct["kind"] == "direct" and direct["policy_block"] is None
-        chats.send(db, _user(TEACHER), direct["conversation_uuid"], "Hi Lee")
+        assert messaging.policy(db, 1) == MessagingPolicy()
+        assert "staff_dm_learners" not in messaging.get_policy(db, _user(ADMIN), 1)
 
 
-def test_staff_message_learners_directly_only_when_the_org_allows_it():
-    with _session(staff_dm_learners=False) as db:
+def test_cn04_staff_and_a_learner_never_have_a_one_to_one_thread():
+    with _session() as db:
+        row = db.exec(select(OrganizationConfig)).one()
+        row.config = {**row.config, "messaging": {"staff_dm_learners": True}}
+        db.add(row)
+        db.commit()
         people.update_settings(db, _user(LEARNER), True)
-        with pytest.raises(HTTPException) as kept_in_feeds:
+        # Staff outside the learner's groups try to open a direct chat with them, even with the old setting stored as on.
+        with pytest.raises(HTTPException) as refused:
             _open(db, TEACHER, "lee")
-        assert kept_in_feeds.value.status_code == 403 and "plan feeds" in kept_in_feeds.value.detail
-        messaging.update_policy(db, _user(ADMIN), 1, MessagingPolicy(staff_dm_learners=True))
-        direct = _open(db, TEACHER, "lee")
-        assert direct["kind"] == "direct" and direct["policy_block"] is None
-        chats.send(db, _user(TEACHER), direct["conversation_uuid"], "Hi Lee")
-        # Turning it off again stops the chat that's already there.
-        messaging.update_policy(db, _user(ADMIN), 1, MessagingPolicy(staff_dm_learners=False))
-        assert not chats.get_chat(db, _user(TEACHER), direct["conversation_uuid"])["can_post"]
-        with pytest.raises(HTTPException) as stopped:
-            chats.send(db, _user(TEACHER), direct["conversation_uuid"], "Still there?")
-        assert stopped.value.status_code == 403
-        # Staff of the learner's group always talk with them in the learner's chat with the organization, whatever the policy.
+        assert refused.value.status_code == 403 and "shared threads" in refused.value.detail
+        # The learner can't open one with staff either, even staff who let people find them.
+        people.update_settings(db, _user(TEACHER), True)
+        with pytest.raises(HTTPException) as other_way:
+            _open(db, LEARNER, "teach")
+        assert other_way.value.status_code == 403
+        # Staff of the learner's group reach them in the learner's thread with the organization, which other staff read.
         staff.set_staff(db, _user(ADMIN), 1, 1, GroupStaffSet(user_id=TEACHER))
         assert _open(db, TEACHER, "lee")["kind"] == "school"
-        messaging.update_policy(db, _user(ADMIN), 1, MessagingPolicy(staff_dm_learners=True))
-        assert _open(db, TEACHER, "lee")["kind"] == "school"
-        # Learners still talk among themselves.
-        people.update_settings(db, _user(OTHER), True)
-        assert _open(db, LEARNER, "sam")["kind"] == "direct"
 
 
 def test_helpers_see_only_their_plan_and_are_never_messaged_directly():
@@ -114,19 +106,18 @@ def test_helpers_see_only_their_plan_and_are_never_messaged_directly():
         second = _goal(db, LEARNER, _assigned(db))
         _add_helper(db, first)
         assert db.exec(select(PlanCollaborator).where(PlanCollaborator.user_id == HELPER, PlanCollaborator.active == True)).first()  # noqa: E712
-        org_chat = school_chats.find(db, 1, LEARNER)
-        members = {row.user_id for row in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == org_chat.id)).all()}
+        other_thread = workspace.chat_for_goal(db, second)
+        members = {row.user_id for row in db.exec(select(ConversationMember).where(ConversationMember.conversation_id == other_thread.id)).all()}
         assert HELPER not in members and {LEARNER, ADMIN} <= members
         # The helper's chat is that plan's own, with the learner and its staff, about that plan alone.
         found = workspace.goal_chat(db, _user(HELPER), first.goal_uuid)
-        assert found["conversation_uuid"] and found["conversation_uuid"] != org_chat.conversation_uuid and found["can_post"]
+        assert found["conversation_uuid"] and found["conversation_uuid"] != other_thread.conversation_uuid and found["can_post"]
         chat = chats.get_chat(db, _user(HELPER), found["conversation_uuid"])
         assert [topic["goal_uuid"] for topic in chat["topics"]] == [first.goal_uuid]
         assert {person["username"] for person in chat["people"]} >= {"lee", "teacher"}
         with pytest.raises(HTTPException):
             workspace.goal_chat(db, _user(HELPER), second.goal_uuid)
-        # Staff never message them one to one, whatever the policy.
-        messaging.update_policy(db, _user(ADMIN), 1, MessagingPolicy(staff_dm_learners=True))
+        # Staff never message them one to one.
         with pytest.raises(HTTPException) as helper_dm:
             _open(db, ADMIN, "parent")
         assert helper_dm.value.status_code == 403 and helper_dm.value.detail == messaging.HELPER_DM
@@ -195,7 +186,7 @@ def test_group_chats_come_with_groups(monkeypatch):
 
 
 def test_the_directory_labels_everyone_and_profiles_follow_the_policy():
-    with _session(staff_dm_learners=False) as db:
+    with _session() as db:
         goal = _goal(db, LEARNER, _assigned(db))
         _add_helper(db, goal)
         listed = directory.directory(db, _user(TEACHER), 1)
@@ -207,7 +198,7 @@ def test_the_directory_labels_everyone_and_profiles_follow_the_policy():
         lee = profile.profile(db, _user(ADMIN), 1, "lee")
         assert lee["role"] == "learner" and [plan["goal_uuid"] for plan in lee["plans"]] == [goal.goal_uuid]
         assert [helper["user"]["username"] for helper in lee["helpers"]] == ["parent"]
-        assert not lee["can_message"] and "plan feeds" in lee["note"] and lee["manage"]["remove"]
+        assert not lee["can_message"] and "shared threads" in lee["note"] and lee["manage"]["remove"]
         # Staff see the plans they're on; a staff member outside the learner's group and plans sees none.
         assert profile.profile(db, _user(TEACHER), 1, "lee")["plans"] == []
         parent = profile.profile(db, _user(ADMIN), 1, "parent")

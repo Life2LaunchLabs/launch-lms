@@ -41,6 +41,13 @@ export type HubCoachIntent = {
   starter?: HubChatStarter
   conversation?: string
   resource?: string
+  /** A context's Coach room to open (CN-71), by its key: ``plan:<goal_uuid>``, ``portfolio``, ``group:<uuid>``, ``org``. */
+  room?: string
+  /**
+   * The context the new chat (a prompt or starter) is started from, by its key (CN-75): a plan's step or Coach note on it
+   * starts a chat tagged with the plan. Left out, as on Coach's home, the chat starts Unfiled.
+   */
+  from?: string
 }
 
 /** Which of the panel's tabs shows, where it has more than Coach (staff have Threads beside it). */

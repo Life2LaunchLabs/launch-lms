@@ -7,8 +7,14 @@ from sqlmodel import select
 from src.db.conversations import ChatReportCreate, ConversationReport, DirectChatOpen
 from src.db.users import User
 from src.services.connect import chats, people
-from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session
-from src.tests.test_goals import ADMIN, LEARNER, OTHER, _user
+from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session as _sharing_session
+from src.tests.test_goals import ADMIN, LEARNER, OTHER, _outside, _user
+
+
+def _session():
+    db = _sharing_session()
+    _outside(db)  # Sam is someone from outside: learners never message each other (CN-03)
+    return db
 
 
 def _open(db, user_id: int, handle: str) -> dict:
@@ -46,12 +52,12 @@ def test_people_who_share_a_goal_chat_freely_and_unread_counts_follow_reads():
         assert [item["username"] for item in people.search(db, _user(LEARNER), "Sam O")] == ["sam"]
         chat = _open(db, LEARNER, "sam")
         assert chat["accepted"] and chat["messages"] == []
-        # The invitation to the plan is the first message in their chat.
-        assert [item["last_message"]["card"]["type"] for item in chats.list_chats(db, _user(OTHER))["chats"]] == ["invitation"]
+        # The invitation to the plan, already accepted, isn't put in their chat (CN-52): the plan has its own thread.
+        assert chats.list_chats(db, _user(OTHER))["chats"] == []
         _send(db, LEARNER, chat, "Hi! Can you look at my plan?")
         _send(db, LEARNER, chat, "No rush")
         listed = chats.list_chats(db, _user(OTHER))
-        assert listed["unread"] == 3 and listed["chats"][0]["status"] == "active" and listed["chats"][0]["title"] == "Lee Arner"
+        assert listed["unread"] == 2 and listed["chats"][0]["status"] == "active" and listed["chats"][0]["title"] == "Lee Arner"
         assert chats.mark_read(db, _user(OTHER), chat["conversation_uuid"]) == {"unread": 0, "requests": 0}
         reply = _send(db, OTHER, chat, "Sure thing")
         assert reply["mine"] and chats.counts(db, _user(LEARNER))["unread"] == 1
@@ -153,7 +159,7 @@ def test_admins_review_reports_with_the_messages_before_it():
         listed = reports.list_reports(db, _user(ADMIN), 1)
         assert listed["open"] == 1
         report = listed["reports"][0]
-        assert (report["reporter"]["username"], report["reported"]["username"], report["reported_in_org"]) == ("lee", "sam", True)
+        assert (report["reporter"]["username"], report["reported"]["username"], report["reported_in_org"]) == ("lee", "sam", False)  # Sam is from outside the organization
         assert [(item["body"], item["reported"]) for item in report["messages"]] == [("hey", False), ("something unkind", True)]
         assert reports.list_reports(db, _user(ADMIN), 2)["reports"] == []
         reviewed = reports.review(db, _user(ADMIN), 1, report["report_uuid"], "resolved")

@@ -23,6 +23,7 @@ import { MessageText, StepMark } from './tags'
 import { ComposeModeToggle, feedEntries, keepComposeMode, startingComposeMode, withTimeline, type ComposeMode, type TimelineItem } from './feed'
 
 import { tr } from '@/lib/tr'
+import { useMentionable } from './mentions'
 const CHAT_REFRESH_MS = 5_000
 
 /**
@@ -50,7 +51,7 @@ function useWorkspaceChat(source: ChatSource, filter: ChatFilter, token?: string
  * write while filtered is about that plan or step without a tag saying so. A step's comments are
  * this chat filtered to the step, wherever it's opened from.
  */
-export default function ChatWorkspace({ source, orgslug, token, initialFilter = {}, filter: shownFilter, onFilter, hideTopics = false, only, title, audience, header, blocked, empty, stepHref, reviewHref, steps, onOpenPlan, onChat, timeline, timelineFiltered = false, footer, composer: composerOff }: {
+export default function ChatWorkspace({ source, orgslug, token, initialFilter = {}, filter: shownFilter, onFilter, hideTopics = false, only, title, audience, header, blocked, empty, stepHref, reviewHref, steps, onOpenPlan, onChat, timeline, timelineFiltered = false, footer, composer: composerOff, room }: {
   source: ChatSource
   orgslug: string
   token?: string
@@ -96,6 +97,8 @@ export default function ChatWorkspace({ source, orgslug, token, initialFilter = 
   footer?: React.ReactNode
   /** In place of the composer, such as why nobody writes here. */
   composer?: React.ReactNode
+  /** The room chosen above the thread (Main thread or Staff only): the composer writes there, with no switch of its own. */
+  room?: ComposeMode
 }) {
   const [ownFilter, setOwnFilter] = React.useState<ChatFilter>(initialFilter)
   const filter = shownFilter ?? ownFilter
@@ -132,7 +135,9 @@ export default function ChatWorkspace({ source, orgslug, token, initialFilter = 
     if (start) setShownMode(start)
   }, [conversation, chat?.messages])
   const setMode = React.useCallback((next: ComposeMode) => { setShownMode(next); if (conversation) keepComposeMode(conversation, next) }, [conversation])
-  const staffOnly = Boolean(chat?.can_post_staff_only) && mode === 'staff'
+  const staffOnly = Boolean(chat?.can_post_staff_only) && (room ?? mode) === 'staff'
+  // @ offers the people who read what you're about to write, and only them (CN-120, CN-121).
+  const mentionable = useMentionable(conversation, token, staffOnly ? 'staff' : null)
   // Reading staff-only messages, you're most likely writing one.
   React.useEffect(() => { if (audience === 'staff') setShownMode('staff') }, [audience])
 
@@ -227,9 +232,10 @@ export default function ChatWorkspace({ source, orgslug, token, initialFilter = 
     </div>
     {chat && composerOff ? <div className="mx-auto w-full max-w-[47.5rem] shrink-0 px-3 pb-3 sm:px-6 sm:pb-5">{composerOff}</div>
       : chat ? <div className="mx-auto w-full max-w-[47.5rem] shrink-0 px-3 pb-3 sm:px-6 sm:pb-5">
-      {source.audience ? <AudienceLine audience={source.audience} /> : null}
-      {chat.can_post_staff_only ? <ComposeModeToggle mode={mode} onChange={setMode} /> : null}
-      <TagComposer ref={composer} topics={live} people={chat.people} orgs={orgs} token={token} resources={Boolean(isStaff)}
+      {room === 'staff' ? <p className="mb-1.5 flex items-center gap-1.5 px-1 text-xs text-muted-foreground"><Lock size={12} aria-hidden="true" />{tr('connect.chat_workspace.staff_room_line', 'Only staff see this. Learners never do.')}</p>
+        : source.audience ? <AudienceLine audience={source.audience} /> : null}
+      {chat.can_post_staff_only && !room ? <ComposeModeToggle mode={mode} onChange={setMode} /> : null}
+      <TagComposer ref={composer} topics={live} people={mentionable} orgs={orgs} token={token} resources={Boolean(isStaff)}
         placeholder={staffOnly ? tr('connect.chat_workspace.only_staff_will_see_this', 'Only staff will see this') : step ? tr('goals.goal_chat.comment_on_title', 'Comment on {{title}}', { title: step.title }) : plan ? tr('connect.chat_workspace.message_valueabout_title', 'Message {{value}}about {{title}}', { value: title ? `${title} ` : '', title: plan.title }) : `Message ${title || chat.title}`} disabled={reason || undefined} onSend={(body) => send(body)} />
     </div> : null}
     <ShareSheet asking={asking} onClose={() => setAsking(null)}
