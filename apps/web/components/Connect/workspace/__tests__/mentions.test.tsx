@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { tagStart } from '@components/Connect/workspace/composerParts'
 import { MentionMenu, insertMention, matchPeople, mentionBody, mentionQuery } from '@components/Connect/workspace/mentions'
 
 const cody = { id: 5, user_uuid: 'user_5', username: 'coach', name: 'Cody Coach' }
@@ -42,5 +43,22 @@ describe('CN-120 typing @ offers the people who read the room, found by name as 
     expect(text).toContain('Cody Coach @coach')
     expect(html).toContain('role="listbox"')
     expect(html).toContain('id="m-1" role="option" aria-selected="true"')
+  })
+})
+
+describe('CN-120 in a chat or group thread, a bare @ offers the people who read the room at once', () => {
+  test('@ alone at the start of a word opens the people list, before any letter is typed', () => {
+    expect(tagStart('@')).toEqual({ char: '@', typed: '' })
+    expect(tagStart('Hi @')).toEqual({ char: '@', typed: '' })
+    expect(tagStart('Hi @')).toEqual({ char: '@', typed: '' })
+    expect(tagStart('Hi @R')).toEqual({ char: '@', typed: 'R' })
+  })
+
+  test('an email address, a second @ or an @ in the middle of a word opens nothing; / still opens plans', () => {
+    expect(tagStart('pat@')).toBe(null)
+    expect(tagStart('pat@e')).toBe(null)
+    expect(tagStart('@@')).toBe(null)
+    expect(tagStart('Hi /')).toEqual({ char: '/', typed: '' })
+    expect(tagStart('and/')).toBe(null)
   })
 })

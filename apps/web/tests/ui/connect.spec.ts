@@ -67,6 +67,20 @@ test('connect.tagging: / lists only active plans, and a tagged message carries t
   await expect(message).toBeVisible()
 })
 
+test('CN-120 a bare @ in a chat composer offers the people who read the room at once', async ({ page }) => {
+  // The same composer as a group thread's: the friend reads this chat, so typing @ alone offers them before any letter.
+  await openChat(page, fixture.outside_friend.name)
+  const box = page.getByRole('textbox', { name: 'Message' })
+  await box.click()
+  await page.keyboard.type('Hi @')
+  const picker = page.getByRole('listbox', { name: 'People and organizations' })
+  await expect(picker.getByRole('option', { name: new RegExp(fixture.outside_friend.name) })).toBeVisible()
+  // "@ " is just an at sign: the list closes and the text stays as typed.
+  await page.keyboard.type(' there')
+  await expect(picker).toHaveCount(0)
+  await expect(box).toHaveText(/Hi @[\s\u200b]+there/)
+})
+
 test('connect.staff_home: Connect opens on staff threads, then your assignments, then recent threads (CN-80)', async ({ page }) => {
   await page.goto(`${orgPath}/admin/threads`)
   await assertActualApp(page)
