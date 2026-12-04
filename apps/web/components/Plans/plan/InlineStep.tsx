@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ChevronUp, Clock3, Copy, FileText, GripVertical, ListChecks, Loader2, MoreVertical, Paperclip, Pencil, Play, Repeat2, Settings2, Trash2, UserRound } from 'lucide-react'
+import { CalendarClock, ChevronDown, ChevronUp, Copy, Eye, GripVertical, Loader2, Lock, MoreVertical, Paperclip, Pencil, Play, Plus, Repeat2, Settings2, Target, Trash2 } from 'lucide-react'
 import type { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd'
 import AfterSelect from '@components/Goals/edit/AfterSelect'
 import MaterialsEditor from '@components/Goals/edit/MaterialsEditor'
@@ -19,6 +19,9 @@ import { templatesApi } from '@services/goals/templates'
 import type { StepKindConfig, StepTypeKey } from '@services/goals/types'
 import { cn } from '@/lib/utils'
 import PlanDialog from './PlanDialog'
+import StepPreview from './StepPreview'
+import { staffLine, timingLine } from './stepStaff'
+import type { CoverSource } from '@components/Plans/shared/PlanCover'
 import { plural } from './planVersions'
 import { inOrgWords } from '@/lib/people'
 
@@ -38,7 +41,11 @@ type Props = {
   templateUuid: string
   frameworks: RequirementFramework[]
   planLinked: Set<string>
+  /** The steps it can wait on: those in its own stage or an earlier one (PB-15). */
   others: Array<{ id: string; title: string }>
+  /** The plan, for the learner preview's header. */
+  plan: CoverSource
+  orgslug: string
   saving: boolean
   autoFocus: boolean
   dragHandle?: DraggableProvidedDragHandleProps | null
@@ -64,7 +71,7 @@ function grow(element: HTMLTextAreaElement | null) {
  * what the type needs in the body, and the rest as chips along the bottom. Enter on the title saves
  * and closes; Esc closes.
  */
-export default function InlineStep({ value, onChange, onClose, onDuplicate, onDelete, onOpenActivity, activityHref, orgId, token, templateUuid, frameworks, planLinked, others, saving, autoFocus, dragHandle, problem, stageWeeks, onStageWeeks }: Props) {
+export default function InlineStep({ value, onChange, onClose, onDuplicate, onDelete, onOpenActivity, activityHref, orgId, token, templateUuid, frameworks, planLinked, others, plan, orgslug, saving, autoFocus, dragHandle, problem, stageWeeks, onStageWeeks }: Props) {
   const { draft, links } = value
   const definition = stepDefinition(draft.type)
   const Icon = definition.icon
@@ -74,8 +81,13 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
   // A new step's mark follows its title until the builder picks one (PB-02).
   const picked = React.useRef(!value.isNew || Boolean((draft.config as StepKindConfig).icon))
   const titled = (title: string): Partial<StepDraft> => draft.type === 'step' && !picked.current ? { title, config: { ...(draft.config as StepKindConfig), icon: guessStepIcon(title) } } : { title }
-  const [shown, setShown] = React.useState(() => ({ materials: !!draft.materials?.length, staff: !!(draft.staff_guide || draft.staff_materials?.length), settings: false, due: false }))
+  const [shown, setShown] = React.useState(() => ({ materials: !!draft.materials?.length, settings: false }))
+  const [folds, setFolds] = React.useState({ staff: false, timing: false, counts: false })
+  const toggle = (fold: keyof typeof folds) => setFolds((current) => ({ ...current, [fold]: !current[fold] }))
+  const [waits, setWaits] = React.useState(() => Boolean(draft.after?.length))
   const [reqsOpen, setReqsOpen] = React.useState(false)
+  const [preview, setPreview] = React.useState<'phone' | 'computer' | null>(null)
+  const titleOf = (key: string) => others.find((other) => other.id === key)?.title || ''
   const instructions = React.useRef<HTMLTextAreaElement>(null)
   React.useLayoutEffect(() => grow(instructions.current), [draft.description])
   const reviewable = !definition.finishesItself && draft.completed_by === 'learner'
@@ -127,41 +139,60 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
       {shown.materials ? <Section title="Materials" detail={inOrgWords("Files and links learners open")}>
         <MaterialsEditor id={`step-materials-${value.key}`} value={draft.materials || []} onChange={(materials) => set({ materials })} orgId={orgId} token={token} addLabel="Add a file or link" />
       </Section> : null}
-      {shown.staff ? <Section title="Staff guide" detail="Only staff see this">
-        <textarea rows={3} value={draft.staff_guide || ''} onChange={(event) => set({ staff_guide: event.target.value })} placeholder="How to run this step: the lesson plan, timing, what to prepare" aria-label="Staff guide"
-          className="w-full rounded-[10px] border border-border bg-background px-2.5 py-2 font-mono text-[13px] outline-none focus:border-brand" />
-        <MaterialsEditor id={`step-staff-${value.key}`} value={draft.staff_materials || []} onChange={(staff_materials) => set({ staff_materials })} orgId={orgId} token={token} addLabel="Add for staff" />
-      </Section> : null}
-      {draft.review_required || draft.completed_by === 'staff' ? <Section title="Notes for reviewers">
-        <input value={draft.reviewer_guidance} onChange={(event) => set({ reviewer_guidance: event.target.value })} placeholder="What a good one looks like" aria-label="Notes for reviewers"
-          className="w-full border-0 border-b border-border bg-transparent pb-1 text-sm outline-none focus:border-brand" />
-      </Section> : null}
-      {shown.settings ? <Section title="Settings">
-        {SettingsPanel ? <SettingsPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
-        {definition.finishesItself ? null : <div className="flex flex-col gap-1.5"><span className="text-[13px] font-bold">Who marks it done</span>
-          <div className="inline-flex flex-wrap gap-0.5 self-start rounded-xl bg-muted p-[3px]">
-            {(['learner', 'staff'] as const).map((person) => <button key={person} type="button" aria-pressed={draft.completed_by === person} onClick={() => set({ completed_by: person, review_required: person === 'staff' ? false : draft.review_required })}
-              className={cn('rounded-[9px] px-3 py-[7px] text-[13px] font-semibold', draft.completed_by === person ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{person === 'learner' ? inOrgWords('The learner') : 'Staff, like a meeting'}</button>)}
-          </div></div>}
-        {others.length ? <div className="flex flex-col gap-1.5"><span className="text-[13px] font-bold">Starts after</span>
-          <AfterSelect others={others} value={draft.after} onChange={(after) => set({ after })} />
-        </div> : null}
+      {SettingsPanel && shown.settings ? <Section title="Settings">
+        <SettingsPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} />
       </Section> : null}
       {problem ? <p role="status" className="text-xs font-semibold text-amber-700 dark:text-amber-400">{problem}</p> : null}
     </div>
 
-    <div className="flex flex-wrap items-center gap-0.5 border-t border-border px-2 py-1.5">
-      {frameworks.length ? <button type="button" className={cn(chipClass, links.length && chipOn)} onClick={() => setReqsOpen(true)}><ListChecks />Requirements{links.length ? <span className="rounded-full bg-brand px-1.5 text-[11px] text-white">{links.length}</span> : null}</button> : null}
-      {shown.materials ? null : <button type="button" className={chipClass} onClick={() => setShown((current) => ({ ...current, materials: true }))}><Paperclip />Materials</button>}
-      {shown.staff ? null : <button type="button" className={chipClass} onClick={() => setShown((current) => ({ ...current, staff: true }))}><FileText />Staff guide</button>}
-      {shown.due ? <DueChip week={draft.due_week ?? null} stageWeeks={stageWeeks} onWeek={(due_week) => set({ due_week })} onStageWeeks={onStageWeeks} onDone={() => setShown((current) => ({ ...current, due: false }))} />
-        : <button type="button" className={cn(chipClass, draft.due_week && chipOn)} onClick={() => setShown((current) => ({ ...current, due: true }))}><Clock3 />{draft.due_week ? `Week ${draft.due_week}` : 'Due'}</button>}
-      {reviewable ? <label className={cn(chipClass, 'cursor-pointer', draft.review_required && chipOn)}>
-        <Switch checked={draft.review_required} onCheckedChange={(checked) => set({ review_required: checked })} aria-label="Review before it counts" className="h-4 w-7 data-[state=checked]:bg-emerald-600 [&>span]:h-3 [&>span]:w-3 [&>span]:data-[state=checked]:translate-x-3" />Review
-      </label> : draft.completed_by === 'staff' ? <span className={cn(chipClass, chipOn)}><UserRound />Done by staff</span> : null}
-      <button type="button" className={cn(chipClass, shown.settings && chipOn)} onClick={() => setShown((current) => ({ ...current, settings: !current.settings }))}><Settings2 />Settings</button>
+    <div className="border-t border-border">
+      <Fold id={`${value.key}-staff`} icon={<Lock />} title="For staff" detail="Learners never see this" summary={staffLine(draft)} open={folds.staff} onToggle={() => toggle('staff')}>
+        {definition.finishesItself ? null : <Field label="Who marks it done">
+          <Segmented value={draft.completed_by} onChange={(person) => set({ completed_by: person, review_required: person === 'staff' ? false : draft.review_required })}
+            options={[['learner', inOrgWords('The learner')], ['staff', 'Staff']]} />
+        </Field>}
+        {reviewable ? <label className="flex cursor-pointer items-center justify-between gap-3">
+          <span><b className="block text-[13px]">Review before it counts</b><span className="text-xs text-muted-foreground">Staff approve it before it counts as done</span></span>
+          <Switch checked={draft.review_required} onCheckedChange={(checked) => set({ review_required: checked })} aria-label="Review before it counts" />
+        </label> : null}
+        {draft.review_required || draft.completed_by === 'staff' ? <Field label="Notes for reviewers">
+          <textarea rows={2} value={draft.reviewer_guidance} onChange={(event) => set({ reviewer_guidance: event.target.value })} placeholder="What a good one looks like" aria-label="Notes for reviewers" className={boxClass} />
+        </Field> : null}
+        <Field label="Staff guide">
+          <textarea rows={3} value={draft.staff_guide || ''} onChange={(event) => set({ staff_guide: event.target.value })} placeholder="How to run this step: the lesson plan, timing, what to prepare" aria-label="Staff guide" className={boxClass} />
+          <MaterialsEditor id={`step-staff-${value.key}`} value={draft.staff_materials || []} onChange={(staff_materials) => set({ staff_materials })} orgId={orgId} token={token} addLabel="Add a staff file or link" />
+        </Field>
+      </Fold>
+      <Fold id={`${value.key}-timing`} icon={<CalendarClock />} title="Timing" summary={timingLine(draft, titleOf, stageWeeks)} open={folds.timing} onToggle={() => toggle('timing')}>
+        <Field label="Opens">
+          <Segmented value={waits ? 'after' : 'stage'} onChange={(mode) => { setWaits(mode === 'after'); if (mode === 'stage') set({ after: [] }) }}
+            options={[['stage', 'With the stage'], ['after', 'After other steps']]} disabled={others.length ? [] : ['after']} />
+          {waits ? <AfterSelect others={others} value={draft.after} onChange={(after) => set({ after })} />
+            : others.length ? null : <span className="text-xs text-muted-foreground">No steps in this stage or an earlier one to wait on yet.</span>}
+        </Field>
+        <Field label="Due">
+          <DueWeek week={draft.due_week ?? null} stageWeeks={stageWeeks} onWeek={(due_week) => set({ due_week })} onStageWeeks={onStageWeeks} />
+        </Field>
+      </Fold>
+      {frameworks.length ? <Fold id={`${value.key}-counts`} icon={<Target />} title="Counts toward" summary={links.length ? plural(links.length, 'requirement') : 'No requirements'} open={folds.counts} onToggle={() => toggle('counts')}>
+        <span className="text-xs text-muted-foreground">{links.length ? `${plural(links.length, 'requirement')} linked. Finishing this step counts toward ${links.length === 1 ? 'it' : 'them'}.` : 'Link this step to the requirements it covers.'}</span>
+        <button type="button" className={cn(chipClass, 'self-start border-border')} onClick={() => setReqsOpen(true)}><Plus />Requirement</button>
+      </Fold> : null}
     </div>
 
+    <div className="flex flex-wrap items-center gap-0.5 border-t border-border px-2 py-1.5">
+      {shown.materials ? null : <button type="button" className={chipClass} onClick={() => setShown((current) => ({ ...current, materials: true }))}><Paperclip />Materials</button>}
+      {SettingsPanel ? <button type="button" className={cn(chipClass, shown.settings && chipOn)} onClick={() => setShown((current) => ({ ...current, settings: !current.settings }))}><Settings2 />Settings</button> : null}
+      <button type="button" className={cn(chipClass, 'ml-auto')} onClick={() => setPreview('phone')}><Eye />Preview as learner</button>
+    </div>
+
+    <PlanDialog open={preview !== null} onOpenChange={(open) => { if (!open) setPreview(null) }} title="What learners see" size="md"
+      footer={<><span className="mr-auto text-[13px] text-muted-foreground">This is the draft as a learner would get it. Nothing in it is saved for anyone.</span><button type="button" className={smallPrimaryClass + ' h-10 px-4 text-sm'} onClick={() => setPreview(null)}>Done</button></>}>
+      <div className="flex flex-col items-center gap-4">
+        <Segmented value={preview || 'phone'} onChange={setPreview} options={[['phone', 'Phone'], ['computer', 'Computer']]} />
+        <StepPreview draft={draft} plan={plan} orgId={orgId} orgslug={orgslug} token={token} device={preview || 'phone'} />
+      </div>
+    </PlanDialog>
     <PlanDialog open={reqsOpen} onOpenChange={setReqsOpen} title="Requirements this step counts toward" size="md"
       footer={<><span className="mr-auto text-[13px] text-muted-foreground">{plural(links.length, 'requirement')} linked</span><button type="button" className={smallPrimaryClass + ' h-10 px-4 text-sm'} onClick={() => setReqsOpen(false)}>Done</button></>}>
       <StepRequirementLinks value={links} onChange={(next) => onChange({ ...value, links: next })} frameworks={frameworks} planLinked={planLinked} />
@@ -170,19 +201,23 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
 }
 
 /**
- * The due week, counted within the step's stage. A stage with no length gets one here too, since a due
- * week needs it. Leaving both fields closes the chip.
+ * The due week, counted within the step's stage, which can't be later than the stage is long (PB-15). A stage with no
+ * length gets one here too, since a due week needs it.
  */
-function DueChip({ week, stageWeeks, onWeek, onStageWeeks, onDone }: { week: number | null; stageWeeks: number | null; onWeek: (week: number | null) => void; onStageWeeks: (weeks: number | null) => void; onDone: () => void }) { // eslint-disable-line no-unused-vars
+function DueWeek({ week, stageWeeks, onWeek, onStageWeeks }: { week: number | null; stageWeeks: number | null; onWeek: (week: number | null) => void; onStageWeeks: (weeks: number | null) => void }) { // eslint-disable-line no-unused-vars
   const [length, setLength] = React.useState(stageWeeks ? String(stageWeeks) : '')
-  const number = (text: string) => text ? Math.max(1, Number(text)) : null
-  const keys = (event: React.KeyboardEvent<HTMLInputElement>) => { if (event.key === 'Enter' || event.key === 'Escape') { event.preventDefault(); onDone() } }
+  React.useEffect(() => setLength(stageWeeks ? String(stageWeeks) : ''), [stageWeeks])
+  const number = (text: string) => text ? Math.max(1, Math.round(Number(text)) || 1) : null
   const saveLength = () => { const weeks = number(length); if (weeks !== stageWeeks) onStageWeeks(weeks) }
-  const field = 'w-9 border-0 border-b border-current/30 bg-transparent p-0 text-center text-[12.5px] font-bold outline-none'
-  return <span className={cn(chipClass, chipOn, 'gap-1')} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { saveLength(); onDone() } }}>
-    <Clock3 />Week<input type="number" min={1} max={stageWeeks || undefined} autoFocus value={week ?? ''} aria-label="Due in week" onChange={(event) => onWeek(number(event.target.value))} onKeyDown={keys} className={field} />
-    of<input type="number" min={1} value={length} aria-label="Stage length in weeks" onChange={(event) => setLength(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') saveLength(); keys(event) }} className={field} />weeks
-  </span>
+  const field = 'h-8 w-14 rounded-lg border border-border bg-background px-1.5 text-center text-[13px] font-bold outline-none focus:border-brand'
+  const late = Boolean(week && stageWeeks && week > stageWeeks)
+  return <div className="flex flex-col gap-1">
+    <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-muted-foreground">Week
+      <input type="number" min={1} max={stageWeeks || undefined} value={week ?? ''} placeholder="–" aria-label="Due in week" onChange={(event) => onWeek(number(event.target.value))} className={field} />
+      of<input type="number" min={1} value={length} placeholder="–" aria-label="Stage length in weeks" onChange={(event) => setLength(event.target.value)} onBlur={saveLength} onKeyDown={(event) => { if (event.key === 'Enter') saveLength() }} className={field} />weeks in this stage
+    </span>
+    {late ? <span role="status" className="text-xs font-semibold text-amber-700 dark:text-amber-400">The stage is {plural(stageWeeks!, 'week')} long, so this step can be due by week {stageWeeks} at the latest.</span> : null}
+  </div>
 }
 
 /** A step's mark on its kind's colour; the builder can change it (PB-02). */
@@ -200,6 +235,35 @@ function Section({ title, detail, children }: { title: string; detail?: string; 
     <span className="text-[11.5px] font-extrabold uppercase tracking-[.06em] text-muted-foreground">{title}{detail ? <span className="ml-1.5 font-semibold normal-case tracking-normal">· {detail}</span> : null}</span>
     {children}
   </section>
+}
+
+const boxClass = 'w-full rounded-[10px] border border-border bg-background px-2.5 py-2 text-[13px] outline-none focus:border-brand'
+
+/** A group of a step's settings that folds to one line saying how it's set (PB-20). */
+function Fold({ id, icon, title, detail, summary, open, onToggle, children }: { id: string; icon: React.ReactNode; title: string; detail?: string; summary: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return <section className="border-b border-border last:border-b-0">
+    <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50 sm:pl-[72px] [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
+      {icon}
+      <span className="min-w-0 flex-1">
+        <b className="block text-[13px]">{title}{detail ? <span className="ml-1.5 text-xs font-semibold text-muted-foreground">· {detail}</span> : null}</b>
+        <span className="block truncate text-xs text-muted-foreground">{summary}</span>
+      </span>
+      <ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
+    </button>
+    {open ? <div id={id} className="flex flex-col gap-3.5 px-4 pb-4 pt-1 sm:pl-[72px]">{children}</div> : null}
+  </section>
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="flex flex-col gap-1.5"><span className="text-[13px] font-bold">{label}</span>{children}</div>
+}
+
+/** Two or three choices side by side, one picked. */
+function Segmented<T extends string>({ value, onChange, options, disabled = [] }: { value: T; onChange: (value: T) => void; options: Array<[T, string]>; disabled?: T[] }) { // eslint-disable-line no-unused-vars
+  return <div role="group" className="inline-flex flex-wrap gap-0.5 self-start rounded-xl bg-muted p-[3px]">
+    {options.map(([option, label]) => <button key={option} type="button" aria-pressed={value === option} disabled={disabled.includes(option)} onClick={() => onChange(option)}
+      className={cn('rounded-[9px] px-3 py-[7px] text-[13px] font-semibold disabled:opacity-50', value === option ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>{label}</button>)}
+  </div>
 }
 
 type ActivityPage = { page_uuid: string; page_type?: string; title?: string; content?: unknown }
