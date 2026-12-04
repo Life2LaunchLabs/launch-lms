@@ -127,6 +127,9 @@ def goal_dict(db: Session, goal: Goal, user_id: int, granted: set[str] | None = 
         for step in steps
     }
     references.attach(db, steps, views)
+    from src.services.goals import complete_steps
+
+    complete_steps.attach(db, goal, steps, views)
     portfolio_steps.attach(db, goal, steps, progress, views, learner=user_id == goal.subject_user_id)
     phase_steps.attach(db, goal, steps, progress, views)
     own_steps.attach(goal, steps, views, granted, user_id)

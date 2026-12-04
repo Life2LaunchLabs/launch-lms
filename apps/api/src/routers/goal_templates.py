@@ -51,6 +51,14 @@ def api_org_assignments(org_id: int, db: Session = Depends(get_db_session), user
     return assignments.list_org_assignments(db, user, org_id)
 
 
+@router.get("/complete-plans")
+def api_complete_plans(org_id: int, template_uuid: str | None = None, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """The plans a Complete… step can send learners to: the ones they can find and start in Discover (PB-34)."""
+    from src.services.goals import complete_steps
+
+    return complete_steps.plan_choices(db, user, org_id, template_uuid)
+
+
 @router.get("/starters")
 def api_starters(org_id: int, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     """The New plan picker's starter plans, by category."""

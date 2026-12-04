@@ -24,6 +24,8 @@ export interface StepActions {
   /** Portfolio steps: the items the learner hides from the step. */
   // eslint-disable-next-line no-unused-vars
   hidePortfolioItems?: (hidden: string[]) => Promise<boolean>
+  /** Complete… steps on another plan: starts it as the learner's own goal, in their phase (PB-36). */
+  startPlan?: () => Promise<boolean>
   /** Opens the activity player. */
   openActivity: () => void
   /** Asks Coach about the step; shown beside the step's main action. */
@@ -51,6 +53,11 @@ export interface ConfigPanelProps<T extends StepTypeKey = StepTypeKey> {
   onChange: (config: StepConfigs[T]) => void
   orgId?: number | null
   token?: string
+  /** The plan being built, so a Complete… step doesn't offer the plan itself. */
+  templateUuid?: string
+  /** Offers the step a title written from what it asks for (PB-33); the builder's own title wins. */
+  // eslint-disable-next-line no-unused-vars
+  suggestTitle?: (title: string) => void
 }
 
 export interface StepDefinition<T extends StepTypeKey = StepTypeKey> {

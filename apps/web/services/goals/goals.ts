@@ -77,6 +77,8 @@ export const goalsApi = {
   /** A Resources step: the learner opened one of its resources, or saved their note on it. */
   visitResource: (goalUuid: string, stepUuid: string, resourceUuid: string, data: { opened?: boolean; note?: string }, token?: string) => request<Goal>(step(goalUuid, stepUuid, `/resources/${q(resourceUuid)}`), token, 'POST', data),
   /** A portfolio step: the items the learner hides from it (and from staff). */
+  /** Get started on the plan a Complete… step sends the learner to (PB-36): it starts as their own goal, in their phase. */
+  startPlan: (goalUuid: string, stepUuid: string, token?: string) => request<{ status: string; goal_uuid?: string; goal: Goal }>(step(goalUuid, stepUuid, '/start-plan'), token, 'POST'),
   hidePortfolioItems: (goalUuid: string, stepUuid: string, hidden: string[], token?: string) => request<Goal>(step(goalUuid, stepUuid, '/portfolio-hidden'), token, 'PUT', { hidden }),
   startActivity: (goalUuid: string, stepUuid: string, token?: string) => request(step(goalUuid, stepUuid, '/activity'), token, 'POST'),
 }

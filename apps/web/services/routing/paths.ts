@@ -157,6 +157,8 @@ export const routePaths = {
     portfolioPost: (slug: string) => `/portfolio/journal/${slug}`,
     portfolioResume: () => '/portfolio/resume',
     portfolioTimeline: () => '/portfolio/timeline',
+    /** What I'm like: the learner's results, such as a strengths test. */
+    portfolioResults: () => '/portfolio/results',
     portfolioTimelineDetail: (timelineUuid: string) => `/portfolio/timeline/${encodeURIComponent(timelineUuid)}`,
     portfolioBadges: () => '/portfolio/badges',
     /** One badge a learner earned, by its short code: the badge, who earned it, and its certificate. */

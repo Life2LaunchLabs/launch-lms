@@ -131,6 +131,14 @@ def api_step_portfolio_hidden(goal_uuid: str, step_uuid: str, payload: Portfolio
     return service.hide_portfolio_items(db, user, goal_uuid, step_uuid, payload)
 
 
+@router.post("/{goal_uuid}/steps/{step_uuid}/start-plan")
+def api_step_start_plan(goal_uuid: str, step_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """Get started on the plan a Complete… step sends the learner to (PB-36)."""
+    from src.services.goals import complete_steps
+
+    return complete_steps.start_plan(db, user, goal_uuid, step_uuid)
+
+
 @router.post("/{goal_uuid}/steps/{step_uuid}/entries")
 def api_add_entry(goal_uuid: str, step_uuid: str, payload: StepEntryCreate, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     return entries.add_entry(db, user, goal_uuid, step_uuid, payload)

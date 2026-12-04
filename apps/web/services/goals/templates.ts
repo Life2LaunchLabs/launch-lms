@@ -132,9 +132,14 @@ export const templateKeys = {
   assignments: (orgId: number, templateUuid: string) => withOrg(templateUrl(templateUuid, '/assignments'), orgId),
   orgAssignments: (orgId: number) => withOrg(templatesUrl('/assignments'), orgId),
   starters: (orgId: number) => withOrg(templatesUrl('/starters'), orgId),
+  completePlans: (orgId: number, templateUuid?: string) => withOrg(templatesUrl('/complete-plans'), orgId, templateUuid ? `&template_uuid=${encodeURIComponent(templateUuid)}` : ''),
 }
 
+/** A plan a Complete… step can send learners to: one they can find and start in Discover (PB-34). */
+export interface CompletePlanChoice { template_uuid: string; title: string; icon?: string | null; color?: string | null; thumbnail_image?: string; offered_by: string; access: string; stages: number; weeks: number; badge: boolean }
+
 export const templatesApi = {
+  completePlans: (orgId: number, templateUuid?: string, token?: string) => request<CompletePlanChoice[]>(templateKeys.completePlans(orgId, templateUuid), token),
   list: (orgId: number, token?: string, includeArchived = false) => request<TemplateListItem[]>(templateKeys.list(orgId, includeArchived), token),
   get: (orgId: number, templateUuid: string, token?: string) => request<TemplateDetail>(templateKeys.one(orgId, templateUuid), token),
   create: (orgId: number, data: { title?: string; document?: TemplateDocument; icon?: GoalIcon; color?: string }, token?: string) => request<TemplateDetail>(withOrg(templatesUrl(), orgId), token, 'POST', data),

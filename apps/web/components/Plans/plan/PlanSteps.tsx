@@ -13,7 +13,8 @@ import { addStage, addStep, documentSteps, draftToStep, insertStep, mapStage, ma
 import { useRequirementFrameworks } from '@components/Plans/editor/StepRequirementLinks'
 import type { TemplateEditing } from '@components/Plans/editor/useTemplate'
 import { smallGhostClass, smallPrimaryClass } from '@components/Plans/shared/actions'
-import { templatesApi } from '@services/goals/templates'
+import useSWR from 'swr'
+import { templateKeys, templatesApi } from '@services/goals/templates'
 import type { ActivityConfig, StepTypeKey, TemplateDocument, TemplateStage, TemplateStep } from '@services/goals/types'
 import { cn } from '@/lib/utils'
 import PlanDialog from './PlanDialog'
@@ -57,6 +58,7 @@ const activityUuidOf = (step?: TemplateStep | null) => step?.type === 'activity'
 export default function PlanSteps({ orgslug, orgId, token, editing, document, editMode }: Props) {
   const router = useRouter()
   const frameworks = useRequirementFrameworks(orgId, token)
+  const findable = useFindablePlans(orgId, editing.template?.template_uuid, document, token)
   const [target, setTarget] = React.useState<StepTarget>(null)
   const [open, setOpenState] = React.useState<OpenStep | null>(null)
   const openRef = React.useRef<OpenStep | null>(null)
@@ -205,7 +207,7 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
   if (!editMode) {
     body = count ? stages.map((stage, index) => <div key={stage.key || index}>
       {staged ? <StageHeading stage={stage} index={index} /> : null}
-      <ol className="flex flex-col gap-2">{stage.steps.map((step) => <li key={step.key}><StepRow step={step} onOpen={() => setTarget({ stageKey: stage.key as string, stepKey: step.key })} /></li>)}</ol>
+      <ol className="flex flex-col gap-2">{stage.steps.map((step) => <li key={step.key}><StepRow step={step} findable={findable} onOpen={() => setTarget({ stageKey: stage.key as string, stepKey: step.key })} /></li>)}</ol>
     </div>) : <p className="text-sm text-muted-foreground">No steps yet.</p>
   } else if (!count && !staged) {
     const first = { stageKey: stages[0].key as string, index: 0 }
@@ -225,7 +227,7 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
             <Draggable draggableId={step.key as string} index={stepIndex} isDragDisabled={editing.saving || open?.key === step.key}>{(drag, snapshot) =>
               <li ref={drag.innerRef} {...drag.draggableProps} style={drag.draggableProps.style}>
                 {open?.key === step.key ? inlineStep(step, drag.dragHandleProps)
-                  : <StepRow step={step} dragHandle={drag.dragHandleProps} dragging={snapshot.isDragging} onOpen={() => openStep(stageKey, step)} />}
+                  : <StepRow step={step} findable={findable} dragHandle={drag.dragHandleProps} dragging={snapshot.isDragging} onOpen={() => openStep(stageKey, step)} />}
               </li>}</Draggable>
           </React.Fragment>)}
           {list.placeholder}
@@ -265,10 +267,10 @@ function Gap({ first, disabled, onClick }: { first: boolean; disabled: boolean; 
 }
 
 /** One step: its mark on its kind's colour, title, and a line with what it asks for and when it's due. */
-function StepRow({ step, onOpen, dragHandle, dragging }: { step: TemplateStep; onOpen: () => void; dragHandle?: DraggableProvidedDragHandleProps | null; dragging?: boolean }) {
+function StepRow({ step, onOpen, dragHandle, dragging, findable }: { step: TemplateStep; onOpen: () => void; dragHandle?: DraggableProvidedDragHandleProps | null; dragging?: boolean; findable?: Set<string> | null }) {
   const definition = stepDefinition(step.type)
   const line = builderStepLine(step)
-  const tags = stepTags(step)
+  const tags = stepTags(step, findable)
   return <div className={cn('group relative grid grid-cols-[18px_40px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-2 pr-3.5 transition hover:border-foreground/20 hover:shadow-[0_1px_2px_hsl(200_30%_10%/.06),0_8px_28px_hsl(200_30%_10%/.08)] motion-safe:animate-[plan-rise_.3s_both]',
     dragging && 'shadow-xl ring-2 ring-brand/40')}>
     {dragHandle ? <span {...dragHandle} aria-label={`Move ${step.title}`} className="relative z-10 grid cursor-grab place-items-center text-muted-foreground opacity-40 hover:opacity-100 active:cursor-grabbing"><GripVertical size={14} /></span> : <span aria-hidden="true" />}
@@ -354,4 +356,11 @@ function StageTiming({ open, setOpen, stage, editing }: { open: boolean; setOpen
     </div>
     <p className="mt-3 text-[12.5px] text-muted-foreground">Steps can only be due in a week once the stage has a length.</p>
   </PlanDialog>
+}
+
+/** The plans learners can find in Discover, when the plan has a Complete… step on one, to mark any that left (PB-34). */
+function useFindablePlans(orgId: number, templateUuid: string | undefined, document: TemplateDocument, token?: string): Set<string> | null {
+  const wanted = documentSteps(document).some(({ step }) => step.type === 'complete' && (step.config as { kind?: string })?.kind === 'plan')
+  const { data } = useSWR(wanted && token ? templateKeys.completePlans(orgId, templateUuid) : null, () => templatesApi.completePlans(orgId, templateUuid, token), { revalidateOnFocus: false })
+  return React.useMemo(() => data ? new Set(data.map((plan) => plan.template_uuid)) : null, [data])
 }

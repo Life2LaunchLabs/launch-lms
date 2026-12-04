@@ -1,6 +1,7 @@
 import { stepDefinition } from '@components/Goals/steps'
 import { guessStepIcon, stepIconOf } from '@components/Goals/steps/stepIcons'
-import type { StepKindConfig, StepPart, TemplateStep } from '@services/goals/types'
+import { completeBuilderLine } from '@components/Goals/steps/completeWords'
+import type { CompleteConfig, StepKindConfig, StepPart, TemplateStep } from '@services/goals/types'
 import { plural } from './planVersions'
 
 /** A part as the builder's step row names it: "Photo", "2 files", "Written answer", "Checkbox". */
@@ -31,6 +32,8 @@ export function builderStepLine(step: Pick<TemplateStep, 'type' | 'config' | 'co
   } else if (step.type === 'activity') {
     const config = (step.config || {}) as { builtin?: string | null; coach?: boolean | null }
     bits.push(config.builtin ? `Built-in activity · ${BUILT_IN[config.builtin] || 'plays in the app'}` : config.coach ? 'Coach activity' : 'Activity · plays in the app')
+  } else if (step.type === 'complete') {
+    bits.push(completeBuilderLine((step.config || { kind: 'plan' }) as CompleteConfig))
   } else {
     bits.push(stepDefinition(step.type).label)
   }

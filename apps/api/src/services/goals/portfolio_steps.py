@@ -66,6 +66,8 @@ class Item:
     date: str = ""
     image_url: str = ""
     detail: list[str] | None = None
+    # When it was added, for steps that count only what's added after they open (PB-38).
+    added: str = ""
 
     def view(self, hidden: bool | None = None) -> dict:
         data = {"key": self.key, "title": self.title, "subtitle": self.subtitle, "summary": self.summary, "date": self.date,
@@ -156,20 +158,21 @@ def items(db: Session, user_id: int, part: str, kind: str | None = None) -> list
     if part == "projects":
         rows = db.exec(select(ProjectItem).where(ProjectItem.portfolio_id == pid, ProjectItem.status != PortfolioContentStatus.ARCHIVED.value, ProjectItem.visibility != PRIVATE).order_by(ProjectItem.update_date.desc())).all()  # type: ignore[arg-type]
         return [Item(f"project:{row.project_uuid}", row.title, row.subtitle or row.role_label, row.summary[:600], _span(row.start_date, row.end_date, row.is_ongoing),
-                     _asset_url(db, row.cover_asset_id), _project_detail(db, row)) for row in rows]
+                     _asset_url(db, row.cover_asset_id), _project_detail(db, row), row.creation_date or "") for row in rows]
     if part == "timeline":
         statement = select(TimelineEntry).where(TimelineEntry.portfolio_id == pid, TimelineEntry.status != PortfolioContentStatus.ARCHIVED.value, TimelineEntry.visibility != PRIVATE)
         if kind:
             statement = statement.where(TimelineEntry.entry_type == kind)
         rows = db.exec(statement.order_by(TimelineEntry.start_date.desc())).all()  # type: ignore[arg-type, union-attr]
         return [Item(f"timeline:{row.timeline_uuid}", row.title, row.organization, row.summary[:600], _span(row.start_date, row.end_date, row.is_current),
-                     _asset_url(db, row.cover_asset_id)) for row in rows]
+                     _asset_url(db, row.cover_asset_id), added=row.creation_date or "") for row in rows]
     if part == "results":
         statement = select(PortfolioResult).where(PortfolioResult.portfolio_id == pid, PortfolioResult.visibility != PRIVATE)
         if kind:
             statement = statement.where(PortfolioResult.kind == kind)
         rows = db.exec(statement.order_by(PortfolioResult.sort_order, PortfolioResult.id)).all()  # type: ignore[arg-type]
-        return [Item(f"result:{row.result_uuid}", row.name, row.kind.capitalize(), row.summary[:600], (row.taken_on or "")[:10]) for row in rows]
+        return [Item(f"result:{row.result_uuid}", row.name, row.kind.capitalize(), row.summary[:600], (row.taken_on or "")[:10],
+                     added=getattr(row, "creation_date", "") or "") for row in rows]
     if part == "traits":
         statement = select(ProfileTrait).where(ProfileTrait.portfolio_id == pid, ProfileTrait.visibility != PRIVATE)
         if kind:
@@ -204,6 +207,13 @@ def evaluate(db: Session, step: GoalStep, user_id: int | None, progress: StepPro
     part, count, kind = asked
     hidden = _hidden(progress)
     found = items(db, user_id, part, kind)
+    if (step.config or {}).get("only_new"):
+        # Only what's added after the step opens counts, when the builder chose so (PB-38, PB-39).
+        from src.db.goals import Goal as _Goal
+        from src.services.goals.phase_steps import _opened
+
+        since = _opened(db.get(_Goal, step.goal_id), progress) if step.goal_id else ""
+        found = [item for item in found if item.added and item.added >= since]
     shown = [item for item in found if item.key not in hidden]
     return {"part": part, "filter": kind, "needed": count, "have": len(shown), "met": len(shown) >= count, "found": found, "hidden": hidden}
 

@@ -282,7 +282,11 @@ def save_template(db: Session, current_user: PublicUser, org_id: int, template_u
 
     # Saving edits the draft; callers that never started one (the connector) get the next minor version.
     drafts.ensure_draft(db, template, current_user.id)
-    _store(db, template, _validated(db, template, document))
+    validated = _validated(db, template, document)
+    from src.services.goals.complete_steps import refuse_hidden_plans
+
+    refuse_hidden_plans(db, org_id, template.document, validated)
+    _store(db, template, validated)
     db.commit()
     db.refresh(template)
     return template_dict(db, template)
