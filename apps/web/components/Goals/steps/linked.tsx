@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Award, Gauge, MessageCircle as ChatCircleText, Play, RotateCcw } from 'lucide-react'
+import { Award, Gauge, MessageCircle as ChatCircleText, Play, RotateCcw, Sparkles } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Label } from '@components/ui/label'
 import { getUriWithOrg, routePaths } from '@services/config/config'
@@ -48,26 +48,36 @@ function ActivityConfigPanel({ config, onChange }: ConfigPanelProps<'activity'>)
   if (config.activity_uuid) {
     return <CardNote icon={config.coach ? ChatCircleText : Play}>{config.coach ? tr('goals.linked.coach_activity_edit', 'A coach activity. Edit its script from the step in the template editor.') : tr('goals.linked.edit_the_activity_from_the', 'Edit the activity from the step in the template editor.')}</CardNote>
   }
-  if (config.builtin) return <CardNote icon={Play}>{tr('goals.linked.save_the_step_to_create', 'Save the step to create its activity.')}</CardNote>
-  const options = [
-    { coach: false, icon: Play, label: tr('goals.linked.plays_as_pages', 'Pages'), hint: tr('goals.linked.plays_as_pages_hint', 'An interactive lesson or quiz, page by page') },
-    { coach: true, icon: ChatCircleText, label: tr('goals.linked.plays_as_coach', 'Coach activity'), hint: tr('goals.linked.plays_as_coach_hint', 'Coach talks it through with the learner, from a script you write') },
+  // A new activity, played as pages or by Coach, or one of the built-in activities (PB-31): those are added as they are, never edited here.
+  const options: Array<{ key: string; icon: React.ElementType; label: string; hint: string; config: Partial<typeof config> }> = [
+    { key: 'pages', icon: Play, label: tr('goals.linked.plays_as_pages', 'Pages'), hint: tr('goals.linked.plays_as_pages_hint', 'An interactive lesson or quiz, page by page'), config: { coach: null, builtin: null } },
+    { key: 'coach', icon: ChatCircleText, label: tr('goals.linked.plays_as_coach', 'Coach activity'), hint: tr('goals.linked.plays_as_coach_hint', 'Coach talks it through with the learner, from a script you write'), config: { coach: true, builtin: null } },
+    ...BUILTINS().map(([key, label, hint]) => ({ key, icon: Sparkles, label, hint, config: { coach: null, builtin: key } })),
   ]
+  const chosen = config.builtin || (config.coach ? 'coach' : 'pages')
   return <fieldset className="flex flex-col gap-2">
-    <legend className="mb-1 text-sm font-semibold">{tr('goals.linked.how_it_plays', 'How it plays')}</legend>
+    <legend className="mb-1 text-sm font-semibold">{tr('goals.linked.which_activity', 'Which activity')}</legend>
     <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
       {options.map((option) => {
         const Icon = option.icon
-        const on = Boolean(config.coach) === option.coach
-        return <button key={option.label} type="button" role="radio" aria-checked={on} onClick={() => onChange({ ...config, coach: option.coach || null })}
+        const on = chosen === option.key
+        return <button key={option.key} type="button" role="radio" aria-checked={on} onClick={() => onChange({ ...config, ...option.config })}
           className={`flex items-start gap-2.5 rounded-xl border-2 p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${on ? 'border-brand bg-brand-soft' : 'border-border bg-card hover:border-brand/50'}`}>
           <Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span><b className="block text-sm">{option.label}</b><span className="text-xs text-muted-foreground">{option.hint}</span></span>
         </button>
       })}
     </div>
+    {config.builtin ? <CardNote icon={Play}>{tr('goals.linked.builtin_as_is', 'A built-in activity is added as it is: its pages can’t be edited in a plan.')}</CardNote> : null}
   </fieldset>
 }
+
+/** The built-in activities a plan can add (PB-31, PN-78). */
+export const BUILTINS = (): Array<['interest_quiz' | 'picture_sort' | 'pathway_profiler', string, string]> => [
+  ['pathway_profiler', tr('goals.linked.pathway_profiler', 'Pathway profiler'), tr('goals.linked.pathway_profiler_hint', 'Built in: where the learner is headed after school')],
+  ['interest_quiz', tr('goals.linked.interest_quiz', 'Interest quiz'), tr('goals.linked.interest_quiz_hint', 'Built in: what kinds of work the learner enjoys')],
+  ['picture_sort', tr('goals.linked.picture_sort', 'Picture sort'), tr('goals.linked.picture_sort_hint', 'Built in: sort pictures of work into like and not for me')],
+]
 
 export const activity: StepDefinition<'activity'> = {
   type: 'activity',

@@ -73,6 +73,11 @@ def page_content(key: str) -> dict:
                                        "scoring": {"mode": "off", "points": 0}}]}
 
 
+def is_builtin(pages: list) -> bool:
+    """Whether an activity is a built-in one: a page asking an assessment (PB-31). Its pages aren't edited in a plan."""
+    return any(block.get("kind") == "assessment" for page in pages for block in ((getattr(page, "content", None) or {}).get("blocks") or []) if isinstance(block, dict))
+
+
 def grade(question: dict, answer: dict) -> dict:
     """One assessment block's sub-result: the checked answers, kept for the portfolio write at completion."""
     key = (question.get("content") or {}).get("assessment")

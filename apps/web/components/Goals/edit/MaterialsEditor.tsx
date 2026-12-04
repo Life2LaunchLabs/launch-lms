@@ -16,13 +16,15 @@ const FILES = 'application/pdf,image/*,video/*'
 const mediaType = (file: File): MediaType | null => file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type === 'application/pdf' ? 'document' : null
 
 /** A step's files, links and resources, as a list you rename or remove, a link box, an upload button and a resource picker. Files go to the org's media. */
-export default function MaterialsEditor({ id, value, onChange, orgId, token, addLabel = tr('lit.people_access.add', 'Add') }: {
+export default function MaterialsEditor({ id, value, onChange, orgId, token, addLabel = tr('lit.people_access.add', 'Add'), uploads = true }: {
   id: string
   value: StepMaterial[]
   onChange: (value: StepMaterial[]) => void // eslint-disable-line no-unused-vars
   orgId?: number | null
   token?: string
   addLabel?: string
+  /** Whether files can be uploaded; things to look at are links and resources only. */
+  uploads?: boolean
 }) {
   const [link, setLink] = React.useState('')
   const [uploading, setUploading] = React.useState(false)
@@ -77,7 +79,7 @@ export default function MaterialsEditor({ id, value, onChange, orgId, token, add
         placeholder={tr('goals.explore_add.paste_a_link', 'Paste a link')} className="h-8 min-w-[12rem] flex-1 text-sm" />
       <Button type="button" size="sm" variant="outline" disabled={!valid || naming} onClick={() => void addLink()}>{naming ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}{addLabel}</Button>
       {orgId && token ? <>
-        <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => picker.current?.click()}>{uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}{tr('goals.upload.upload', 'Upload')}</Button>
+        {uploads ? <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => picker.current?.click()}>{uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}{tr('goals.upload.upload', 'Upload')}</Button> : null}
         <input ref={picker} type="file" multiple accept={FILES} hidden onChange={(event) => { const files = Array.from(event.target.files || []); event.target.value = ''; if (files.length) void addFiles(files) }} />
         <Button type="button" size="sm" variant="outline" onClick={() => setPicking(true)}><Library size={14} />{tr('goals.resources.resources', 'Resources')}</Button>
         <ResourcePickerModal open={picking} setOpen={setPicking} exclude={value.flatMap((item) => item.resource_uuid ? [item.resource_uuid] : [])}
