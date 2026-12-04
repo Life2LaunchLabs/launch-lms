@@ -17,6 +17,8 @@ class ActivityConfig(Config):
     activity_uuid: str = Field(min_length=1)
     # A built-in activity (C-7): the assessment its one page asks, set when the step is made with it.
     builtin: Literal["interest_quiz", "picture_sort", "pathway_profiler"] | None = None
+    # A coach activity (CO-6): its activity holds a script of beats Coach runs, set when the step is made with it.
+    coach: bool | None = None
     # What the move to one step kind changed, until a builder confirms it (C-1, PB-40; types/step.Moved).
     moved: dict | None = None
 

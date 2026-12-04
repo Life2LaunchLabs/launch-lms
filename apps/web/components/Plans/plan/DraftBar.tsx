@@ -2,6 +2,7 @@
 
 import React from 'react'
 import useSWR from 'swr'
+import { useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { Loader2, Pencil } from 'lucide-react'
 import { Input } from '@components/ui/input'
@@ -44,6 +45,10 @@ export default function DraftBar({ orgId, token, editing, canAssign, onVisibilit
   const first = !live && !(template.versions || []).length
   const [metaOpen, setMetaOpen] = React.useState(false)
   const [publishOpen, setPublishOpen] = React.useState(false)
+  // The coach activity builder's Publish lands here with ?publish=1 and opens Publish on the draft (CO-6).
+  const params = useSearchParams()
+  const asked = params?.get('publish') === '1'
+  React.useEffect(() => { if (asked && draft) setPublishOpen(true) }, [asked, Boolean(draft)]) // eslint-disable-line react-hooks/exhaustive-deps
   const { data: changes } = useSWR(draft && token ? draftChangesKey(orgId, template.template_uuid, template.etag) : null, () => templatesApi.draftChanges(orgId, template.template_uuid, token))
 
   const discard = async () => {

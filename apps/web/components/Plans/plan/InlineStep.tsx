@@ -113,7 +113,10 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
     <div className="flex flex-col gap-3.5 px-4 pb-3 sm:pl-[72px]">
       <textarea ref={instructions} rows={1} value={draft.description} onChange={(event) => set({ description: event.target.value })} placeholder={inOrgWords("Instructions for the learner (optional)")} aria-label={inOrgWords("Instructions for the learner")}
         className="w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed outline-none placeholder:text-muted-foreground/60" />
-      {isActivity ? <ActivityPages orgId={orgId} token={token} templateUuid={templateUuid} activityUuid={value.activityUuid} href={activityHref} onOpen={onOpenActivity} saving={saving} />
+      {isActivity ? <>
+        {!value.activityUuid && ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
+        <ActivityPages orgId={orgId} token={token} templateUuid={templateUuid} activityUuid={value.activityUuid} href={activityHref} onOpen={onOpenActivity} saving={saving} coach={Boolean((draft.config as { coach?: boolean | null }).coach)} />
+      </>
         : ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
       {shown.materials ? <Section title="Materials" detail={inOrgWords("Files and links learners open")}>
         <MaterialsEditor id={`step-materials-${value.key}`} value={draft.materials || []} onChange={(materials) => set({ materials })} orgId={orgId} token={token} addLabel="Add a file or link" />
@@ -192,12 +195,17 @@ function pageKind(page: ActivityPage): 'video' | 'question' | 'text' {
 }
 
 /** An activity step's pages as a strip, with Edit pages above it. A new activity opens the editor once it's saved. */
-function ActivityPages({ orgId, token, templateUuid, activityUuid, href, onOpen, saving }: { orgId: number; token?: string; templateUuid: string; activityUuid: string; href: string; onOpen: () => void; saving: boolean }) {
-  const { data, isLoading, error } = useSWR(activityUuid && token ? ['plan-activity-pages', orgId, templateUuid, activityUuid] : null, () => templatesApi.activity(orgId, templateUuid, activityUuid, token), { revalidateOnFocus: false })
+function ActivityPages({ orgId, token, templateUuid, activityUuid, href, onOpen, saving, coach }: { orgId: number; token?: string; templateUuid: string; activityUuid: string; href: string; onOpen: () => void; saving: boolean; coach: boolean }) {
+  const { data, isLoading, error } = useSWR(activityUuid && token && !coach ? ['plan-activity-pages', orgId, templateUuid, activityUuid] : null, () => templatesApi.activity(orgId, templateUuid, activityUuid, token), { revalidateOnFocus: false })
   const pages: ActivityPage[] = data?.activity?.pages || []
   if (!activityUuid) return <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-dashed border-border px-3.5 py-3">
-    <span className="min-w-0 flex-1 text-[13px] text-muted-foreground">Write its pages in the activity editor. Back brings you here.</span>
+    <span className="min-w-0 flex-1 text-[13px] text-muted-foreground">{coach ? 'Write the script Coach runs, beat by beat. Back brings you here.' : 'Write its pages in the activity editor. Back brings you here.'}</span>
     <button type="button" className={smallPrimaryClass} onClick={onOpen} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Pencil />}Open the editor</button>
+  </div>
+  // A coach activity (CO-6) has a script of beats, not pages.
+  if (coach) return <div className="flex flex-wrap items-center justify-between gap-3">
+    <span className="text-[12.5px] font-semibold text-muted-foreground">Coach activity · a script Coach runs with the learner</span>
+    <Link href={href} className={smallPrimaryClass}><Pencil />Edit script</Link>
   </div>
   return <div className="flex flex-col gap-2">
     <div className="flex items-center justify-between gap-3">

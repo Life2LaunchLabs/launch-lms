@@ -37,7 +37,7 @@ from src.db.goal_sharing import PlanCollaborator
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services.users.names import shown_name
-from src.services.goals import access, check_ins, completion, portfolio_steps, references, retired, schedule
+from src.services.goals import access, check_ins, completion, phase_steps, portfolio_steps, references, retired, schedule
 from src.services.badges.definition import goal_badge
 from src.services.goals.coach_notes import note_counts
 from src.services.goals.availability import availability, node_state, ordered_steps
@@ -129,6 +129,7 @@ def goal_dict(db: Session, goal: Goal, user_id: int, granted: set[str] | None = 
     }
     references.attach(db, steps, views)
     portfolio_steps.attach(db, goal, steps, progress, views, learner=user_id == goal.subject_user_id)
+    phase_steps.attach(db, goal, steps, progress, views)
     ordered = ordered_steps(stages, steps)
     ends = schedule.stage_ends(goal, stages)
     done = sum(1 for step in steps if statuses.get(int(step.id)) in DONE_STEP_STATUSES)  # type: ignore[arg-type]
@@ -160,8 +161,7 @@ def get_goal(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
 
         records_access.note(db, current_user.id, goal.org_id, goal.subject_user_id, "plan", goal.title)
     completion.end_routines(db, goal)
-    # A portfolio that already has what a step counts finishes it when the learner gets there.
-    portfolio_steps.check_goal(db, goal)
+    phase_steps.check_on_arrival(db, goal)
     return goal_dict(db, goal, current_user.id, granted)
 
 

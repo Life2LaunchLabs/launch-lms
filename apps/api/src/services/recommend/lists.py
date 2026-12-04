@@ -81,6 +81,9 @@ def save_to_phase(db: Session, user, org_id: int, phase_id: str, resource_uuid: 
         db.add(UserSavedResourceChannel(saved_resource_id=saved.id, user_channel_id=channel.id, creation_date=_now()))
     db.add(RecommendationEvent(user_id=user.id, org_id=org_id, resource_id=resource.id, kind="save", context=f"phase:{phase_id}", shelf=shelf[:80], creation_date=_now()))
     db.commit()
+    from src.services.goals import phase_steps
+
+    phase_steps.check_learner(db, user.id)
     return {"user_channel_uuid": channel.user_channel_uuid, "name": channel.name, "count": len(list_ids(db, user.id, channel))}
 
 

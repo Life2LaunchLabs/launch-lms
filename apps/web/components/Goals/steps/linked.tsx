@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Award, Gauge, Play, RotateCcw } from 'lucide-react'
+import { Award, Gauge, MessageCircle as ChatCircleText, Play, RotateCcw } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Label } from '@components/ui/label'
 import { getUriWithOrg, routePaths } from '@services/config/config'
@@ -40,8 +40,33 @@ function ActivityCard(props: StepCardProps<'activity'>) {
   </div>
 }
 
-function ActivityConfigPanel({ config }: ConfigPanelProps<'activity'>) {
-  return <CardNote icon={Play}>{config.activity_uuid ? tr('goals.linked.edit_the_activity_from_the', 'Edit the activity from the step in the template editor.') : tr('goals.linked.save_the_step_to_create', 'Save the step to create its activity.')}</CardNote>
+/**
+ * Where staff choose a coach activity (CO-6): a new activity step plays as pages, or as a script Coach runs with the
+ * learner. The choice is made once, when the step is made.
+ */
+function ActivityConfigPanel({ config, onChange }: ConfigPanelProps<'activity'>) {
+  if (config.activity_uuid) {
+    return <CardNote icon={config.coach ? ChatCircleText : Play}>{config.coach ? tr('goals.linked.coach_activity_edit', 'A coach activity. Edit its script from the step in the template editor.') : tr('goals.linked.edit_the_activity_from_the', 'Edit the activity from the step in the template editor.')}</CardNote>
+  }
+  if (config.builtin) return <CardNote icon={Play}>{tr('goals.linked.save_the_step_to_create', 'Save the step to create its activity.')}</CardNote>
+  const options = [
+    { coach: false, icon: Play, label: tr('goals.linked.plays_as_pages', 'Pages'), hint: tr('goals.linked.plays_as_pages_hint', 'An interactive lesson or quiz, page by page') },
+    { coach: true, icon: ChatCircleText, label: tr('goals.linked.plays_as_coach', 'Coach activity'), hint: tr('goals.linked.plays_as_coach_hint', 'Coach talks it through with the learner, from a script you write') },
+  ]
+  return <fieldset className="flex flex-col gap-2">
+    <legend className="mb-1 text-sm font-semibold">{tr('goals.linked.how_it_plays', 'How it plays')}</legend>
+    <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+      {options.map((option) => {
+        const Icon = option.icon
+        const on = Boolean(config.coach) === option.coach
+        return <button key={option.label} type="button" role="radio" aria-checked={on} onClick={() => onChange({ ...config, coach: option.coach || null })}
+          className={`flex items-start gap-2.5 rounded-xl border-2 p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${on ? 'border-brand bg-brand-soft' : 'border-border bg-card hover:border-brand/50'}`}>
+          <Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span><b className="block text-sm">{option.label}</b><span className="text-xs text-muted-foreground">{option.hint}</span></span>
+        </button>
+      })}
+    </div>
+  </fieldset>
 }
 
 export const activity: StepDefinition<'activity'> = {
