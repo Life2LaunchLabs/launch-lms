@@ -7,9 +7,9 @@ import { tr } from '@/lib/tr'
 const FLOAT = 'flex h-[34px] items-center gap-1 rounded-full bg-white/90 text-[13px] font-extrabold text-[#10191e] shadow-sm backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
 
 const LOOKS = {
-  phone: { root: '', photo: 'h-[230px]', bar: 'top-14', sheet: '-mt-7 rounded-t-[28px] px-5 pb-2 pt-5', title: 'text-[30px]' },
+  phone: { root: '', photo: 'h-[230px]', bar: 'top-14', sheet: '-mt-7 rounded-t-[28px] bg-background px-5 pb-2 pt-5', title: 'text-[30px]' },
   desktop: { root: 'gap-5', photo: 'h-[220px] rounded-[20px]', bar: 'top-4', sheet: '', title: 'text-[34px]' },
-  auto: { root: 'md:gap-5', photo: 'h-[230px] md:h-[220px] md:rounded-[20px]', bar: 'top-14 md:top-4', sheet: '-mt-7 rounded-t-[28px] px-5 pb-2 pt-5 md:mt-0 md:rounded-none md:p-0', title: 'text-[30px] md:text-[34px]' },
+  auto: { root: 'md:gap-5', photo: 'h-[230px] md:h-[220px] md:rounded-[20px]', bar: 'top-14 md:top-4', sheet: '-mt-7 rounded-t-[28px] bg-background px-5 pb-2 pt-5 md:mt-0 md:rounded-none md:bg-transparent md:p-0', title: 'text-[30px] md:text-[34px]' },
 }
 
 /**
@@ -41,7 +41,7 @@ export function PhaseHeader({ title, when, detail, photoUrl, onBack, onMore, lay
         {onMore ? <button type="button" onClick={onMore} aria-label={tr('plans.phase_header.more', 'Edit this phase')} className={cn(FLOAT, 'w-[34px] justify-center')}><DotsThree size={18} weight="bold" aria-hidden="true" /></button> : null}
       </div>
     </div>
-    <div className={cn('relative grid justify-items-start gap-1 bg-background', look.sheet)}>
+    <div className={cn('relative grid justify-items-start gap-1', look.sheet)}>
       {when ? <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-extrabold uppercase leading-[1.3] tracking-[0.04em] text-brand">{when}</span> : null}
       <h1 className={cn('font-bold leading-[1.15] text-foreground', look.title)}>{title}</h1>
       {detail ? <p className="text-[13px] font-semibold leading-[1.3] text-muted-foreground">{detail}</p> : null}
