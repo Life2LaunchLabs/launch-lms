@@ -112,6 +112,7 @@ Text response:
 
 Use `"scoring": { "mode": "manual" }` when a staff member should grade it.
 Image upload: `{ "kind": "image_upload", "content": { "label": "Photo of your project" }, "scoring": { "mode": "manual", "points": 1 }, "completion": { "required": true } }`.
+Built-in assessment: `{ "kind": "assessment", "content": { "assessment": "interest_quiz" }, "scoring": { "mode": "off", "points": 0 } }` (or `picture_sort`). It asks the whole assessment in the app, and when the run completes its result goes to the learner's portfolio exactly as taking it from the portfolio does. Put it alone on its page. To add one to a plan, give a new activity step `"config": { "builtin": "interest_quiz" }`: the step gets an activity asking it.
 
 Image: `{ "type": "image", "content": { "src": "https://…", "alt": "…" }, "design": { "height": 220, "fit": "cover" } }`.
 For `src` (and a video page's `video_url`), upload the file with `upload_media` and use the `url` it returns, so the media lives in the organization's library instead of on another site.

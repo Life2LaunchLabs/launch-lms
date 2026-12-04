@@ -41,6 +41,8 @@ FILTERS: dict[str, tuple[str, ...]] = {
     "credentials": ("card", "certificate", "diploma", "test_score"),
     "traits": ("strength", "value"),
 }
+# Step types that count portfolio items: the old portfolio step and a Complete… step on the portfolio (PB-39).
+PORTFOLIO_STEP_TYPES = ("portfolio", "complete")
 # Parts that are there or not: the count is always one.
 SINGLE = {"welcome", "launch"}
 
@@ -74,7 +76,7 @@ class Item:
 def spec(config: dict) -> tuple[str, int, str | None] | None:
     """The part, count and filter a counting step asks for, or None for an older one-off check."""
     part = config.get("part")
-    if part not in PARTS:
+    if part not in PARTS or config.get("kind", "portfolio") != "portfolio":
         return None
     count = 1 if part in SINGLE else max(1, int(config.get("count") or 1))
     return part, count, config.get("filter") or None
@@ -221,7 +223,7 @@ def check_goal(db: Session, goal: Goal) -> None:
 
     if not goal.subject_user_id or _value(goal.status) != GoalStatus.ACTIVE.value:
         return
-    for step in db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id, GoalStep.type == "portfolio")).all():
+    for step in db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id, GoalStep.type.in_(PORTFOLIO_STEP_TYPES))).all():  # type: ignore[attr-defined]
         if not spec(step.config or {}):
             continue
         progress = completion.progress_view(db, step)
@@ -241,7 +243,7 @@ def set_hidden(db: Session, goal: Goal, step: GoalStep, user_id: int, hidden: li
     """The learner hides items from a step, or shows them again. Enough must stay showing to meet it."""
     from src.services.goals import completion
 
-    if step.type != "portfolio" or not spec(step.config or {}):
+    if step.type not in PORTFOLIO_STEP_TYPES or not spec(step.config or {}):
         raise HTTPException(status_code=409, detail="Only portfolio steps that count items can hide them")
     if user_id != goal.subject_user_id:
         raise HTTPException(status_code=403, detail="Only the learner chooses what counts on their step")
@@ -263,6 +265,6 @@ def set_hidden(db: Session, goal: Goal, step: GoalStep, user_id: int, hidden: li
 def attach(db: Session, goal: Goal, steps: list[GoalStep], progress: dict[int, StepProgress], views: dict[int, dict], learner: bool) -> None:
     """Add what a counting portfolio step has to its view, as ``reference``."""
     for step in steps:
-        if step.type == "portfolio" and spec(step.config or {}):
+        if step.type in PORTFOLIO_STEP_TYPES and spec(step.config or {}):
             state = evaluate(db, step, goal.subject_user_id, progress.get(int(step.id)))  # type: ignore[arg-type]
             views[int(step.id)]["reference"] = reference(state, learner)  # type: ignore[arg-type]

@@ -355,7 +355,7 @@ export interface QuestionBlock {
   design?: BlockDesign
   system?: BlockSystem
   type: "question"
-  kind: "multiple_choice" | "categorized_multi_select" | "text_input" | "image_upload"
+  kind: "multiple_choice" | "categorized_multi_select" | "text_input" | "image_upload" | "assessment"
   content?: QuestionContent
   scoring?: QuestionScoring
   completion?: QuestionCompletion
@@ -380,6 +380,8 @@ export interface QuestionContent {
   options_source?: OptionsSource
   categories?: Array<Record<string, any>>
   inputs?: Array<TextInputField>
+  /** Kind `assessment`: the built-in one it asks; its result goes to the portfolio. */
+  assessment?: "interest_quiz" | "picture_sort"
   [key: string]: any
 }
 

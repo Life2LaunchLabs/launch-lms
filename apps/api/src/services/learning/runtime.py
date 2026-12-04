@@ -19,7 +19,7 @@ from src.services.learning_portfolio_actions import (
     apply_portfolio_outcomes,
 )
 from src.services.learning_flow import continue_buttons
-from src.services.learning import grading, learner_variables, lookups, run_navigation
+from src.services.learning import assessments, grading, learner_variables, lookups, run_navigation
 
 
 async def complete_page(
@@ -159,6 +159,8 @@ async def complete_page(
                     "action_receipts": receipts,
                     "bindings": bindings,
                 }
+            # Built-in assessments write the learner's result to their portfolio, as taking them there does (C-7).
+            run.data = {**(run.data or {}), "assessment_receipts": assessments.take_completed(db_session, run, activity)}
             run.status = LearningRunStatus.COMPLETED
             run.completed_at = now
         else:

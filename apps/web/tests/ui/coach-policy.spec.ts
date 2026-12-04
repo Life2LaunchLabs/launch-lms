@@ -17,7 +17,7 @@ test('platform.coach-policy: the coaching team edits knowledge, routines and abi
   await page.goto(coachPath)
   await assertActualApp(page)
   // Tabs are links; the steps below go to them by URL because save toasts can sit over the tab row for a moment.
-  await expect(page.getByRole('navigation', { name: 'Coach policy' }).getByRole('link')).toHaveCount(6)
+  await expect(page.getByRole('navigation', { name: 'Coach policy' }).getByRole('link')).toHaveCount(7)
 
   // Knowledge: the method and Safety are always-on playbooks like any other; a new one is matched by "used when".
   await expect(page.getByRole('button', { name: /^Method\s*Always/ })).toBeVisible()

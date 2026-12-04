@@ -59,11 +59,28 @@ def _entry(db: Session, step: GoalStep, entry_uuid: str) -> StepEntry:
     return entry
 
 
+def kept_from_move(step: GoalStep, entry: StepEntry) -> bool:
+    """An entry the move to one step kind kept on a step of today's kind (a routine log, a board item, a list item
+    the step no longer collects): it stays on the goal read-only for the learner and staff (C-1, PB-42)."""
+    if step.type not in ("step", "complete"):
+        return False
+    if _value(entry.kind) not in step_type(step.type).entry_kinds:
+        return True
+    files = {part.get("key") for part in (step.config or {}).get("parts") or [] if part.get("kind") in ("file", "photo")}
+    return entry.slot not in files
+
+
+def _require_changeable(step: GoalStep, entry: StepEntry) -> None:
+    if kept_from_move(step, entry):
+        raise HTTPException(status_code=409, detail="This was kept from before the step changed, and it can't be changed")
+
+
 def update_entry(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: str, entry_uuid: str, payload: StepEntryUpdate) -> dict:
     goal = access.goal_or_404(db, goal_uuid)
     step = step_or_404(db, goal, step_uuid)
     _require_contribute(db, goal, step, current_user.id)
     entry = _entry(db, step, entry_uuid)
+    _require_changeable(step, entry)
     changes = payload.model_dump(exclude_unset=True)
     if step.type == "routine":
         check_update(changes)
@@ -84,7 +101,9 @@ def delete_entry(db: Session, current_user: PublicUser, goal_uuid: str, step_uui
     _require_contribute(db, goal, step, current_user.id)
     if _value(completion.progress_view(db, step).status) in DONE_STEP_STATUSES:
         raise HTTPException(status_code=409, detail="This step is done; reopen it to change it")
-    db.delete(_entry(db, step, entry_uuid))
+    entry = _entry(db, step, entry_uuid)
+    _require_changeable(step, entry)
+    db.delete(entry)
     db.commit()
     return goal_dict(db, goal, current_user.id)
 
@@ -100,12 +119,14 @@ def visit_resource(db: Session, current_user: PublicUser, goal_uuid: str, step_u
 
     goal = access.goal_or_404(db, goal_uuid)
     step = step_or_404(db, goal, step_uuid)
-    if step.type != "resources":
-        raise HTTPException(status_code=409, detail="Only Resources steps track opened resources")
+    if step.type not in ("resources", "step"):
+        raise HTTPException(status_code=409, detail="Only steps with things to look at track opened resources")
     access.require(db, goal, current_user.id, "contribute_fields")
     if current_user.id != goal.subject_user_id:
         raise HTTPException(status_code=403, detail="Only the learner's opens and notes are kept on this step")
-    picked = {item["resource_uuid"]: item for item in (step.config or {}).get("resources") or []}
+    # A step's things to look at (PB-08): staff see which ones the learner opened; opening them doesn't finish the step.
+    listed = (step.config or {}).get("resources") if step.type == "resources" else [item for item in (step.config or {}).get("look_at") or [] if item.get("kind") == "resource"]
+    picked = {item["resource_uuid"]: item for item in listed or [] if item.get("resource_uuid")}
     if resource_uuid not in picked:
         raise HTTPException(status_code=404, detail="That resource isn't on this step")
     status = _value(completion.progress_view(db, step).status)
@@ -135,6 +156,8 @@ def visit_resource(db: Session, current_user: PublicUser, goal_uuid: str, step_u
     db.commit()
     if payload.opened and status not in DONE_STEP_STATUSES:
         _mark_started(db, goal, step, current_user.id)
+        if step.type != "resources":
+            return goal_dict(db, goal, current_user.id)
         state = completion.state_of(db, step)
         if _value(step.completed_by) == "learner" and len(opened(state)) >= needed(step.config or {}):
             completion._auto(db, step, StepStatus.COMPLETED)

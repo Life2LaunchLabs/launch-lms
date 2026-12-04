@@ -69,7 +69,11 @@ def finish(db: Session, current_user: PublicUser, goal_uuid: str, payload: GoalF
         said = {"reached": payload.reached, "what_happened": payload.what_happened.strip()}
         goal.finish = {**(goal.finish or {}), **{key: value for key, value in said.items() if value}}
     goal.finished_at = datetime.utcnow()
-    return _set(db, goal, current_user.id, GoalStatus.FINISHED, "goal.finished")
+    result = _set(db, goal, current_user.id, GoalStatus.FINISHED, "goal.finished")
+    from src.services.goals import completion
+
+    completion.on_plan_finished(db, goal)
+    return result
 
 
 def reopen(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:

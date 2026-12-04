@@ -78,8 +78,11 @@ def _submission_text(submission: dict) -> list[str]:
     """The words a learner wrote or chose, from any step type's submission, without links or file ids."""
     texts = []
     for key, value in (submission or {}).items():
-        if key in PRIVATE_KEYS or key.endswith("_uuid") or key.endswith("_id"):
+        if key in PRIVATE_KEYS or key.endswith("_uuid") or key.endswith("_id") or key == "kept":
             continue
+        if key == "answers" and isinstance(value, dict):
+            # A step's written answers, by part (C-1).
+            value = list(value.values())
         for item in value if isinstance(value, list) else [value]:
             if isinstance(item, dict):
                 item = item.get("label") or item.get("title") or item.get("text") or ""
