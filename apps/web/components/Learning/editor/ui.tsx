@@ -92,3 +92,13 @@ export function SegmentedControl({ label, value, options, onChange }: { label: s
     </div>
   )
 }
+
+/** A built-in assessment block (C-7) on the canvas: it's asked in full in the app, so there's nothing to edit here. */
+export function AssessmentCanvas({ block }: { block: any }) {
+  const name = block.content?.assessment === 'picture_sort' ? 'Picture sort' : 'Interest quiz'
+  return <p className="rounded-xl border-2 border-dashed border-gray-200 px-4 py-6 text-center text-sm font-semibold text-gray-600">{name}: asked in full in the app. The result goes to the learner’s portfolio.</p>
+}
+
+export function AssessmentInspector() {
+  return <InspectorSection label="Built-in"><p className="text-xs leading-5 text-gray-600">Asked the same way as on the portfolio. When the learner finishes the activity, the result goes to their portfolio.</p></InspectorSection>
+}

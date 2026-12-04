@@ -148,7 +148,7 @@ def test_goal_context_reads_saved_answers_but_never_private_fields():
         assert result["receipt"]["status"] == "ready" and result["receipt"]["sources"][0]["page_title"] == "Plans | Career"
         fact = result["facts"][0]
         assert fact["title"] == "Design career" and fact["stages"][0]["total"] == 1
-        assert fact["steps"][0]["type"] == "write" and fact["steps"][0]["result"] == {"kind": "text", "text": "I like helping people."}
+        assert fact["steps"][0]["type"] == "step" and fact["steps"][0]["result"] == {"kind": "text", "text": "I like helping people."}
         assert result["receipt"]["sources"][0]["step_id"] == step_uuid
         assert "reviewer_note" not in json.dumps(result) and "staff_notes" not in json.dumps(result)
 
@@ -206,8 +206,8 @@ def test_applying_a_proposal_twice_never_duplicates_and_deleted_items_stay_delet
         assert add_step_once(db, user, goal_uuid, payload)["applied"] == "removed"
         assert db.exec(select(GoalStep).where(GoalStep.title == "Visit")).first() is None
 
-        with pytest.raises(HTTPException, match="slots"):
-            add_step_once(db, user, goal_uuid, CoachStepCreate(type="upload", title="Files", config={"slots": []}, request_key="hub_step_2"))
+        with pytest.raises(HTTPException, match="part keys"):
+            add_step_once(db, user, goal_uuid, CoachStepCreate(type="step", title="Files", config={"parts": [{"key": "a", "kind": "file"}, {"key": "a", "kind": "file"}]}, request_key="hub_step_2"))
         with pytest.raises(HTTPException, match="never wait on staff"):
             add_step_once(db, user, goal_uuid, CoachStepCreate(type="task", title="Sign off", completed_by="staff", request_key="hub_step_3"))
         with pytest.raises(HTTPException):
@@ -353,7 +353,7 @@ def test_change_suggestions_name_real_rows_and_carry_what_they_change(monkeypatc
         stage_uuid = goals.get_goal(db, _user(LEARNER), goal_uuid)["stages"][0]["stage_uuid"]
         run = start_goal_session(db, org_id=1, user_id=LEARNER, goal_uuid=goal_uuid)
         outline = json.loads(goal_outline(db, goal_uuid, LEARNER))
-        assert outline["steps"] == [{"id": step_uuid, "title": "Why this career?", "type": "write", "stage_id": stage_uuid, "done": False}]
+        assert outline["steps"] == [{"id": step_uuid, "title": "Why this career?", "type": "step", "stage_id": stage_uuid, "done": False}]
 
         steps = parse_goal_tool_call(STEP_CHANGES_TOOL, _changes(steps=[
             {"step_id": step_uuid, "title": "Why this work matters to me", "reason": "Clearer"},

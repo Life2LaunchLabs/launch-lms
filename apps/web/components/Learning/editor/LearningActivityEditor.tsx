@@ -92,15 +92,7 @@ import {
   normalizeQuestionInputs,
   normalizeQuestionOptions,
 } from './utils'
-import {
-  DeviceModeButton,
-  FieldLabel,
-  IconButton,
-  InspectorSection,
-  SaveStateLabel,
-  SegmentedControl,
-  TextField,
-} from './ui'
+import { AssessmentCanvas, AssessmentInspector, DeviceModeButton, FieldLabel, IconButton, InspectorSection, SaveStateLabel, SegmentedControl, TextField } from './ui'
 import { DEVICE_BEZEL_CLASS, DEVICE_FRAMES, MOBILE_FRAME_CAP } from './constants'
 import { PageRail, followLabel, pageHeading, type RailMode } from './PageRail'
 import { NewPageDialog } from './EditorDialogs'
@@ -1473,7 +1465,7 @@ function CanvasBlock({ block, page, selected, readOnly, registerBlockEl, onHover
     <TimelineCardView preview entry={{ timeline_uuid: 'preview', slug: 'preview', entry_type: 'education', title: 'Your current experience', organization: 'Your school or organization', location_label: 'Your location', summary: 'Your story will appear here.', start_date: '2026-01', start_precision: 'month', is_current: true, revision: 1, cover_url: '', blocks: [], projects: [], project: [] } as TimelineEntry} />
   ) : ['multiple_choice', 'categorized_multi_select'].includes((block as LearningQuestionBlock).kind) ? (
     <McqBlockCanvas block={block as LearningQuestionBlock} page={page} selected={selected} readOnly={contentReadOnly} onPatch={onPatch} />
-  ) : (block as LearningQuestionBlock).kind === 'image_upload' ? (
+  ) : (block as LearningQuestionBlock).kind === 'assessment' ? <AssessmentCanvas block={block} /> : (block as LearningQuestionBlock).kind === 'image_upload' ? (
     <ImageUploadBlockCanvas block={block as LearningQuestionBlock} readOnly={contentReadOnly} onPatch={onPatch} />
   ) : (
     <TextInputBlockCanvas block={block as LearningQuestionBlock} page={page} selected={selected} readOnly={contentReadOnly} onPatch={onPatch} />
@@ -2386,6 +2378,7 @@ function BlockInspector({ block, page, pages, learningVariables, onCreateVariabl
 }
 
 function QuestionInspector({ block, learningVariables = [], onCreateVariableKey, onPatchBlock, onToggleSideBySide }: any) {
+  if (block.kind === 'assessment') return <AssessmentInspector /> // A built-in assessment (C-7) has nothing to set.
   const content = block.content || {}
   // Question config lives on the block (with page-level fallback for old data).
   const scoring = getBlockScoring(block)

@@ -50,7 +50,7 @@ def test_listing_waits_until_each_private_resource_is_swapped_or_removed_for_oth
         # Partner's copy gets the Library resource and loses the private one; Studio's plan keeps both.
         copied = market.copy_template(db, _user(ADMIN), PARTNER, template.template_uuid)
         step = copied["document"]["stages"][0]["steps"][0]
-        assert step["config"]["suggestions"] == []
+        assert step["config"]["look_at"] == []
         assert [(item["resource_uuid"], item["title"], item["url"]) for item in step["materials"]] == [("resource_3", "Library guide", "https://example.com/3")]
         own = templates.published_version(db, template).document
         assert plan_resources.for_org(db, template, 1, own) is own

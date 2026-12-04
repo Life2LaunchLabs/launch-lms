@@ -119,8 +119,8 @@ def check_document(db: Session, org_id: int, raw, template: GoalTemplate | None)
         # Everything the step-level checks don't cover (roles, key collisions): the save's own validator.
         probe = deepcopy(document)
         for _, step in iter_steps(probe):
-            if step.get("type") == "activity" and not (step.get("config") or {}).get("activity_uuid"):
-                step["type"], step["config"] = "task", {}
+            if (step.get("type") == "activity" and not (step.get("config") or {}).get("activity_uuid")) or step.get("type") == "decision":
+                step["type"], step["config"] = "step", {}
         try:
             validate_document(db, probe, org_id, requirement_nodes=None)
         except HTTPException as exc:
