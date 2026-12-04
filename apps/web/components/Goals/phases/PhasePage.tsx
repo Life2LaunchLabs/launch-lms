@@ -313,10 +313,10 @@ function whenLabel(time: PhaseTime, today = new Date()): string {
 /** The phase's name, edited in the header's change box. */
 function NameField({ title, onDone }: { title: string; onDone: (title: string) => void }) {
   const [value, setValue] = React.useState(title)
-  return <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onDone(value) }}>
+  return <form className="flex min-w-0 gap-2" onSubmit={(event) => { event.preventDefault(); onDone(value) }}>
     <input autoFocus aria-label={tr('goals.phase_page.phase_name', 'Phase name')} value={value} maxLength={120} onChange={(event) => setValue(event.target.value)}
-      className="h-10 min-w-0 flex-1 rounded-xl border-2 border-border bg-background px-3 font-bold" />
-    <Button type="submit" size="sm" variant="surface">{tr('goals.routine_action.done', 'Done')}</Button>
+      className="h-10 w-full min-w-0 flex-1 rounded-xl border-2 border-border bg-background px-3 font-bold" />
+    <Button type="submit" size="sm" variant="surface" className="shrink-0">{tr('goals.routine_action.done', 'Done')}</Button>
   </form>
 }
 
