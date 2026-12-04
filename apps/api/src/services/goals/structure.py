@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from src.db.goals import Goal, GoalStage, GoalStep, StageCreate, StageUpdate, StepCompleter, StepCreate, StepMove, StepUpdate
 from src.db.users import PublicUser
-from src.services.goals import access, check_ins, schedule
+from src.services.goals import access, check_ins, own_steps, schedule
 from src.services.goals.goals import _now, _personal, _value, goal_dict, step_or_404
 from src.services.goals.types import step_type
 
@@ -126,7 +126,7 @@ def add_step(db: Session, current_user: PublicUser, goal_uuid: str, payload: Ste
     spec = payload.model_dump(exclude={"stage_uuid", "position", "after_step_uuids", "start_date", "due_date"})
     spec["completed_by"] = _value(payload.completed_by)
     step = build_step(db, goal, stage, spec, position, due_date=payload.due_date)
-    step.start_date = payload.start_date
+    step.start_date, step.added_by_user_id = payload.start_date, current_user.id
     step.after_step_uuids = _prerequisites(db, goal, payload.after_step_uuids, None)
     siblings.insert(position, step)
     _renumber(db, siblings)
@@ -149,6 +149,8 @@ def update_step(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid
     schedule_only = set(changes) <= {"start_date", "due_date", "after_step_uuids", "held"}
     access.require(db, goal, current_user.id, "edit_schedule" if schedule_only else "edit_structure")
     step = step_or_404(db, goal, step_uuid)
+    if not schedule_only:
+        own_steps.require_changeable(goal, step, current_user.id)
     kind = step_type(step.type)
     if "config" in changes:
         changes["config"] = kind.validate_config(changes["config"])
@@ -187,6 +189,7 @@ def delete_step(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid
     goal = access.goal_or_404(db, goal_uuid)
     access.require(db, goal, current_user.id, "edit_structure")
     step = step_or_404(db, goal, step_uuid)
+    own_steps.require_changeable(goal, step, current_user.id)
     for other in db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id)).all():
         if step.step_uuid in (other.after_step_uuids or []):
             other.after_step_uuids = [uuid for uuid in other.after_step_uuids if uuid != step.step_uuid]

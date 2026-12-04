@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { stepDefinition } from '../steps'
 import { useGoalMutation } from '../useGoalActions'
 import EditSheet from './EditSheet'
+import OwnStepSheet from './OwnStepSheet'
 import GoalSettingsSheet from './GoalSettingsSheet'
 import { QUICK_KINDS } from './kindGuess'
 import StageSheet from './StageSheet'
@@ -20,6 +21,7 @@ import { tr } from '@/lib/tr'
 type Target =
   | { kind: 'add-step'; stageUuid: string | null; type: StepTypeKey }
   | { kind: 'step'; step: Step }
+  | { kind: 'own-step'; stageUuid: string | null }
   | { kind: 'add-stage' }
   | { kind: 'stage'; stage: Stage }
   | { kind: 'settings' }
@@ -62,11 +64,16 @@ export function GoalEditingProvider({ goal, token, color, setColor, children }: 
   return <EditingContext.Provider value={value}>
     {children}
     {target?.kind === 'add-step' ? <AddStepSheet key={`add-${target.stageUuid}-${target.type}`} goal={goal} token={token} color={color} stageUuid={target.stageUuid} type={target.type} onClose={close} /> : null}
-    {target?.kind === 'step' && liveStep ? <EditStepSheet key={liveStep.step_uuid} goal={goal} step={liveStep} token={token} color={color} onClose={close} /> : null}
+    {target?.kind === 'own-step' ? <OwnStepSheet goal={goal} stageUuid={target.stageUuid} token={token} color={color} onClose={close} /> : null}
+    {target?.kind === 'step' && liveStep && ownStep(goal, liveStep) ? <OwnStepSheet key={liveStep.step_uuid} goal={goal} step={liveStep} token={token} color={color} onClose={close} /> : null}
+    {target?.kind === 'step' && liveStep && !ownStep(goal, liveStep) ? <EditStepSheet key={liveStep.step_uuid} goal={goal} step={liveStep} token={token} color={color} onClose={close} /> : null}
     {target?.kind === 'add-stage' || (target?.kind === 'stage' && liveStage) ? <StageSheet goal={goal} stage={liveStage} token={token} color={color} onClose={close} /> : null}
     {target?.kind === 'settings' ? <GoalSettingsSheet goal={goal} token={token} color={color} setColor={setColor} onClose={close} /> : null}
   </EditingContext.Provider>
 }
+
+/** A step on a learner's own goal that they made: it opens in the learner's own step sheet (PN-20). */
+const ownStep = (goal: Goal, step: Step) => goal.ownership === 'personal' && step.type === 'step' && step.can_change !== false
 
 /** The kinds a step can be added as here: a learner's own goal never points at an organization's activities or badges. */
 const addableKinds = (goal: Goal): StepTypeKey[] => goal.ownership === 'personal' ? QUICK_KINDS : ['task', 'upload', 'write', 'explore', 'resources', 'decision', 'routine', 'event', 'activity', 'badge']
@@ -138,11 +145,13 @@ export function StepMenu({ step, className }: { step: Step; className?: string }
     quiet(() => goalsApi.deleteStep(goal.goal_uuid, step.step_uuid, token), tr('lit.goal_editing.step_deleted', 'Step deleted'))
   }
   const reopen = done(step) && (can(goal, 'update_progress') || can(goal, 'complete_restricted_objectives'))
+  // On a learner's own goal, a step someone else added is theirs to change (PN-20): it can be done and moved, not rewritten.
+  const changeable = goal.ownership !== 'personal' || step.can_change !== false
   const otherStages = goal.stages.filter((stage) => stage.stage_uuid !== stageUuid)
   return <DropdownMenu>
     <DropdownMenuTrigger asChild><button type="button" disabled={busy} aria-label={tr('goals.goal_editing.more_for_title', 'More for {{title}}', { title: step.title })} className={cn(menuButton, className)}>{busy ? <Loader2 size={16} className="animate-spin" /> : <MoreVertical size={16} />}</button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="min-w-44">
-      <DropdownMenuItem onSelect={() => editing.open({ kind: 'step', step })}><Pencil size={14} className="mr-2" />{tr('goals.shared.edit', 'Edit')}</DropdownMenuItem>
+      {changeable ? <DropdownMenuItem onSelect={() => editing.open({ kind: 'step', step })}><Pencil size={14} className="mr-2" />{tr('goals.shared.edit', 'Edit')}</DropdownMenuItem> : null}
       {structure ? <DropdownMenuItem onSelect={duplicate}><Copy size={14} className="mr-2" />{tr('goals.goal_editing.duplicate', 'Duplicate')}</DropdownMenuItem> : null}
       {reopen ? <DropdownMenuItem onSelect={() => quiet(() => goalsApi.setStatus(goal.goal_uuid, step.step_uuid, 'in_progress', undefined, token), tr('lit.goal_editing.step_reopened', 'Step reopened'))}><Undo2 size={14} className="mr-2" />{tr('goals.shared.reopen', 'Reopen')}</DropdownMenuItem> : null}
       {structure ? <>
@@ -153,8 +162,8 @@ export function StepMenu({ step, className }: { step: Step; className?: string }
           <DropdownMenuSubTrigger><CornerDownRight size={14} className="mr-2" />{tr('goals.goal_editing.move_to_stage', 'Move to stage')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>{otherStages.map((stage) => <DropdownMenuItem key={stage.stage_uuid} onSelect={() => move(stage.stage_uuid, stage.steps.length)}>{stage.title}</DropdownMenuItem>)}</DropdownMenuSubContent>
         </DropdownMenuSub> : null}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={remove} className="text-red-600"><Trash2 size={14} className="mr-2" />{tr('goals.goal_editing.delete', 'Delete')}</DropdownMenuItem>
+        {changeable ? <><DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={remove} className="text-red-600"><Trash2 size={14} className="mr-2" />{tr('goals.goal_editing.delete', 'Delete')}</DropdownMenuItem></> : null}
       </> : null}
     </DropdownMenuContent>
   </DropdownMenu>
@@ -202,6 +211,11 @@ export function AddStepButton({ stageUuid, className }: { stageUuid: string | nu
   const { busy, run } = useGoalMutation(editing?.goal.goal_uuid || '')
   if (!editing?.structure) return null
   const { goal, token } = editing
+  // A learner's own goal: one kind of step, written in its own sheet, asking for nothing until parts are added (PN-20, PN-22).
+  if (goal.ownership === 'personal') return <button type="button" onClick={() => editing.open({ kind: 'own-step', stageUuid })}
+    className={cn('ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline focus-visible:outline-2', className)}>
+    <Plus size={16} aria-hidden="true" />{tr('goals.goal_editing.add_a_step', 'Add a step')}
+  </button>
   const add = async (type: StepTypeKey) => {
     if (NEEDS_PICK.includes(type)) { setChoosing(false); editing.open({ kind: 'add-step', stageUuid, type }); return }
     const before = new Set(goalSteps(goal).map((step) => step.step_uuid))

@@ -1,8 +1,7 @@
 """Goals: what a learner is working toward, as stages of typed steps.
 
-A goal is personal (the learner writes and owns it) or external (issued from
-a template by an assignment, a learner joining an organization's plan, or the starter flow). Templates are
-versioned JSON documents; only live goals are stored as rows.
+A goal is personal (the learner writes and owns it) or external (issued from a template by an assignment, a learner
+joining an organization's plan, or the starter flow). Templates are versioned JSON documents; only live goals are rows.
 """
 
 from __future__ import annotations
@@ -268,6 +267,7 @@ class GoalStep(SQLModel, table=True):
     # Badge steps: the plan whose badge finishes the step.
     badge_template_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("goal_template.id", ondelete="SET NULL"), nullable=True, index=True))
     template_key: str | None = Field(default=None, sa_column=Column(String, nullable=True))
+    added_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))  # PN-20
     creation_date: str = ""
     update_date: str = ""
 

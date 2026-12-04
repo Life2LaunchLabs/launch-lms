@@ -2346,15 +2346,13 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </li>
 </ol>
 <div class="flex flex-wrap items-center gap-1">
-<div role="group" class="ml-[72px] flex flex-wrap items-center gap-1.5">
-<button type="button" aria-expanded="false" class="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2">
+<button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
 <path d="M5 12h14">
 </path>
 <path d="M12 5v14">
 </path>
 </svg>Add a step</button>
-</div>
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
@@ -2650,15 +2648,13 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </li>
 </ol>
 <div class="flex flex-wrap items-center gap-1">
-<div role="group" class="ml-[72px] flex flex-wrap items-center gap-1.5">
-<button type="button" aria-expanded="false" class="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2">
+<button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
 <path d="M5 12h14">
 </path>
 <path d="M12 5v14">
 </path>
 </svg>Add a step</button>
-</div>
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
@@ -2739,15 +2735,13 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </li>
 </ol>
 <div class="flex flex-wrap items-center gap-1">
-<div role="group" class="ml-[72px] flex flex-wrap items-center gap-1.5">
-<button type="button" aria-expanded="false" class="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2">
+<button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
 <path d="M5 12h14">
 </path>
 <path d="M12 5v14">
 </path>
 </svg>Add a step</button>
-</div>
 </div>
 </section>
 <section aria-label="More steps" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
@@ -2805,15 +2799,13 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </li>
 </ol>
 <div class="flex flex-wrap items-center gap-1">
-<div role="group" class="ml-[72px] flex flex-wrap items-center gap-1.5">
-<button type="button" aria-expanded="false" class="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2">
+<button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
 <path d="M5 12h14">
 </path>
 <path d="M12 5v14">
 </path>
 </svg>Add a step</button>
-</div>
 </div>
 </section>
 <button type="button" class="flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-muted-foreground transition hover:border-[var(--plan-face)] hover:text-foreground focus-visible:outline focus-visible:outline-2">
