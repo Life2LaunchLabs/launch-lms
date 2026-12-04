@@ -157,7 +157,42 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span data-step-takes="true" class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-line shrink-0" aria-hidden="true">
+<path d="M13 21h8">
+</path>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+</svg>
+<span class="truncate">Note</span>
+</span>
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days shrink-0" aria-hidden="true">
+<path d="M8 2v4">
+</path>
+<path d="M16 2v4">
+</path>
+<rect width="18" height="18" x="3" y="4" rx="2">
+</rect>
+<path d="M3 10h18">
+</path>
+<path d="M8 14h.01">
+</path>
+<path d="M12 14h.01">
+</path>
+<path d="M16 14h.01">
+</path>
+<path d="M8 18h.01">
+</path>
+<path d="M12 18h.01">
+</path>
+<path d="M16 18h.01">
+</path>
+</svg>
+<span class="truncate">Closes Oct 30</span>
+</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -674,7 +709,42 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span data-step-takes="true" class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-line shrink-0" aria-hidden="true">
+<path d="M13 21h8">
+</path>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+</svg>
+<span class="truncate">Note</span>
+</span>
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days shrink-0" aria-hidden="true">
+<path d="M8 2v4">
+</path>
+<path d="M16 2v4">
+</path>
+<rect width="18" height="18" x="3" y="4" rx="2">
+</rect>
+<path d="M3 10h18">
+</path>
+<path d="M8 14h.01">
+</path>
+<path d="M12 14h.01">
+</path>
+<path d="M16 14h.01">
+</path>
+<path d="M8 18h.01">
+</path>
+<path d="M12 18h.01">
+</path>
+<path d="M16 18h.01">
+</path>
+</svg>
+<span class="truncate">Closes Oct 30</span>
+</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -1177,7 +1247,42 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span data-step-takes="true" class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-line shrink-0" aria-hidden="true">
+<path d="M13 21h8">
+</path>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+</svg>
+<span class="truncate">Note</span>
+</span>
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days shrink-0" aria-hidden="true">
+<path d="M8 2v4">
+</path>
+<path d="M16 2v4">
+</path>
+<rect width="18" height="18" x="3" y="4" rx="2">
+</rect>
+<path d="M3 10h18">
+</path>
+<path d="M8 14h.01">
+</path>
+<path d="M12 14h.01">
+</path>
+<path d="M16 14h.01">
+</path>
+<path d="M8 18h.01">
+</path>
+<path d="M12 18h.01">
+</path>
+<path d="M16 18h.01">
+</path>
+</svg>
+<span class="truncate">Closes Oct 30</span>
+</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -1694,7 +1799,42 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span data-step-takes="true" class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-line shrink-0" aria-hidden="true">
+<path d="M13 21h8">
+</path>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+</svg>
+<span class="truncate">Note</span>
+</span>
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days shrink-0" aria-hidden="true">
+<path d="M8 2v4">
+</path>
+<path d="M16 2v4">
+</path>
+<rect width="18" height="18" x="3" y="4" rx="2">
+</rect>
+<path d="M3 10h18">
+</path>
+<path d="M8 14h.01">
+</path>
+<path d="M12 14h.01">
+</path>
+<path d="M16 14h.01">
+</path>
+<path d="M8 18h.01">
+</path>
+<path d="M12 18h.01">
+</path>
+<path d="M16 18h.01">
+</path>
+</svg>
+<span class="truncate">Closes Oct 30</span>
+</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -2191,7 +2331,42 @@ exports[`a done step, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span data-step-takes="true" class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-line shrink-0" aria-hidden="true">
+<path d="M13 21h8">
+</path>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+</svg>
+<span class="truncate">Note</span>
+</span>
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days shrink-0" aria-hidden="true">
+<path d="M8 2v4">
+</path>
+<path d="M16 2v4">
+</path>
+<rect width="18" height="18" x="3" y="4" rx="2">
+</rect>
+<path d="M3 10h18">
+</path>
+<path d="M8 14h.01">
+</path>
+<path d="M12 14h.01">
+</path>
+<path d="M16 14h.01">
+</path>
+<path d="M8 18h.01">
+</path>
+<path d="M12 18h.01">
+</path>
+<path d="M16 18h.01">
+</path>
+</svg>
+<span class="truncate">Closes Oct 30</span>
+</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -2695,7 +2870,42 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span data-step-takes="true" class="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pen-line shrink-0" aria-hidden="true">
+<path d="M13 21h8">
+</path>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+</svg>
+<span class="truncate">Note</span>
+</span>
+<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days shrink-0" aria-hidden="true">
+<path d="M8 2v4">
+</path>
+<path d="M16 2v4">
+</path>
+<rect width="18" height="18" x="3" y="4" rx="2">
+</rect>
+<path d="M3 10h18">
+</path>
+<path d="M8 14h.01">
+</path>
+<path d="M12 14h.01">
+</path>
+<path d="M16 14h.01">
+</path>
+<path d="M8 18h.01">
+</path>
+<path d="M12 18h.01">
+</path>
+<path d="M16 18h.01">
+</path>
+</svg>
+<span class="truncate">Closes Oct 30</span>
+</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">

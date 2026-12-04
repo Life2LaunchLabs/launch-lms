@@ -37,7 +37,7 @@ from src.db.goal_sharing import PlanCollaborator
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services.users.names import shown_name
-from src.services.goals import access, check_ins, completion, own_steps, phase_steps, portfolio_steps, references, retired, schedule, stage_finish
+from src.services.goals import access, check_ins, completion, given_by, own_steps, phase_steps, portfolio_steps, references, retired, schedule, stage_finish
 from src.services.badges.definition import goal_badge
 from src.services.goals.coach_notes import note_counts
 from src.services.goals.availability import availability, node_state, ordered_steps
@@ -275,7 +275,7 @@ def list_my_goals(db: Session, current_user: PublicUser, include_finished: bool 
             "source": _value(goal.source), "status": _value(goal.status), "priority": goal.priority, "target_date": goal.target_date, "icon": (goal.details or {}).get("icon"),
             "progress": {"done": done, "total": total, "waiting_review": handed_in.get(int(goal.id), 0)},  # type: ignore[arg-type]
             "progress_percent": _percent(done, total), "next_step": upcoming.get(int(goal.id)),  # type: ignore[arg-type]
-            "badge": goal_badge(db, goal), "organization": _org_ref(db, goal.org_id),
+            "badge": goal_badge(db, goal), "organization": given_by.given_by(db, goal),
             "subject": {"id": subject["id"], "name": subject["name"]} if subject else None,
             "is_subject": goal.subject_user_id == current_user.id, "update_date": goal.update_date, "coach_notes": notes.get(int(goal.id), 0),  # type: ignore[arg-type]
         })

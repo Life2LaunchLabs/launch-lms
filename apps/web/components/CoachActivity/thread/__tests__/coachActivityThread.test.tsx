@@ -81,6 +81,13 @@ describe('CH-80, CH-81 a card filled from the chat', () => {
     expect(text(html)).toContain('Done')
   })
 
+  test('a pick card filled from the chat shows the option the learner added beside the card’s choices', () => {
+    const html = renderToStaticMarkup(<PreviewCard beat={{ ...pick, card: { ...pick.card, own_options: true } }} value={['Music', 'Welding pipes']} mark="filled" live onAnswer={noop} onDone={noop} />)
+    expect(text(html)).toContain('Filled from your message')
+    expect(text(html)).toContain('Welding pipes')
+    expect(text(html)).toContain('Friends')
+  })
+
   test('a card changed from the gallery comes down marked Updated (CH-91)', () => {
     const html = renderToStaticMarkup(<PreviewCard beat={pick} value={['Music']} mark="updated" live={false} onAnswer={noop} onDone={noop} />)
     expect(text(html)).toContain('Updated from your message')

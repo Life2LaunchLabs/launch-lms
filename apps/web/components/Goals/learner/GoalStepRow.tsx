@@ -9,6 +9,7 @@ import { PathNode } from '@components/Goals/path/PathNode'
 import { QuickDone, completesFromPath } from '@components/Goals/path/QuickDone'
 import { stepIcon } from '@components/Goals/steps/stepIcons'
 import { aggregateLine, aggregateNode, lockedSentence, statusLine } from '@components/Goals/path/stepText'
+import { showsTakes, stepTakes, type Take } from '@components/Goals/path/stepTakes'
 import { stepDefinition } from '@components/Goals/steps'
 import StepBody from '@components/Goals/steps/StepBody'
 import { useStepActions } from '@components/Goals/useGoalActions'
@@ -73,6 +74,9 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
   const node = aggregate ? aggregateNode(aggregate) : step
   const done = node.state === 'done'
   const quick = !aggregate && completesFromPath(step, stepAccess(goal, perspective, viewer.viewerUserId).canWork)
+  // Closed, a step still to do says what it takes (PN-03); its due date is one of those, so the line doesn't repeat it.
+  const takes = !aggregate && !selected && showsTakes(step) ? stepTakes(step) : []
+  const lineText = takes.length && !locked ? (definition.statusLine?.(step as never) ?? '') : shownStatus
   return <li id={`step-${step.step_uuid}`} data-step-shell={step.step_uuid} data-step-state={node.state} className="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
     {!last ? <span aria-hidden="true" className={cn('absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full', done ? 'bg-[var(--plan-face)]/60' : 'bg-border')} /> : null}
     <button type="button" onClick={onSelect} aria-label={status ? `${step.title}, ${status}` : step.title} aria-expanded={selected} className="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -82,7 +86,7 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
       <div className="flex items-start gap-1">
         <button type="button" onClick={onSelect} tabIndex={-1} className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
           <span className={cn('max-w-full font-bold leading-snug', selected ? 'text-lg' : 'truncate text-base', (done || locked) && !selected && 'text-muted-foreground')}>{goal.source !== 'none' ? <Tx text={step.title} /> : step.title}</span>
-          {shownStatus ? <span className="text-xs font-semibold text-muted-foreground">{shownStatus}</span> : null}
+          {takes.length ? <StepTakesLine text={lineText || ''} takes={takes} /> : shownStatus ? <span className="text-xs font-semibold text-muted-foreground">{shownStatus}</span> : null}
         </button>
         {quick && !selected ? <QuickDone goal={goal} step={step} token={viewer.token} className="-mt-1" /> : null}
         <span className="-mt-1 shrink-0"><StepChatButton step={step} quiet={!selected} label={perspective === 'cohort' ? tr('goals.goal_step_row.discuss', 'Discuss') : undefined} /></span>
@@ -96,6 +100,16 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
       {after}
     </div>
   </li>
+}
+
+/** "Resume (PDF) · Note · Fri": the step's own line first, then what it takes, each with its icon. */
+function StepTakesLine({ text, takes }: { text: string; takes: Take[] }) {
+  return <span data-step-takes className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+    {text ? <span>{text}</span> : null}
+    {takes.map(({ key, icon: Icon, label, tone }) => <span key={key} className={cn('inline-flex min-w-0 max-w-full items-center gap-1', tone === 'plan' && 'text-[var(--plan-accent)]')}>
+      <Icon size={12} aria-hidden="true" className="shrink-0" /><span className="truncate">{label}</span>
+    </span>)}
+  </span>
 }
 
 // eslint-disable-next-line no-unused-vars
