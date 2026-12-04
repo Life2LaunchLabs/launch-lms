@@ -156,8 +156,16 @@ test('goals.invitation: organization and personal inviter are visible with the r
   await expect(personalRow).toContainText('Personal Inviter')
   await expect(personalRow).toContainText('Help as Viewer')
   await expect(page.getByText('A goal for you', { exact: true })).toHaveCount(0)
-  await expect(organizationRow.getByRole('button', { name: 'Accept', exact: true })).toBeEnabled()
+  // A plan shared with the learner is read in full before they answer (PN-07).
+  await expect(organizationRow.getByRole('button', { name: 'Read it', exact: true })).toBeEnabled()
   await capture(page, info, 'goal-inviting-organization.png')
+  await organizationRow.getByRole('button', { name: 'Read it', exact: true }).click()
+  const preview = page.getByRole('dialog')
+  await expect(preview.getByText('Shared with you', { exact: true })).toBeVisible()
+  await expect(preview.getByText('Organization invitation test', { exact: true })).toBeVisible()
+  await expect(preview.getByRole('button', { name: 'Add to my goals' })).toBeEnabled()
+  await preview.getByRole('button', { name: 'Not now', exact: true }).click()
+  await expect(organizationRow.getByRole('button', { name: 'Read it', exact: true })).toBeVisible()
 })
 
 test('goals.path: pending work looks finished and activity plays without navigation or Coach', async ({ page }, info) => {
