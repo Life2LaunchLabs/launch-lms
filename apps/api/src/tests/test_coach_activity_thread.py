@@ -165,9 +165,10 @@ async def test_ch81_a_chat_answer_shows_the_card_again_filled_in_for_the_learner
     with _session() as db:
         plan = _plan(db)
         await _to_card(db, plan)
-        # A pick it can't fit (Skating isn't a choice and learners can't add their own) stays off the card.
+        # A pick it can't fit (Skating isn't a choice and learners can't add their own) stays off the card; the
+        # choice it can fit goes on.
         view = await _do(db, LEARNER, plan, "say", text="music and skating")
-        assert "think" not in view["state"]["answers"]
+        assert view["state"]["answers"]["think"] == ["Music"] and _kinds(view)[-1] == ("card", "think", "filled")
         view = await _do(db, LEARNER, plan, "say", text="music mostly")
         assert view["state"]["answers"]["think"] == ["Music"] and _kinds(view)[-1] == ("card", "think", "filled")
         assert view["state"]["at"] == 2
@@ -184,6 +185,46 @@ async def test_ch81_coach_adds_an_option_the_learner_named_only_when_the_builder
         await _do(db, LEARNER, plan, "start")
         view = await _do(db, LEARNER, plan, "say", text="skating, mostly")
         assert view["state"]["answers"]["think"] == ["Skating"]
+
+
+HANDS_ON = {"id": "hands", "kind": "ask", "lines": ["Which of these sound fun?"],
+            "card": {"type": "pick_some", "choices": ["Cutting metal", "Reading blueprints", "Fixing machines"], "own_options": True}}
+
+
+@pytest.mark.parametrize("fill", [
+    "Cutting metal, welding pipes",  # one string instead of a list
+    ["cutting metal", "welding pipes"],  # the choice in other capitals
+    {"picks": ["Cutting metal", "Welding pipes"]},  # wrapped in an object
+])
+async def test_ch81_a_pick_any_card_named_in_chat_comes_down_filled_with_the_choice_and_their_own_option(monkeypatch, fill):
+    _coach(monkeypatch, Turn("Those sound like fun hands-on tasks. I put them on the card for you to check.", fill=fill))
+    with _session() as db:
+        plan = _plan(db, {**SCRIPT, "beats": [HANDS_ON]})
+        await _do(db, LEARNER, plan, "start")
+        view = await _do(db, LEARNER, plan, "say", text="Cutting metal sounds fun, and also welding pipes")
+        assert view["state"]["answers"]["hands"] == ["Cutting metal", "Welding pipes"]
+        assert _kinds(view)[-1] == ("card", "hands", "filled")
+
+
+async def test_ch81_a_choice_the_learner_named_goes_on_the_card_even_when_coach_sends_no_fill(monkeypatch):
+    _coach(monkeypatch, Turn("Those sound fun. I put them on the card for you to check."))
+    with _session() as db:
+        plan = _plan(db, {**SCRIPT, "beats": [HANDS_ON]})
+        await _do(db, LEARNER, plan, "start")
+        await _do(db, LEARNER, plan, "answer", beat_id="hands", value=["Fixing machines"])
+        view = await _do(db, LEARNER, plan, "say", text="Cutting metal sounds fun")
+        assert view["state"]["answers"]["hands"] == ["Fixing machines", "Cutting metal"]
+        assert _kinds(view)[-1] == ("card", "hands", "filled")
+
+
+async def test_ch81_coach_never_says_it_filled_the_card_when_nothing_went_on_it(monkeypatch):
+    _coach(monkeypatch, Turn("Nice. I put them on the card for you to check.", fill=["Skating"]))
+    with _session() as db:
+        plan = _plan(db)
+        await _to_card(db, plan)
+        view = await _do(db, LEARNER, plan, "say", text="skating i guess")
+        assert "think" not in view["state"]["answers"]
+        assert _kinds(view)[-1] == ("coach", activity_runs.NOTHING_FILLED, None)
 
 
 async def test_ch81_coach_never_fills_a_card_the_builder_said_it_cant(monkeypatch):

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { nextStep } from '../upNext'
 import { groupGoals } from '../GoalSwitcher'
+import { swipedJustNow } from '../GoalHeader'
 
 const step = (step_uuid: string, extra: Record<string, unknown> = {}) => ({ step_uuid, state: 'open', status: 'not_started', due_date: null, ...extra })
 const goalWith = (...steps: any[]): any => ({ stages: [{ stage_uuid: 's1', steps }], unstaged_steps: [] })
@@ -28,5 +29,13 @@ describe('PN-06 the goals switcher', () => {
     expect(groups.map((group) => [group.title, group.goals.map((item) => item.goal_uuid)])).toEqual([
       ['Senior year', ['g1', 'g3']], ['Junior year', ['g2']], ['Other goals', ['helping']],
     ])
+  })
+})
+
+describe('the goal strip opens another goal only when the learner swipes to it', () => {
+  test('a scroll the page caused, such as the plan chat sliding in, never switches goals', () => {
+    expect(swipedJustNow(0, 5000)).toBe(false)
+    expect(swipedJustNow(4000, 5000)).toBe(true)
+    expect(swipedJustNow(1000, 5000)).toBe(false)
   })
 })
