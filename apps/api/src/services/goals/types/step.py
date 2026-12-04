@@ -186,7 +186,8 @@ class Step(StepType):
             return None
         part = missing[0]
         label = part.get("label") or ""
-        label = label[0].lower() + label[1:] if label.startswith("Your ") else label
+        # Mid-sentence: "Add a photo from your visit first", not "Add A photo …".
+        label = label[0].lower() + label[1:] if label.startswith(("A ", "An ", "The ", "Your ")) else label
         label = label or {"file": "a file", "photo": "a photo", "text": "your answer", "check": "the checkbox"}.get(part["kind"], "it")
         return f"Add {label} first" if part["kind"] != "check" else f"Check {label} first"
 

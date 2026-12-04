@@ -267,7 +267,7 @@ def test_pn13_complete_is_available_only_once_every_required_part_is_saved():
         template = _published(
             db,
             {"type": "step", "title": "Documents", "config": {"parts": [
-                {"key": "resume", "kind": "file", "label": "Resume"}, {"key": "site", "kind": "file", "label": "Portfolio", "accepts": ["link"]},
+                {"key": "resume", "kind": "file", "label": "A resume"}, {"key": "site", "kind": "file", "label": "Portfolio", "accepts": ["link"]},
                 {"key": "extra", "kind": "photo", "label": "A photo", "required": False}]}},
             {"type": "step", "title": "Essay", "config": {"parts": [{"key": "answer", "kind": "text", "label": "Why this school?", "max_words": 3}]}},
             {"type": "step", "title": "Read the rules", "config": {"parts": [{"key": "ok", "kind": "check", "label": "I read the rules"}]}},
@@ -276,7 +276,7 @@ def test_pn13_complete_is_available_only_once_every_required_part_is_saved():
         view = goals.get_goal(db, _user(LEARNER), goal.goal_uuid)
         documents = _step(view, "Documents")
 
-        with pytest.raises(HTTPException, match="Add Resume first"):
+        with pytest.raises(HTTPException, match="Add a resume first"):
             _status(db, LEARNER, goal, documents, StepStatus.COMPLETED)
         db.add(MediaAsset(asset_uuid="asset_1", owner_user_id=LEARNER, owner_type="user", media_type="document", source_type="upload", filename="resume.pdf", url="https://files.example.com/resume.pdf", creation_date=NOW, update_date=NOW))
         db.commit()

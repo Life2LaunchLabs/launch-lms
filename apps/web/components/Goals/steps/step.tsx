@@ -27,6 +27,8 @@ const checksOf = (step: Step<'step'>): Checks => ({ ...(step.submission?.checks 
 const words = (text: string) => text.trim() ? text.trim().split(/\s+/).length : 0
 const parts = (config: StepKindConfig) => (config.parts || []).filter((part) => part && part.key)
 const required = (part: StepPart) => part.required !== false
+/** A part's name mid-sentence: "A photo from your visit" reads "Add a photo from your visit first". */
+const midSentence = (label: string) => /^(A|An|The|Your) /.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : inSentence(label)
 
 /** A file or photo part as an upload slot, so it hands in the same way an upload did. */
 const asSlot = (part: StepPart): UploadSlot => ({
@@ -43,7 +45,7 @@ export function stepBlocker(config: StepKindConfig, answers: Answers, checks: Ch
   }
   for (const part of parts(config)) {
     if (!required(part)) continue
-    const label = part.label ? inSentence(part.label) : ''
+    const label = part.label ? midSentence(part.label) : ''
     if ((part.kind === 'file' || part.kind === 'photo') && entries.filter((entry) => entry.slot === part.key && (entry.kind === 'file' || entry.kind === 'link')).length < (part.min || 1)) {
       return tr('goals.step.add_first', 'Add {{label}} first', { label: label || (part.kind === 'photo' ? 'a photo' : 'a file') })
     }
@@ -199,10 +201,10 @@ function StepConfigPanel({ config, onChange }: ConfigPanelProps<'step'>) {
     {!list.length ? <CardNote>{tr('goals.step.no_parts', 'Nothing: the learner marks it done from the path.')}</CardNote> : null}
     <ul className="flex flex-col gap-2">
       {list.map((part, index) => <li key={part.key} className="flex flex-wrap items-center gap-2 rounded-xl border bg-background p-2">
-        <select aria-label={tr('goals.step.part_kind', 'Kind')} value={part.kind} onChange={(event) => update(index, { ...part, kind: event.target.value as StepPartKind })} className="h-8 rounded-lg border-2 border-border bg-background px-1.5 text-xs font-bold">
+        <select aria-label={tr('goals.step.part_kind', 'Kind')} value={part.kind} onChange={(event) => update(index, { ...part, kind: event.target.value as StepPartKind })} className="h-8 flex-1 rounded-lg border-2 border-border bg-background px-1.5 text-xs font-bold sm:flex-none">
           {PART_KINDS().filter(([kind]) => kind !== 'date' || !hasDate || part.kind === 'date').map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
         </select>
-        <Input className="h-8 min-w-0 flex-1" value={part.label} onChange={(event) => update(index, { ...part, label: event.target.value })} placeholder={tr('goals.step.part_label', 'What to call it')} aria-label={tr('goals.step.part_name', 'Part {{value}}', { value: index + 1 })} />
+        <Input className="order-last h-8 w-full sm:order-none sm:w-auto sm:min-w-0 sm:flex-1" value={part.label} onChange={(event) => update(index, { ...part, label: event.target.value })} placeholder={tr('goals.step.part_label', 'What to call it')} aria-label={tr('goals.step.part_name', 'Part {{value}}', { value: index + 1 })} />
         {part.kind !== 'date' ? <label className="flex items-center gap-1.5 text-xs font-bold"><Checkbox checked={required(part)} onCheckedChange={(value) => update(index, { ...part, required: value === true })} />{tr('goals.step.required', 'Required')}</label> : null}
         <button type="button" aria-label={tr('goals.upload.remove_item_value', 'Remove item {{value}}', { value: index + 1 })} onClick={() => onChange({ ...config, parts: list.filter((_, at) => at !== index) })} className="p-1 text-muted-foreground hover:text-foreground"><X size={15} /></button>
       </li>)}
