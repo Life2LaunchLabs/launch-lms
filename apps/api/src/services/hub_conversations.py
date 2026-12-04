@@ -179,6 +179,7 @@ def _add_message(
     input_tokens: int | None = None,
     output_tokens: int | None = None,
     suggested_actions: list[dict] | None = None,
+    emote: str | None = None,
 ) -> HubConversationMessage:
     message = HubConversationMessage(
         message_uuid=f"hub_message_{uuid4()}",
@@ -191,6 +192,7 @@ def _add_message(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         suggested_actions=suggested_actions or None,
+        emote=emote,
     )
     db_session.add(message)
     db_session.flush()
@@ -253,6 +255,7 @@ def record_advice(
     suggested_actions: list[dict] | None = None,
     starter: ChatStarter | None = None,
     contexts: list[str] | None = None,
+    emote: str | None = None,
 ) -> dict:
     conversation = (
         get_owned_conversation(db_session, conversation_uuid, org_id, user_id)
@@ -278,7 +281,7 @@ def record_advice(
         db_session, conversation, sequence + 1, "assistant", assistant_content,
         resources=novel_suggestions, label="Suggested", model=model,
         input_tokens=input_tokens, output_tokens=output_tokens,
-        suggested_actions=suggested_actions,
+        suggested_actions=suggested_actions, emote=emote,
     )
     user_message.page_context = page_receipt
     assistant_message.page_context = page_receipt
@@ -431,6 +434,7 @@ def conversation_detail(
         "messages": [{
             "id": message.message_uuid,
             "role": message.role,
+            "emote": message.emote,
             "content": "" if message.kind == "search" else message.content,
             "search_query": message.content if message.kind == "search" else None,
             "resource_label": next((row.label for row in by_message.get(int(message.id), [])), None),

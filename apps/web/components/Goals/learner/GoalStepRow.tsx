@@ -70,7 +70,7 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
   const shownStatus = !aggregate && locked && (stageSaysWhy || (selected && body === undefined)) ? '' : status
   const node = aggregate ? aggregateNode(aggregate) : step
   const done = node.state === 'done'
-  return <li id={`step-${step.step_uuid}`} data-step-shell={step.step_uuid} className="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+  return <li id={`step-${step.step_uuid}`} data-step-shell={step.step_uuid} data-step-state={node.state} className="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
     {!last ? <span aria-hidden="true" className={cn('absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full', done ? 'bg-[var(--plan-face)]/60' : 'bg-border')} /> : null}
     <button type="button" onClick={onSelect} aria-label={status ? `${step.title}, ${status}` : step.title} aria-expanded={selected} className="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
       <PathNode state={node.state} fraction={node.fraction} icon={definition.icon} selected={selected} />

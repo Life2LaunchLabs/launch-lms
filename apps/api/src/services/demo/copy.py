@@ -37,6 +37,7 @@ CONVERSATIONS = {
     "hubconversation": "user_id",
     "hubmemory": "user_id",
     "hubmemorypreference": "user_id",
+    "hubmemorydeletion": "user_id",
     "hubeditrun": "user_id",
     "hubquestion": "user_id",
 }
@@ -67,7 +68,7 @@ COPYABLE = (
 ORG_SCOPED = frozenset(
     """
 requirementenrollment userresourcechannel
-usergroupuser hubconversation hubmemory hubmemorypreference hubeditrun
+usergroupuser hubconversation hubmemory hubmemorypreference hubmemorydeletion hubeditrun
 eppcourse hubquestion
 """.split()
 )

@@ -1,0 +1,78 @@
+import { describe, expect, test } from 'bun:test'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PlanStageHeader, PlanStepCard, StepPartRow, UpChip } from '@components/Plans/parts'
+
+const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+const noop = () => {}
+
+describe('D-1 plan step card', () => {
+  test('Up next and sent back carry their label above the card and open the step', () => {
+    const up = renderToStaticMarkup(<PlanStepCard state="up-next" title="Visit a fair" meta="Photo · Note" onOpen={noop} />)
+    expect(text(up)).toContain('Up next Visit a fair Photo · Note')
+    expect(up).toContain('<button')
+    expect(text(renderToStaticMarkup(<PlanStepCard state="sent-back" title="Essay" meta="Ms. Rivera: add a source" onOpen={noop} />))).toContain('Needs another look Essay')
+  })
+
+  test('a check-only step is completed from the card, with a named button', () => {
+    const html = renderToStaticMarkup(<PlanStepCard state="check-only" title="Read the guide" onCheck={noop} />)
+    expect(html).toContain('aria-label="Mark Read the guide done"')
+    expect(html.match(/<button/g)?.length).toBe(1)
+  })
+
+  test('done is struck through in place; waiting and locked steps do not open', () => {
+    expect(renderToStaticMarkup(<PlanStepCard state="done" title="Resume" onOpen={noop} />)).toContain('line-through')
+    for (const state of ['waiting', 'locked', 'done'] as const) expect(renderToStaticMarkup(<PlanStepCard state={state} title="X" onOpen={noop} />)).not.toContain('<button')
+  })
+
+  test('the node and Up next take the plan color, falling back to the brand', () => {
+    expect(renderToStaticMarkup(<PlanStepCard state="up-next" title="X" />)).toContain('var(--plan-face,hsl(var(--brand)))')
+  })
+})
+
+describe('D-2 to D-4 plan path bars', () => {
+  test('the stage header counts done steps and opens the stage details', () => {
+    const html = renderToStaticMarkup(<PlanStageHeader number={1} name="Pick my piece" done={2} total={4} onDetails={noop} />)
+    expect(text(html)).toContain('Stage 1 · 2 of 4 done Pick my piece')
+    expect(html).toContain('aria-label="Stage details"')
+  })
+
+  test('the finish stage bar is disabled until the stage is ready', () => {
+    expect(renderToStaticMarkup(<FinishStageBar number={2} ready={false} />)).toContain('disabled=""')
+    const ready = renderToStaticMarkup(<FinishStageBar number={2} ready onFinish={noop} />)
+    expect(ready).not.toContain('disabled=""')
+    expect(text(ready)).toBe('Finish stage 2')
+  })
+
+  test('the up chip counts the steps that need you and hides at zero', () => {
+    expect(text(renderToStaticMarkup(<UpChip count={2} />))).toBe('2 steps need you')
+    expect(text(renderToStaticMarkup(<UpChip count={1} />))).toBe('1 step needs you')
+    expect(renderToStaticMarkup(<UpChip count={0} />)).toBe('')
+  })
+})
+
+describe('D-5 to D-8 step tray parts and toast', () => {
+  test('a part says whether it is required until saved, then shows what was added and offers Change', () => {
+    expect(text(renderToStaticMarkup(<StepPartRow kind="file" label="Resume" required onAction={noop} />))).toBe('Resume File · required Add')
+    expect(text(renderToStaticMarkup(<StepPartRow kind="file" label="Resume" required={false} onAction={noop} />))).toContain('File · optional')
+    const saved = renderToStaticMarkup(<StepPartRow kind="file" label="Resume" required saved="resume-v2.pdf" onAction={noop} />)
+    expect(text(saved)).toBe('Resume resume-v2.pdf Change')
+    expect(saved).toContain('aria-label="Change: Resume"')
+  })
+
+  test('add a part chips name each kind', () => {
+    expect(['file', 'photo', 'text', 'check', 'tracker', 'date'].map((kind) => text(renderToStaticMarkup(<AddPartChip kind={kind as never} onAdd={noop} />)))).toEqual(['File', 'Photo', 'Written answer', 'Checkbox', 'Tracker', 'Due date'])
+  })
+
+  test('an outcome row never asks new or existing at setup', () => {
+    const html = renderToStaticMarkup(<OutcomeRow kind="project" onRemove={noop} />)
+    expect(text(html)).toBe('Portfolio project You choose new or existing when you finish')
+    expect(html).toContain('aria-label="Remove Portfolio project"')
+  })
+
+  test('the toast has one action', () => {
+    const html = renderToStaticMarkup(<ActionToast message="Added to your portfolio" actionLabel="View" onAction={noop} />)
+    expect(text(html)).toBe('Added to your portfolio View')
+    expect(html.match(/<button/g)?.length).toBe(1)
+  })
+})

@@ -54,3 +54,11 @@ async def get_build_info():
         }
 
     return info
+
+
+@router.get("/coach-face")
+def get_coach_face(db_session: Session = Depends(get_db_session)):
+    """The avatar set Coach shows (CH-50), or ``{"set": null}`` for the default art pack built into the app."""
+    from src.services.coach.avatars import active_set
+
+    return {"set": active_set(db_session)}
