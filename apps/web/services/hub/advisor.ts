@@ -43,6 +43,8 @@ export type HubAdvisorMessage = {
   resources?: HubAdvisorResource[]
   suggested_actions?: HubSuggestedAction[]
   questions?: HubQuestion[]
+  /** The face Coach picked for this reply (CH-52): idle, talk, curious or cheer. */
+  emote?: string | null
 }
 
 export type HubSuggestedAction = {
@@ -183,6 +185,8 @@ export type HubMemory = {
   last_used_at?: string | null
   relationship?: 'used' | 'created' | 'updated' | 'deleted'
   editable?: boolean
+  /** Only on a fact Coach just changed from a correction in chat: its words before, for Undo (CH-43). */
+  previous_content?: string
 }
 
 export type HubConversationMessage = HubAdvisorMessage & {
@@ -253,6 +257,9 @@ export async function askHubAdvisor(
   startedFrom?: string,
 ): Promise<{
   answer: string
+  emote?: string | null
+  /** Up to three replies the learner can tap instead of typing (CH-32). */
+  follow_ups?: string[]
   page_context?: HubPageReceipt
   usage: { input_tokens: number; output_tokens: number }
   resources: HubAdvisorResource[]
