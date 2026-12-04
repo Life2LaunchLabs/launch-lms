@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Building2, CalendarDays, Camera, ChevronDown, FolderOpen, ListPlus, MapPin, Plus, Trash2, X } from 'lucide-react'
+import { Building2, CalendarDays, Camera, ChevronDown, FileText, FolderOpen, ListPlus, MapPin, Plus, Trash2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { useLHSession } from '@components/Contexts/LHSessionContext'
@@ -17,6 +17,7 @@ import type { Contact, Project, Quote } from '../portfolioTypes'
 import { ItemQuotes } from './AskQuote'
 import { ItemConversations } from './PortfolioTalk'
 import { EXPERIENCE_LOOKS, KindCover, experienceLook } from './covers'
+import { FilePicker, blockFiles, fileBlocks, type ItemFile } from './ItemFiles'
 import { AddChip, ItemHero, ItemSection, PhotoPicker, SaveBar, blockImages, imageBlocks, quiet, type Picked, type Setter } from './inplace'
 import { PALETTE, SpotTip } from './parts'
 
@@ -59,12 +60,14 @@ export function ExperiencePage({ entry, projects, orgslug, initialType, mark, qu
   const ask = useAsk()
   const [type, setType] = useState(typeOf(entry?.entry_type || initialType))
   const [images, setImages] = useState<Picked[]>(blockImages(entry?.blocks))
+  const [files, setFiles] = useState<ItemFile[]>(blockFiles(entry?.blocks))
+  const [filePicker, setFilePicker] = useState(false)
   const [cover, setCover] = useState(entry?.cover_asset_uuid || '')
   const [tags, setTags] = useState<string[]>((entry?.details?.work_details as string[]) || [])
   const [linked, setLinked] = useState<string[]>((entry?.projects || []).map((item) => item.project_uuid))
   const fields = TYPE_FIELDS[type]
   const hasDetails = Boolean(tags.length || (fields.fields || []).some((field) => entry?.details?.[field.key]))
-  const [open, setOpen] = useState({ details: hasDetails, photos: images.length > 0, projects: linked.length > 0 })
+  const [open, setOpen] = useState({ details: hasDetails, photos: images.length > 0, files: files.length > 0, projects: linked.length > 0 })
   const [picker, setPicker] = useState(false)
   const [dirty, setDirty] = useState(!entry)
   const [busy, setBusy] = useState(false)
@@ -86,7 +89,7 @@ export function ExperiencePage({ entry, projects, orgslug, initialType, mark, qu
       details: { ...Object.fromEntries((fields.fields || []).map((field) => [field.key, data.get(field.key) || ''])), work_details: type === 'work_career' ? tags : [] },
       summary: data.get('summary') || '', start_date: start || null, end_date: current ? null : end || null, is_current: current,
       start_precision: start.length === 4 ? 'year' : 'month', end_precision: current || !end ? null : end.length === 4 ? 'year' : 'month',
-      cover_asset_uuid: cover || null, blocks: imageBlocks(images), project_links: linked.map((project_uuid) => ({ project_uuid, relationship_label: tr('lit.experience_page.related_to_this_experience', 'Related to this experience') })),
+      cover_asset_uuid: cover || null, blocks: [...imageBlocks(images), ...fileBlocks(files)], project_links: linked.map((project_uuid) => ({ project_uuid, relationship_label: tr('lit.experience_page.related_to_this_experience', 'Related to this experience') })),
     }
     setBusy(true)
     try {
@@ -145,6 +148,10 @@ export function ExperiencePage({ entry, projects, orgslug, initialType, mark, qu
         {!images.length ? <p className="text-sm text-muted-foreground">{tr('portfolio.experience_page.a_photo_of_you_there', 'A photo of you there, the place, or something you did. The first one becomes the cover.')}</p> : null}
       </ItemSection> : null}
 
+      {open.files ? <ItemSection title={tr('portfolio.item_files.files', 'Files')}>
+        <FilePicker files={files} setFiles={change(setFiles)} userId={userId} token={token} open={filePicker} setOpen={setFilePicker} />
+      </ItemSection> : null}
+
       {open.projects ? <ItemSection title={tr('portfolio.experience_page.projects_from_here', 'Projects from here')}>
         <div className="flex flex-wrap gap-2">
           {projects.map((project) => { const on = linked.includes(project.project_uuid); return <button key={project.project_uuid} type="button" aria-pressed={on} onClick={() => change(setLinked)(on ? linked.filter((uuid) => uuid !== project.project_uuid) : [...linked, project.project_uuid])} className={`inline-flex h-9 items-center gap-1.5 rounded-full border-2 px-3 text-[13px] font-bold ${on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card'}`}>{on ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}{project.title}</button> })}
@@ -153,9 +160,10 @@ export function ExperiencePage({ entry, projects, orgslug, initialType, mark, qu
         {!projects.length && !entry ? <p className="text-sm text-muted-foreground">{tr('portfolio.experience_page.once_this_is_saved_you', 'Once this is saved you can add something you made here.')}</p> : null}
       </ItemSection> : null}
 
-      {!open.details || !open.photos || !open.projects ? <div className="flex flex-wrap gap-2">
+      {!open.details || !open.photos || !open.files || !open.projects ? <div className="flex flex-wrap gap-2">
         {!open.details ? <AddChip icon={ListPlus} onClick={() => setOpen((now) => ({ ...now, details: true }))}>{tr('portfolio.experience_page.details', 'Details')}</AddChip> : null}
         {!open.photos ? <AddChip icon={Camera} onClick={() => { setOpen((now) => ({ ...now, photos: true })); setPicker(true) }}>{tr('portfolio.experience_page.photos', 'Photos')}</AddChip> : null}
+        {!open.files ? <AddChip icon={FileText} onClick={() => { setOpen((now) => ({ ...now, files: true })); setFilePicker(true) }}>{tr('portfolio.item_files.files', 'Files')}</AddChip> : null}
         {!open.projects ? <AddChip icon={FolderOpen} onClick={() => setOpen((now) => ({ ...now, projects: true }))}>{tr('portfolio.experience_page.project', 'Project')}</AddChip> : null}
       </div> : null}
 

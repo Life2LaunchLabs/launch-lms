@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarDays, Camera, ChevronDown, Link2, PencilLine, Trash2 } from 'lucide-react'
+import { CalendarDays, Camera, ChevronDown, FileText, Link2, PencilLine, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { useLHSession } from '@components/Contexts/LHSessionContext'
@@ -16,6 +16,7 @@ import type { Contact, Project, Quote } from '../portfolioTypes'
 import { ItemQuotes } from './AskQuote'
 import { ItemConversations } from './PortfolioTalk'
 import { KindCover, experienceLook } from './covers'
+import { FilePicker, blockFiles, fileBlocks, type ItemFile } from './ItemFiles'
 import { AddChip, ItemHero, ItemSection, PhotoPicker, SaveBar, blockImages, imageBlocks, quiet, type Picked, type Setter } from './inplace'
 
 import { tr } from '@/lib/tr'
@@ -40,8 +41,10 @@ export function ProjectPage({ project, timeline, orgslug, experience: askedExper
   const partOf = project ? timeline.find((entry) => (entry.projects || []).some((item: any) => item.project_uuid === project.project_uuid))?.timeline_uuid || '' : askedExperience || ''
   const [experience, setExperience] = useState(partOf)
   const [images, setImages] = useState<Picked[]>(blockImages(project?.blocks))
+  const [files, setFiles] = useState<ItemFile[]>(blockFiles(project?.blocks))
+  const [filePicker, setFilePicker] = useState(false)
   const [cover, setCover] = useState(project?.cover_asset_uuid || '')
-  const [open, setOpen] = useState({ story: STORY.some((part) => textOf(project, part.type)), photos: images.length > 0, link: Boolean(project?.blocks.find((block) => block.block_type === 'link')) })
+  const [open, setOpen] = useState({ story: STORY.some((part) => textOf(project, part.type)), photos: images.length > 0, files: files.length > 0, link: Boolean(project?.blocks.find((block) => block.block_type === 'link')) })
   const [picker, setPicker] = useState(false)
   const [dirty, setDirty] = useState(!project)
   const [busy, setBusy] = useState(false)
@@ -75,6 +78,7 @@ export function ProjectPage({ project, timeline, orgslug, experience: askedExper
         ...STORY.map((part) => ({ block_type: part.type, data: { text: String(data.get(part.type) || '') } })).filter((block) => block.data.text.trim()),
         ...(url ? [{ block_type: 'link', data: { url: /^https?:\/\//.test(url) ? url : `https://${url}`, label: String(data.get('link_label') || '') } }] : []),
         ...imageBlocks(images),
+        ...fileBlocks(files),
       ],
     }
     setBusy(true)
@@ -132,6 +136,10 @@ export function ProjectPage({ project, timeline, orgslug, experience: askedExper
         {!images.length ? <p className="text-sm text-muted-foreground">{tr('portfolio.project_page.the_thing_itself_you_making', 'The thing itself, you making it, or the finished result. The first one becomes the cover.')}</p> : null}
       </ItemSection> : null}
 
+      {open.files ? <ItemSection title={tr('portfolio.item_files.files', 'Files')}>
+        <FilePicker files={files} setFiles={change(setFiles)} userId={userId} token={token} open={filePicker} setOpen={setFilePicker} />
+      </ItemSection> : null}
+
       {open.link ? <ItemSection title={tr('portfolio.project_page.link', 'Link')}>
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <input name="link_url" aria-label={tr('portfolio.project_page.link', 'Link')} inputMode="url" defaultValue={String(linkBlock?.data?.url || '')} placeholder={tr('portfolio.project_page.where_people_can_see_it', 'Where people can see it: a site, a video, a repo')} className={`${quiet} py-1.5 text-[15px] font-bold`} />
@@ -139,9 +147,10 @@ export function ProjectPage({ project, timeline, orgslug, experience: askedExper
         </div>
       </ItemSection> : null}
 
-      {!open.story || !open.photos || !open.link ? <div className="flex flex-wrap gap-2">
+      {!open.story || !open.photos || !open.files || !open.link ? <div className="flex flex-wrap gap-2">
         {!open.story ? <AddChip icon={PencilLine} onClick={() => setOpen((now) => ({ ...now, story: true }))}>{tr('portfolio.project_page.tell_the_story_behind_it', 'Tell the story behind it')}</AddChip> : null}
         {!open.photos ? <AddChip mark={project ? mark : undefined} icon={Camera} onClick={() => { setOpen((now) => ({ ...now, photos: true })); setPicker(true) }}>{tr('portfolio.experience_page.photos', 'Photos')}</AddChip> : null}
+        {!open.files ? <AddChip icon={FileText} onClick={() => { setOpen((now) => ({ ...now, files: true })); setFilePicker(true) }}>{tr('portfolio.item_files.files', 'Files')}</AddChip> : null}
         {!open.link ? <AddChip icon={Link2} onClick={() => setOpen((now) => ({ ...now, link: true }))}>{tr('portfolio.project_page.add_a_link', 'Add a link')}</AddChip> : null}
       </div> : null}
 

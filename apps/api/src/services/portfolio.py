@@ -37,6 +37,7 @@ from src.db.portfolio import (
 from src.db.user_organizations import UserOrganization
 from src.db.users import AnonymousUser, PublicUser, User
 from src.services.users.names import shown_name
+from src.services import portfolio_media
 
 DEFAULT_SECTIONS = (
     "about",
@@ -47,19 +48,7 @@ DEFAULT_SECTIONS = (
     "instagram",
     "youtube",
 )
-ALLOWED_BLOCK_TYPES = {
-    "text",
-    "image",
-    "gallery",
-    "video",
-    "link",
-    "process",
-    "contribution",
-    "outcome",
-    "quote",
-    "tools",
-    "collaborators",
-}
+ALLOWED_BLOCK_TYPES = {"text", "image", "gallery", "video", "link", "process", "contribution", "outcome", "quote", "tools", "collaborators", "file"}
 
 
 def _now() -> str:
@@ -864,7 +853,7 @@ def _replace_blocks(project: ProjectItem, blocks: list[dict], db_session: Sessio
                 block_uuid=f"wbl_{uuid4().hex}",
                 project_item_id=project.id or 0,
                 block_type=block_type,
-                data=raw.get("data") or {},
+                data=portfolio_media.block_data(db_session, project.portfolio_id, block_type, raw.get("data") or {}),
                 sort_order=index,
                 creation_date=now,
                 update_date=now,
@@ -1102,17 +1091,15 @@ def _replace_timeline_blocks(
         db_session.delete(existing)
     now = _now()
     for index, raw in enumerate(blocks):
-        if str(raw.get("block_type") or raw.get("type") or "image") != "image":
-            raise HTTPException(
-                status_code=422,
-                detail="Timeline experiences currently support image blocks only",
-            )
+        block_type = str(raw.get("block_type") or raw.get("type") or "image")
+        if block_type not in portfolio_media.EXPERIENCE_BLOCKS:
+            raise HTTPException(status_code=422, detail="Experiences take photos and files")
         db_session.add(
             TimelineEntryBlock(
                 block_uuid=f"jbl_{uuid4().hex}",
                 timeline_entry_id=entry.id or 0,
-                block_type="image",
-                data=raw.get("data") or {},
+                block_type=block_type,
+                data=portfolio_media.block_data(db_session, entry.portfolio_id, block_type, raw.get("data") or {}),
                 sort_order=index,
                 creation_date=now,
                 update_date=now,
