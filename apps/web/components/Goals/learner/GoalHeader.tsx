@@ -153,9 +153,16 @@ function GoalPeek({ goal, color, onChoose, onIntent }: { goal: GoalSummary; colo
  * The open goal's header among the learner's other goals. Phones swipe between goals,
  * with neighbours peeking at the edges; wider screens show the others as spines.
  */
+/** A swipe and its glide come to rest within a few seconds of the learner's last touch. */
+export const swipedJustNow = (touchedAt: number, now: number) => touchedAt > 0 && now - touchedAt < 3000
+
 export function GoalCarousel({ goals, activeUuid, getGoalColor, choose, onIntent, children }: StripProps & { activeUuid: string; children: React.ReactNode }) {
   const scroller = React.useRef<HTMLDivElement>(null)
   const settle = React.useRef<number | undefined>(undefined)
+  // When the learner last touched the strip: only their own swipe opens another goal, never a scroll the
+  // page caused, such as the plan's chat sliding in beside it and the strip snapping to a new width.
+  const touched = React.useRef(0)
+  const touch = () => { touched.current = performance.now() }
   const inList = goals.some((goal) => goal.goal_uuid === activeUuid)
 
   React.useLayoutEffect(() => {
@@ -171,7 +178,7 @@ export function GoalCarousel({ goals, activeUuid, getGoalColor, choose, onIntent
     window.clearTimeout(settle.current)
     settle.current = window.setTimeout(() => {
       const box = scroller.current
-      if (!box || box.scrollWidth <= box.clientWidth) return
+      if (!box || box.scrollWidth <= box.clientWidth || !swipedJustNow(touched.current, performance.now())) return
       const middle = box.scrollLeft + box.clientWidth / 2
       const cards = Array.from(box.querySelectorAll<HTMLElement>('[data-plan-card]'))
       const nearest = cards.reduce((best, card) => Math.abs(card.offsetLeft + card.clientWidth / 2 - middle) < Math.abs(best.offsetLeft + best.clientWidth / 2 - middle) ? card : best, cards[0])
@@ -179,7 +186,7 @@ export function GoalCarousel({ goals, activeUuid, getGoalColor, choose, onIntent
       if (goal && goal.goal_uuid !== activeUuid) choose(goal)
     }, 140)
   }
-  return <motion.div layoutScroll ref={scroller} onScroll={onScroll} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-3 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0 md:pb-1.5">
+  return <motion.div layoutScroll ref={scroller} onScroll={onScroll} onPointerDown={touch} onTouchStart={touch} onTouchEnd={touch} onWheel={touch} onKeyDown={touch} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-3 [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0 md:pb-1.5">
     {goals.map((goal) => goal.goal_uuid === activeUuid
       ? <div key={goal.goal_uuid} data-plan-card={goal.goal_uuid} className="w-[86%] shrink-0 snap-center md:w-auto md:flex-1">{children}</div>
       : <GoalPeek key={goal.goal_uuid} goal={goal} color={getGoalColor(goal.goal_uuid)} onChoose={() => choose(goal)} onIntent={onIntent ? () => onIntent(goal) : undefined} />)}
