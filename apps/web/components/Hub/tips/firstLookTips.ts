@@ -1,0 +1,53 @@
+import { tr } from '@/lib/tr'
+import type { CoachTipOffer } from './CoachTips'
+
+/**
+ * The first-look tips (CH-23): the first time a learner opens one of these parts of the app, Coach offers one short
+ * tip pointing at the thing it's about. Which tips exist is still open with Product; add one here with its page,
+ * its target (the first selector found wins) and what Tell me more asks Coach.
+ */
+const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'key'> }[] = [
+  {
+    key: 'first-look.phase',
+    path: /\/plans\/phase\/[^/]+\/?$/,
+    tip: () => ({
+      text: tr('coach.tips.phase', 'A phase is one stretch of your plan. The goals for it live here, and I can help you pick them.'),
+      more: tr('coach.tips.phase_more', 'How do phases work, and how should I pick goals for this one?'),
+      target: ['h1'],
+    }),
+  },
+  {
+    key: 'first-look.goal',
+    path: /\/plans\/(?!phase\/|shared\/)[^/]+\/?$/,
+    tip: () => ({
+      text: tr('coach.tips.goal', 'This is your goal, one step at a time. Start with the step that’s up next.'),
+      more: tr('coach.tips.goal_more', 'How does a goal work, and where should I start?'),
+      target: ['[data-step-shell]:not([data-step-state="done"]):not([data-step-state="locked"]) > div', 'h1'],
+    }),
+  },
+  {
+    key: 'first-look.resume',
+    path: /\/portfolio\/resume\/?$/,
+    tip: () => ({
+      text: tr('coach.tips.resume', 'Your resume is built from your portfolio. Want help making it stronger?'),
+      more: tr('coach.tips.resume_more', 'Help me make my resume stronger.'),
+      target: ['h1'],
+    }),
+  },
+  {
+    key: 'first-look.portfolio',
+    path: /\/portfolio\/?$/,
+    tip: () => ({
+      text: tr('coach.tips.portfolio', 'Your portfolio keeps what you’ve done in one place. Finished steps show up here.'),
+      more: tr('coach.tips.portfolio_more', 'What goes in my portfolio, and how do people see it?'),
+      target: ['[data-pf-name]', 'h1'],
+    }),
+  },
+]
+
+/** The first-look tip for a page, if it has one. */
+export function firstLookTip(pathname: string | null | undefined): CoachTipOffer | null {
+  if (!pathname) return null
+  const match = FIRST_LOOK.find((item) => item.path.test(pathname))
+  return match ? { key: match.key, ...match.tip() } : null
+}

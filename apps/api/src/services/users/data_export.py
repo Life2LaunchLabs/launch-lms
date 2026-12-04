@@ -118,6 +118,8 @@ def _parts() -> list[Part]:
         Part("coach/notes", "coach_note", "user_id", note="What Coach noticed on your goals at check-ins."),
         Part("coach/memories", "hubmemory", "user_id", note="What Coach remembers about you."),
         Part("coach/memory_setting", "hubmemorypreference", "user_id"),
+        Part("coach/forgotten", "hubmemorydeletion", "user_id",
+             note="When you had Coach forget a fact. Only a one-way key is kept, never the words."),
         Part("coach/questions", "hubquestion", "user_id"),
         # Resources
         Part("resources/saved", "usersavedresource", "user_id"),

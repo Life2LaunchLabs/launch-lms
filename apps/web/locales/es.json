@@ -3772,7 +3772,7 @@
       "enable": "Activar la memoria de Coach",
       "off": "La memoria está apagada. Tus recuerdos guardados se quedan, pero Coach no los usará ni los cambiará.",
       "what": "Lo que Coach recuerda",
-      "edit_any": "Puedes editar o borrar cualquier recuerdo cuando quieras.",
+      "edit_any": "Coach los toma de tus chats para que no tengas que repetirte. Corrige lo que esté mal.",
       "clear_all": "Borrar todo",
       "clear_title": "¿Borrar todos los recuerdos de Coach?",
       "clear_description": "Esto borra todos los recuerdos guardados en esta organización. Tus conversaciones no se borran.",
