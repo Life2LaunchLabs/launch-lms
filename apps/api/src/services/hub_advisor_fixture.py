@@ -32,7 +32,7 @@ class DeterministicUiTestProvider:
             ]})
             return AdvisorResult(text="A few quick questions so I can tailor this.", model="ui-test-advisor", questions=tuple(questions))
         edit_scope = scope(self.edit_scope)
-        if edit_scope in {"goal_draft", "goal_draft_ready"}:
+        if edit_scope in {"goal_draft", "goal_draft_ready", "goal_draft_due"}:
             drafted = goal_draft_fixture(prompt, edit_scope)
             if drafted:
                 return drafted

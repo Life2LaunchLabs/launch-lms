@@ -97,10 +97,24 @@ export interface OrgGoalInvitation {
   assignment: { assignment_uuid: string; welcome_message?: string; start_date?: string | null; due_date?: string | null; status: 'active' | 'paused' | 'ended' }
 }
 
+/** A plan shared with the learner, read before they accept it (PN-07): its outline and who shared it. */
+export interface SharedPlanStep { step_uuid: string; type: string; title: string; description: string; icon?: string | null; takes: Array<{ kind: string; label: string }> }
+export interface SharedPlanPreview {
+  title: string
+  description: string
+  icon?: string | null
+  step_count: number
+  stages: Array<{ stage_uuid: string | null; title: string; steps: SharedPlanStep[] }>
+  shared_by: { name: string; avatar_image?: string | null } | null
+  organization: { id: number; name: string; slug: string } | null
+}
+
 export const peopleKey = (goalUuid: string) => goalUrl(goalUuid, '/people')
 export const collaboratorRequestsKey = (goalUuid: string) => goalUrl(goalUuid, '/collaborator-requests')
 export const myInvitationsKey = () => goalsUrl('/invitations')
 export const orgInvitationsKey = () => goalsUrl('/org-invitations')
+export const invitationPreviewKey = (invitationUuid: string) => goalsUrl(`/invitations/${q(invitationUuid)}/preview`)
+export const orgInvitationPreviewKey = (goalUuid: string) => goalsUrl(`/org-invitations/${q(goalUuid)}/preview`)
 
 export const goalSharingApi = {
   people: (goalUuid: string, token?: string) => request<GoalPeople>(peopleKey(goalUuid), token),

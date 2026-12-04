@@ -59,7 +59,8 @@ describe('staff over one learner’s shoulder', () => {
     const html = render(<StaffGoalPath goal={reviewed()} orgslug="school" orgId={1} token="token" viewerUserId={STAFF} />)
     // The learner's own path: their stage sections, step rows, chat counts and finish.
     expect(html).toContain('aria-label="Apply"')
-    expect(html).toContain('aria-label="Write your essay, Closes Oct 30" aria-expanded="true"')
+    // Up next is the step sent back (PN-02).
+    expect(html).toContain('aria-label="Pick a program, Needs another go" aria-expanded="true"')
     expect(html).toContain('2 messages about Write your essay')
     expect(html).toContain('aria-label="Finish"')
     // Staff's side of the open step.

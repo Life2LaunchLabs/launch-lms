@@ -225,5 +225,6 @@ class ActivityGrading(BaseModel):
     minimum_score_percent: float | None = Field(default=None, ge=0, le=100, description="The pass mark; 70 by default.")
     if_not_passed: Literal["try_again", "redo_missed", "staff_decide"] | None = Field(default=None, description="`try_again` (default) starts over, `redo_missed` reopens the pages they missed, `staff_decide` waits in the review queue.")
     show_score: bool | None = Field(default=None, description="Show the score at the end; on by default.")
+    max_tries: int | None = Field(default=None, ge=1, le=20, description="How many tries they get at the pass mark; no limit when unset. The best score counts.")
     success_message: str | None = Field(default=None, max_length=1000)
     failure_message: str | None = Field(default=None, max_length=1000)

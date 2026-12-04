@@ -19,6 +19,7 @@ from sqlmodel import Session
 from src.security.org_auth import require_org_membership
 from src.services.coach.app_notes import app_notes_for
 from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
+from src.services.coach.goal_drafts import answer_budget, fallback_reply, forced_tool
 from src.services.coach.output_limits import bound_advisor_text, finish_reply, output_budget
 from src.services.coach.policy import DEFAULT_METHOD, runtime as coach_runtime
 from src.services.demo.providers import reserve_ai as _reserve_demo_ai
@@ -298,10 +299,9 @@ class OpenAIResponsesProvider:
             "model": self.model,
             "instructions": self.instructions,
             "input": [{"role": item.role, "content": item.content} for item in messages],
-            "max_output_tokens": output_budget(self.advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS), self.advanced.get("reasoning_effort") != "none"),
-            "store": False,
-            "tools": tools,
-            "tool_choice": "auto" if tools else "none",
+            "max_output_tokens": output_budget(answer_budget(self.advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS), tools), self.advanced.get("reasoning_effort") != "none"),
+            "store": False, "tools": tools,
+            "tool_choice": ({"type": "function", "name": forced_tool(tools, self.edit_scope)} if forced_tool(tools, self.edit_scope) else "auto") if tools else "none",
             "safety_identifier": safety_identifier,
         }
         if self.advanced.get("reasoning_effort") not in (None, "default"):
@@ -377,7 +377,7 @@ class OpenAIResponsesProvider:
                 if operation:
                     goal_operations.append(operation)
                 questions.extend(parse_question_call(str(output.get("name") or ""), arguments))
-        if not text:
+        if not (text := text or fallback_reply(goal_operations)):
             raise AdvisorUnavailable("The advisor did not return a response. Please try again.")
         usage = data.get("usage") or {}
         return AdvisorResult(
@@ -422,13 +422,13 @@ class AnthropicMessagesProvider:
             "model": self.model,
             "system": self.instructions,
             "messages": [{"role": item.role, "content": item.content} for item in messages],
-            "max_tokens": output_budget(self.advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS), self.advanced.get("thinking_effort") not in (None, "default")),
             "metadata": {"user_id": safety_identifier},
         }
         tools = _tools("anthropic", self.tools, self.edit_scope) if self.allow_actions else []
-        if tools:
-            payload["tools"] = tools
-            payload["tool_choice"] = {"type": "auto"}
+        thinks, forced = self.advanced.get("thinking_effort") not in (None, "default"), forced_tool(tools, self.edit_scope)
+        payload["max_tokens"] = output_budget(answer_budget(self.advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS), tools), thinks)
+        if tools:  # A forced tool can't be combined with extended thinking; then the prompt alone asks for the draft.
+            payload["tools"], payload["tool_choice"] = tools, {"type": "tool", "name": forced} if forced and not thinks else {"type": "auto"}
         if self.advanced.get("thinking_effort") not in (None, "default"):
             payload["thinking"] = {"type": "adaptive"}
             payload["output_config"] = {"effort": self.advanced["thinking_effort"]}
@@ -491,7 +491,7 @@ class AnthropicMessagesProvider:
         ] if self.allow_actions else []
         questions = [question for item in data.get("content", []) if item.get("type") == "tool_use" for question in parse_question_call(str(item.get("name") or ""), item.get("input") or {})] if self.allow_actions else []
         goal_operations = [operation for item in data.get("content", []) if item.get("type") == "tool_use" for operation in [parse_goal_tool_call(str(item.get("name") or ""), item.get("input") or {})] if operation] if self.allow_actions else []
-        if not text:
+        if not (text := text or fallback_reply(goal_operations)):
             raise AdvisorUnavailable("The advisor did not return a response. Please try again.")
         usage = data.get("usage") or {}
         return AdvisorResult(
