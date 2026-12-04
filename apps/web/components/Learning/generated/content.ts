@@ -43,6 +43,8 @@ export interface ActivityGrading {
   if_not_passed?: "try_again" | "redo_missed" | "staff_decide"
   /** Show the score at the end; on by default. */
   show_score?: boolean
+  /** How many tries they get at the pass mark; no limit when unset. The best score counts. */
+  max_tries?: number
   success_message?: string
   failure_message?: string
   [key: string]: any

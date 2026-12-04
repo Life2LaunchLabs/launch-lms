@@ -226,12 +226,30 @@ function RulesCard({ grading, total, review, onPatch }: { grading: any; total: n
                 { value: 'staff_decide', label: 'Staff decide', help: 'It waits in the review queue under Threads.' },
               ]} />
             </div>
+            {(grading.if_not_passed || 'try_again') !== 'staff_decide' && <TriesField value={grading.max_tries} onChange={(max_tries) => onPatch({ max_tries })} />}
           </div>
         )}
       </div>
       {finish === 'pass' && <Toggle label="Show their score at the end" checked={grading.show_score !== false} onChange={(show_score) => onPatch({ show_score })} />}
       {review > 0 && <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-900">{review} answer{review === 1 ? ' goes' : 's go'} to staff review. They land in the review queue under Threads, and the step waits until someone marks them.</p>}
     </section>
+  )
+}
+
+const TRIES = [null, 1, 2, 3, 5]
+
+/** How many tries they get at the pass mark (PN-62); the best score counts. */
+function TriesField({ value, onChange }: { value: number | null | undefined; onChange: (value: number | null) => void }) {
+  const current = Number(value) >= 1 ? Number(value) : null
+  const options = TRIES.includes(current) ? TRIES : [...TRIES, current].sort((a, b) => (a ?? 0) - (b ?? 0))
+  return (
+    <label className="grid gap-1">
+      <span className="text-[11px] font-bold uppercase tracking-wide text-gray-400">Tries</span>
+      <select value={current ?? ''} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)} className="h-9 rounded-xl border-2 border-gray-200 bg-white px-2 text-sm font-semibold">
+        {options.map((tries) => <option key={tries ?? 'none'} value={tries ?? ''}>{tries === null ? 'As many as they need' : tries === 1 ? 'One try' : `${tries} tries`}</option>)}
+      </select>
+      <span className="text-xs text-gray-500">Their best score counts.</span>
+    </label>
   )
 }
 

@@ -150,6 +150,8 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   entries: StepEntry[]
   /** What an activity, badge or portfolio step points at, for its card. */
   reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string }>
+    /** A scored activity step: the learner's score, the best one and the tries left (PN-62). */
+    result?: ActivityStepResult | null
     /** A counting portfolio step: what it needs and the items that count. */
     part?: PortfolioPart; filter?: string | null; needed?: number; have?: number; items?: PortfolioStepItem[]
     /** A Complete… step on the phase: what of the phase it waits on and which phase that is. */
@@ -157,6 +159,21 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   // Staff only.
   reviewer_guidance?: string
   staff_notes?: FeedbackItem[]
+}
+
+/** How a learner did on a scored activity step: the best score counts, and they retry while tries remain (PN-62). */
+export interface ActivityStepResult {
+  score_percent: number
+  best_score_percent: number
+  pass_mark: number
+  passed: boolean
+  show_score: boolean
+  /** Partway through another try: it already counts toward tries_used. */
+  retrying: boolean
+  tries_used: number
+  tries_left: number | null
+  max_tries: number | null
+  can_retry: boolean
 }
 
 export interface Stage {
