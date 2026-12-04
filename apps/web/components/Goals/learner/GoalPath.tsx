@@ -7,13 +7,15 @@ import { useHub } from '@components/Hub/HubContext'
 import { planVars } from '@components/Goals/planColors'
 import { getUriWithOrg } from '@services/config/config'
 import type { StepAggregate } from '@services/goals/admin'
-import { goalSteps, type Goal, type Stage, type Step } from '@services/goals/types'
+import { type Goal, type Stage, type Step } from '@services/goals/types'
 import { AddStageButton, AddStepButton, StageMenu, StepMenu, useGoalEditing } from '@components/Goals/edit/GoalEditing'
 import { GoalChangeLine, StageChangeLine, StepChangeLine, SuggestedStageLine, SuggestedStepLine } from '@components/Goals/edit/GoalProposals'
 import useGoalCoachSession from '@components/Goals/edit/useGoalCoachSession'
 import { planContext } from '@services/hub/coachRooms'
 import { useGoalProposals } from '@components/Goals/edit/useGoalProposals'
 import { cn } from '@/lib/utils'
+import { PlanStageHeader } from '@components/Plans/parts'
+import { nextStep } from './upNext'
 import { shortDate } from '../path/stepText'
 import { canMoveStages, FinishSection, MoveOnLine, ScheduleNotes, useMoveToStage } from './GoalStages'
 import type { GoalBadge } from './GoalHeader'
@@ -27,14 +29,6 @@ function sectionsOf(goal: Goal, keepEmpty: boolean): Section[] {
   const sections: Section[] = goal.stages.map((stage, index) => ({ key: stage.stage_uuid, title: stage.title, stage, index, steps: stage.steps }))
   if (goal.unstaged_steps.length) sections.push({ key: 'loose', title: sections.length ? tr('lit.goal_path.more_steps', 'More steps') : tr('lit.goal_path.steps', 'Steps'), index: sections.length, steps: goal.unstaged_steps })
   return sections.filter((section) => section.steps.length || (keepEmpty && section.stage))
-}
-
-const workable = (step: Step) => step.state === 'open' || step.state === 'started' || step.state === 'retry'
-
-/** The step to do next: the first one open to work on, else the first not done. */
-export function nextStep(goal: Goal) {
-  const steps = goalSteps(goal)
-  return steps.find(workable) || steps.find((step) => step.state !== 'done')
 }
 
 /**
@@ -130,14 +124,17 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
       // The stage the goal is on sits on a quiet surface of the goal's colour; every stage keeps the same inset so the path lines up.
       return <section key={section.key} id={section.stage ? `goal-stage-${section.stage.stage_uuid}` : undefined} aria-label={section.title} aria-current={active && sections.length > 1 ? 'step' : undefined}
         className={cn('flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4', active && sections.length > 1 && 'bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]')}>
+        {/* The stage being scrolled through, and how many of its steps are done, stay in view (PN-04). */}
+        {section.stage && sections.length > 1 && !cohort ? <PlanStageHeader number={section.index + 1} name={section.title} done={sectionDone} total={section.steps.length}
+          className={cn('sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]', place === 'past' && 'opacity-90')} /> : null}
         {titled ? <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className={cn('text-xl font-extrabold tracking-tight', place === 'past' && 'text-foreground/70')}>{section.title}</h2>
+            {section.stage && sections.length > 1 && !cohort ? null : <h2 className={cn('text-xl font-extrabold tracking-tight', place === 'past' && 'text-foreground/70')}>{section.title}</h2>}
             {when ? <p className="text-sm font-semibold text-muted-foreground">{when}</p> : null}
             {!cohort ? <ScheduleNotes goal={goal} stageUuid={section.stage?.stage_uuid} className="mt-1" /> : null}
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            {section.steps.length && !cohort ? <span className="text-xs font-bold text-muted-foreground">{tr('goals.goal_path.sectiondone_of_length', '{{sectionDone}} of {{length}}', { sectionDone, length: section.steps.length })}</span> : null}
+            {section.steps.length && !cohort && !(section.stage && sections.length > 1) ? <span className="text-xs font-bold text-muted-foreground">{tr('goals.goal_path.sectiondone_of_length', '{{sectionDone}} of {{length}}', { sectionDone, length: section.steps.length })}</span> : null}
             {section.stage ? <StageMenu stage={section.stage} index={section.index} onMakeCurrent={movable && !active ? () => mover.ask(section.stage!) : undefined} /> : null}
           </div>
         </div> : null}

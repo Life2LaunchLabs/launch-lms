@@ -9,6 +9,7 @@ import { useHub } from '@components/Hub/HubContext'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
 import ContentPageHeader from '@components/Objects/StyledElements/Headers/ContentPageHeader'
+import GoalSwitcher from './GoalSwitcher'
 import { Button } from '@components/ui/button'
 import { Reveal, Skeleton } from '@components/ui/skeleton'
 import GoalsHome, { AddToPhase, PhaseHeading } from '@components/Goals/home/GoalsHome'
@@ -230,7 +231,9 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   return <GeneralWrapperStyled>
     <main className="pb-16">
       {selectedUuid
-        ? <ContentPageHeader orgslug={orgslug} backLabel={backPhase ? backPhase.title : tr('lit.goals_workspace.plans', 'Plans')} onBack={backPhase ? () => router.push(getUriWithOrg(orgslug, routePaths.org.phase(backPhase.id))) : clear} compactBottomMargin />
+        ? <ContentPageHeader orgslug={orgslug} backLabel={backPhase ? backPhase.title : tr('lit.goals_workspace.plans', 'Plans')} onBack={backPhase ? () => router.push(getUriWithOrg(orgslug, routePaths.org.phase(backPhase.id))) : clear} compactBottomMargin
+          actions={<GoalSwitcher goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase}
+            onBackToPhase={backPhase ? () => router.push(getUriWithOrg(orgslug, routePaths.org.phase(backPhase.id))) : undefined} />} />
         : <h1 className="sr-only">{tr('goals.goals_workspace.plans', 'Plans')}</h1>}
       <LayoutGroup id="plans">
         <GoalEditingProvider goal={goal} token={token} color={color} setColor={isSubject && goal ? (next: string) => setGoalColor(goal.goal_uuid, next) : undefined}>
