@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from src.db.goals import GoalTemplate
 from src.db.learning import LearningActivity
 from src.services.goals.types.base import Config, StepState, StepType
+from src.services.goals.types.step import Outcome
 
 
 class ActivityConfig(Config):
@@ -19,8 +20,17 @@ class ActivityConfig(Config):
     builtin: Literal["interest_quiz", "picture_sort", "pathway_profiler"] | None = None
     # A coach activity (CO-6): its activity holds a script of beats Coach runs, set when the step is made with it.
     coach: bool | None = None
+    # A coach activity can name what it goes into when it's finished (CH-16): a portfolio project or experience made
+    # from its answers. Other activities have no answers to make one from.
+    outcome: Outcome | None = None
     # What the move to one step kind changed, until a builder confirms it (C-1, PB-40; types/step.Moved).
     moved: dict | None = None
+
+    @model_validator(mode="after")
+    def _outcome_needs_coach(self) -> "ActivityConfig":
+        if self.outcome is not None and not self.coach:
+            raise ValueError("Only a coach activity can go into the portfolio")
+        return self
 
 
 class Activity(StepType):

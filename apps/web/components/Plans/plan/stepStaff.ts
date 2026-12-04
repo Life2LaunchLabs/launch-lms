@@ -41,7 +41,7 @@ export function stepTags(step: TemplateStep, findablePlans?: Set<string> | null)
     (step.type === 'step' && config.moved) || planLeft ? { key: 'check', label: 'Check', tone: 'warn' as const } : null,
     step.completed_by === 'staff' ? { key: 'staff', label: 'Staff marks done' } : null,
     step.review_required ? { key: 'review', label: 'Reviewed', tone: 'brand' as const } : null,
-    step.type === 'step' && config.outcome ? { key: 'portfolio', label: 'Portfolio', tone: 'brand' as const } : null,
+    (step.type === 'step' || step.type === 'activity') && config.outcome ? { key: 'portfolio', label: 'Portfolio', tone: 'brand' as const } : null,
     step.requirement_node_uuids?.length ? { key: 'reqs', label: plural(step.requirement_node_uuids.length, 'requirement') } : null,
     step.staff_guide || step.staff_materials?.length ? { key: 'guide', label: 'Staff guide' } : null,
   ].filter((tag): tag is StepTag => Boolean(tag))
