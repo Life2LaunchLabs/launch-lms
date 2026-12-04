@@ -21,6 +21,9 @@ export interface StepActions {
   /** Resources steps: records an open (in the background, so the link opens at once) or the learner's note on one resource. */
   // eslint-disable-next-line no-unused-vars
   visitResource?: (resourceUuid: string, data: { opened?: boolean; note?: string }) => Promise<boolean>
+  /** The learner opened one of a step's links to look at (PB-08). */
+  // eslint-disable-next-line no-unused-vars
+  openLookAt?: (url: string) => Promise<boolean>
   /** Portfolio steps: the items the learner hides from the step. */
   // eslint-disable-next-line no-unused-vars
   hidePortfolioItems?: (hidden: string[]) => Promise<boolean>

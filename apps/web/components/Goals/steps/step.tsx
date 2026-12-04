@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { ArrowUpRight, ListChecks, Plus, X } from 'lucide-react'
+import { ArrowUpRight, Check, ListChecks, Plus, X } from 'lucide-react'
 import { Checkbox } from '@components/ui/checkbox'
 import { Input } from '@components/ui/input'
 import { Label } from '@components/ui/label'
@@ -85,21 +85,33 @@ function KeptFromBefore({ step }: { step: Step }) {
 function keptEntry(step: Step, entry: StepEntry): boolean {
   if (step.type === 'complete') return true
   if (step.type !== 'step') return false
+  // Opens of the things to look at (PB-08) show as Opened marks, not as something kept.
+  if (entry.kind === 'resource') return false
   if (entry.kind !== 'file' && entry.kind !== 'link') return true
   return !parts(step.config as StepKindConfig).some((part) => (part.kind === 'file' || part.kind === 'photo') && part.key === entry.slot)
 }
 
-/** Things to look at (PB-08): links and library resources, opened in a new tab. Opening one doesn't complete the step. */
-function LookAt({ step, actions }: Pick<StepCardProps<'step'>, 'step' | 'actions'>) {
+/**
+ * Things to look at (PB-08): links and library resources, opened in a new tab. Opening one doesn't complete the step.
+ * The learner's opens are kept, so staff see which ones they opened.
+ */
+function LookAt({ step, actions, staff }: Pick<StepCardProps<'step'>, 'step' | 'actions' | 'staff'>) {
   const items = step.reference?.look_at || []
   if (!items.length) return null
+  const opened = (item: (typeof items)[number]) => {
+    if (staff) return
+    if (item.resource_uuid) void actions.visitResource?.(item.resource_uuid, { opened: true })
+    else void actions.openLookAt?.(item.url)
+  }
   return <div className="flex flex-col gap-1.5">
     <p className="text-xs font-extrabold text-muted-foreground">{tr('goals.step.look_at', 'Look at')}</p>
     <ul className="flex flex-col gap-1.5">
       {items.map((item, index) => <li key={index}>
-        {item.url && !item.missing ? <a href={item.url} target="_blank" rel="noreferrer" onClick={() => { if (item.resource_uuid) void actions.visitResource?.(item.resource_uuid, { opened: true }) }}
+        {item.url && !item.missing ? <a href={item.url} target="_blank" rel="noreferrer" onClick={() => opened(item)}
           className="flex items-center gap-2 rounded-xl border-[1.5px] bg-background px-3 py-2 text-sm font-bold hover:border-[var(--plan-face)]">
-          <span className="min-w-0 flex-1 truncate">{item.title}</span><ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">{item.title}</span>
+          {item.opened ? <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground"><Check size={13} aria-hidden="true" />{tr('goals.step.opened', 'Opened')}</span> : null}
+          <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
         </a> : <span className="block rounded-xl border bg-background px-3 py-2 text-sm text-muted-foreground">{item.title}</span>}
       </li>)}
     </ul>
@@ -140,7 +152,7 @@ function StepCard({ goal, step, actions, canWork, staff, token, viewerUserId, or
   return <div className="flex flex-col gap-3">
     <StepIntro step={step} />
     <Feedback step={step} />
-    <LookAt step={step} actions={actions} />
+    <LookAt step={step} actions={actions} staff={staff} />
     {parts(step.config).filter((part) => part.kind !== 'date').map((part) => {
       if (part.kind === 'file' || part.kind === 'photo') {
         const slot = asSlot(part)
