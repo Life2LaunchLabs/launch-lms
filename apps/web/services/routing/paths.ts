@@ -157,6 +157,7 @@ export const routePaths = {
     portfolioPost: (slug: string) => `/portfolio/journal/${slug}`,
     portfolioResume: () => '/portfolio/resume',
     portfolioTimeline: () => '/portfolio/timeline',
+    portfolioTimelineDetail: (timelineUuid: string) => `/portfolio/timeline/${encodeURIComponent(timelineUuid)}`,
     portfolioBadges: () => '/portfolio/badges',
     /** One badge a learner earned, by its short code: the badge, who earned it, and its certificate. */
     badgeAward: (code: string) => `/b/${encodeURIComponent(code)}`,

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { CalendarDays, Camera, CheckSquare, FileText, Loader2, PenLine, Plus, X } from 'lucide-react'
+import { Briefcase, CalendarDays, Camera, CheckSquare, FileText, Loader2, PenLine, Plus, Route, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
@@ -22,6 +22,12 @@ const KINDS = (): Array<{ kind: StepPartKind; label: string; line: string; place
   { kind: 'date', label: tr('goals.own_step.date', 'Due date'), line: tr('goals.own_step.date_line', 'Due date'), placeholder: '', icon: CalendarDays },
 ]
 
+type Outcome = 'project' | 'experience'
+const OUTCOMES = (): Array<{ kind: Outcome; label: string; line: string; icon: React.ElementType }> => [
+  { kind: 'project', label: tr('goals.own_step.outcome_project', 'Project'), line: tr('goals.own_step.outcome_project_line', 'Project · you pick new or existing when you finish'), icon: Briefcase },
+  { kind: 'experience', label: tr('goals.own_step.outcome_experience', 'Experience'), line: tr('goals.own_step.outcome_experience_line', 'Experience · you pick new or existing when you finish'), icon: Route },
+]
+
 const kindOf = (kind: StepPartKind) => KINDS().find((item) => item.kind === kind) || KINDS()[0]
 const required = (part: StepPart) => part.required !== false
 /** A part key the step doesn't use yet; answers are saved by it. */
@@ -31,12 +37,12 @@ const freeKey = (parts: StepPart[]) => {
   return `part_${n}`
 }
 
-/** What the sheet sends: the step's title, icon (PN-21) and parts (PN-13, PN-22), and its own due date. */
-export function ownStepInput(title: string, icon: string | null, description: string, parts: StepPart[], dueDate: string, base?: StepKindConfig) {
+/** What the sheet sends: the step's title, icon (PN-21), parts (PN-13, PN-22), what it goes into when done (PN-30) and its own due date. */
+export function ownStepInput(title: string, icon: string | null, description: string, parts: StepPart[], dueDate: string, base?: StepKindConfig, outcome: Outcome | null = base?.outcome?.kind || null) {
   const kept = parts.map((part) => ({ ...part, label: part.label.trim() }))
   return {
     title: title.trim(), description: description.trim(),
-    config: { ...(base || { parts: [] }), icon: icon || guessStepIcon(title), parts: kept },
+    config: { ...(base || { parts: [] }), icon: icon || guessStepIcon(title), parts: kept, outcome: outcome ? { kind: outcome } : null },
     due_date: kept.some((part) => part.kind === 'date') && dueDate ? dueDate : null,
   }
 }
@@ -54,6 +60,8 @@ export default function OwnStepSheet({ goal, step, stageUuid, token, color, onCl
   const [parts, setParts] = React.useState<StepPart[]>(config?.parts || [])
   const [dueDate, setDueDate] = React.useState(step?.due_date || '')
   const [picking, setPicking] = React.useState(false)
+  const [outcome, setOutcome] = React.useState<Outcome | null>(config?.outcome?.kind || null)
+  const [choosing, setChoosing] = React.useState(false)
   const { busy, run } = useGoalMutation(goal.goal_uuid)
   const shown = icon || guessStepIcon(title)
   const stage = goal.stages.find((item) => item.stage_uuid === (step ? step.stage_uuid : stageUuid))
@@ -64,7 +72,7 @@ export default function OwnStepSheet({ goal, step, stageUuid, token, color, onCl
 
   const save = async () => {
     if (!title.trim()) return
-    const input = ownStepInput(title, icon, description, parts, dueDate, config)
+    const input = ownStepInput(title, icon, description, parts, dueDate, config, outcome)
     try {
       if (step) await run(() => goalsApi.updateStep(goal.goal_uuid, step.step_uuid, input, token), tr('goals.own_step.saved', 'Step saved'))
       else await run(() => goalsApi.addStep(goal.goal_uuid, { type: 'step', ...input, stage_uuid: stageUuid ?? null }, token), tr('lit.goal_editing.step_added', 'Step added'))
@@ -130,6 +138,34 @@ export default function OwnStepSheet({ goal, step, stageUuid, token, color, onCl
             <Plus size={14} aria-hidden="true" className="text-[var(--plan-accent)]" />{item.label}
           </button>)}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-2" aria-labelledby="own-step-done">
+        <h3 id="own-step-done" className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground">{tr('goals.step.when_done', 'When it’s done')}</h3>
+        {outcome ? (() => {
+          const chosen = OUTCOMES().find((item) => item.kind === outcome) || OUTCOMES()[0]
+          const Mark = chosen.icon
+          return <div className="flex items-center gap-3 rounded-2xl border-2 border-[var(--plan-face)] bg-background p-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--plan-face)] text-[var(--plan-face-ink)]"><Mark size={16} aria-hidden="true" /></span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-sm font-bold">{tr('goals.own_step.add_to_portfolio', 'Add to my portfolio')}</span>
+              <span className="text-xs text-muted-foreground">{chosen.line}</span>
+            </div>
+            <button type="button" aria-label={tr('goals.own_step.remove_outcome', 'Don’t add it to my portfolio')} onClick={() => setOutcome(null)}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} /></button>
+          </div>
+        })() : choosing ? <div role="group" aria-label={tr('goals.own_step.add_to_portfolio_as', 'Add to my portfolio as')} className="grid grid-cols-2 gap-2">
+          {OUTCOMES().map((item) => {
+            const Mark = item.icon
+            return <button key={item.kind} type="button" onClick={() => { setOutcome(item.kind); setChoosing(false) }}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card px-3 text-sm font-bold shadow-[0_2px_0_hsl(var(--edge))] transition hover:border-[var(--plan-face)]">
+              <Mark size={16} aria-hidden="true" className="text-[var(--plan-accent)]" />{item.label}
+            </button>
+          })}
+        </div> : <button type="button" onClick={() => setChoosing(true)}
+          className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-3 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)]">
+          <Plus size={15} aria-hidden="true" />{tr('goals.own_step.add_outcome', 'Add it to my portfolio')}
+        </button>}
       </section>
 
       {files ? <p className="text-xs text-muted-foreground">{tr('goals.own_step.saved_to_uploads', 'Photos and files you add are saved to My uploads › {{title}}.', { title: goal.title })}</p> : null}
