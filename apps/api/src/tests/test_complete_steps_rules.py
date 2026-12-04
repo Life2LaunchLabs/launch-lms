@@ -187,3 +187,23 @@ def test_pb38_pb39_only_new_counts_what_is_added_after_the_step_opens_whatever_s
         db.commit()
         portfolio_steps.check_goal(db, goal)
         assert _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), step["title"])["status"] == "completed"
+
+
+def test_pb38_a_step_counting_only_new_ones_finishes_on_its_own_once_enough_are_added():
+    with _session() as db:
+        TimelineEntry.__table__.create(db.get_bind(), checkfirst=True)
+        portfolio = Portfolio(portfolio_uuid="portfolio_4", user_id=LEARNER, creation_date=NOW, update_date=NOW)
+        db.add(portfolio)
+        db.commit()
+        step = {"key": "exp", "type": "complete", "title": "Add 1 experience to your timeline", "config": {"kind": "portfolio", "part": "timeline", "count": 1, "only_new": True}}
+        goal = _issue(db, _published(db, step))
+        row = db.exec(select(completion.GoalStep).where(completion.GoalStep.goal_id == goal.id)).one()
+        # No progress is stored for the step yet: the learner hasn't touched it.
+        assert db.exec(select(completion.StepProgress).where(completion.StepProgress.step_id == row.id)).all() == []
+        goal.creation_date = "2026-12-04T15:15:02+00:00"
+        db.add(goal)
+        db.add(TimelineEntry(timeline_uuid="t_new", portfolio_id=portfolio.id, title="Summer job", slug="summer-job", entry_type="employment", creation_date="2026-12-04 15:17:34", update_date=NOW))
+        db.commit()
+        portfolio_steps.check_goal(db, goal)
+        db.commit()
+        assert _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), step["title"])["status"] == "completed"
