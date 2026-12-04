@@ -21,6 +21,7 @@ import { canMoveStages, FinishSection, ScheduleNotes, useMoveToStage } from './G
 import { StageFinishLine } from './StageFinish'
 import type { GoalBadge } from './GoalHeader'
 import { GoalStepRow, stepAccess, type PathPerspective, type PathViewer } from './GoalStepRow'
+import { NeedsYouPill } from './NeedsYou'
 
 import { tr } from '@/lib/tr'
 type Section = { key: string; title: string; stage?: Stage; index: number; steps: Step[] }
@@ -114,6 +115,7 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   const currentIndex = goal.stages.findIndex((stage) => stage.stage_uuid === current)
 
   return <div data-plan="" style={planVars(color)} className="flex flex-col gap-4">
+    {learner && stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} /> : null}
     {proposals.goalChanges.map((item) => <GoalChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
     {sections.length ? sections.map((section) => {
       const sectionDone = section.steps.filter((step) => step.state === 'done').length

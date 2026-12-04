@@ -14,6 +14,7 @@ import { useHandIn } from './handIn'
 import { nameLink } from './linkName'
 import { UploadSlotRow, inSentence } from './upload'
 import { StepPortfolio, outcomeOf, sentLine, sentOf } from './StepPortfolio'
+import { LookAtEditor, PartSettings } from './stepPartSettings'
 
 import { tr } from '@/lib/tr'
 
@@ -200,7 +201,7 @@ const PART_KINDS = (): Array<[StepPartKind, string]> => [
 ]
 
 /** The parts the step asks for, in order: what each is, its name and whether it's required. */
-function StepConfigPanel({ config, onChange }: ConfigPanelProps<'step'>) {
+function StepConfigPanel({ config, onChange, orgId, token }: ConfigPanelProps<'step'>) {
   const list = config.parts || []
   const update = (index: number, part: StepPart) => onChange({ ...config, parts: list.map((item, at) => at === index ? part : item) })
   const hasDate = list.some((part) => part.kind === 'date')
@@ -220,9 +221,13 @@ function StepConfigPanel({ config, onChange }: ConfigPanelProps<'step'>) {
         <Input className="order-last h-8 w-full sm:order-none sm:w-auto sm:min-w-0 sm:flex-1" value={part.label} onChange={(event) => update(index, { ...part, label: event.target.value })} placeholder={tr('goals.step.part_label', 'What to call it')} aria-label={tr('goals.step.part_name', 'Part {{value}}', { value: index + 1 })} />
         {part.kind !== 'date' ? <label className="flex items-center gap-1.5 text-xs font-bold"><Checkbox checked={required(part)} onCheckedChange={(value) => update(index, { ...part, required: value === true })} />{tr('goals.step.required', 'Required')}</label> : null}
         <button type="button" aria-label={tr('goals.upload.remove_item_value', 'Remove item {{value}}', { value: index + 1 })} onClick={() => onChange({ ...config, parts: list.filter((_, at) => at !== index) })} className="p-1 text-muted-foreground hover:text-foreground"><X size={15} /></button>
+        <PartSettings part={part} onChange={(next) => update(index, next)} />
       </li>)}
     </ul>
     <button type="button" onClick={() => onChange({ ...config, parts: [...list, { key: `part_${Date.now().toString(36)}`, kind: 'text', label: '', required: true }] })} className="flex items-center gap-1 self-start text-xs font-bold text-[var(--plan-accent)]"><Plus size={13} />{tr('goals.step.add_part', 'Add a part')}</button>
+    {/* Things to look at (PB-08): links or library resources. Sending learners somewhere in the app is a Complete… step. */}
+    <Label htmlFor="step-look-at" className="mt-1">{tr('goals.step.look_at', 'Look at')}</Label>
+    <LookAtEditor id="step-look-at" value={config.look_at || []} onChange={(look_at) => onChange({ ...config, look_at })} orgId={orgId} token={token} />
     {/* What it goes into when it's done (PN-30): never whether it's new or existing; the learner picks that when they finish. */}
     <Label htmlFor="step-outcome" className="mt-1">{tr('goals.step.when_done', 'When it’s done')}</Label>
     <select id="step-outcome" value={config.outcome?.kind || ''} onChange={(event) => onChange({ ...config, outcome: event.target.value ? { kind: event.target.value as 'project' | 'experience' } : null })}

@@ -9,12 +9,14 @@ import AfterSelect from '@components/Goals/edit/AfterSelect'
 import MaterialsEditor from '@components/Goals/edit/MaterialsEditor'
 import { newStepDraft, type StepDraft } from '@components/Goals/edit/StepEditor'
 import { STEP_TYPE_ORDER, stepDefinition } from '@components/Goals/steps'
+import { guessStepIcon, STEP_ICONS } from '@components/Goals/steps/stepIcons'
+import { builderStepIcon, builderStepLine } from './stepLine'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { Switch } from '@components/ui/switch'
 import StepRequirementLinks, { type RequirementFramework } from '@components/Plans/editor/StepRequirementLinks'
 import { smallPrimaryClass } from '@components/Plans/shared/actions'
 import { templatesApi } from '@services/goals/templates'
-import type { StepTypeKey } from '@services/goals/types'
+import type { StepKindConfig, StepTypeKey } from '@services/goals/types'
 import { cn } from '@/lib/utils'
 import PlanDialog from './PlanDialog'
 import { plural } from './planVersions'
@@ -69,6 +71,9 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
   const ConfigPanel = definition.ConfigPanel as React.ComponentType<any> | undefined
   const SettingsPanel = definition.SettingsPanel as React.ComponentType<any> | undefined
   const set = (patch: Partial<StepDraft>) => onChange({ ...value, draft: { ...draft, ...patch } })
+  // A new step's mark follows its title until the builder picks one (PB-02).
+  const picked = React.useRef(!value.isNew || Boolean((draft.config as StepKindConfig).icon))
+  const titled = (title: string): Partial<StepDraft> => draft.type === 'step' && !picked.current ? { title, config: { ...(draft.config as StepKindConfig), icon: guessStepIcon(title) } } : { title }
   const [shown, setShown] = React.useState(() => ({ materials: !!draft.materials?.length, staff: !!(draft.staff_guide || draft.staff_materials?.length), settings: false, due: false }))
   const [reqsOpen, setReqsOpen] = React.useState(false)
   const instructions = React.useRef<HTMLTextAreaElement>(null)
@@ -82,12 +87,13 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
     onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); onClose() } }}>
     <div className="grid grid-cols-[18px_40px_minmax(0,1fr)_auto] items-center gap-3 py-3 pl-2 pr-2">
       {dragHandle ? <span {...dragHandle} aria-hidden="true" className="grid place-items-center text-muted-foreground opacity-25"><GripVertical size={14} /></span> : <span aria-hidden="true" />}
-      <span className="grid h-10 w-10 place-items-center rounded-xl text-white" style={{ background: definition.color }}><Icon size={20} aria-hidden="true" /></span>
+      {draft.type === 'step' ? <IconPicker color={definition.color} icon={builderStepIcon(draft)} onPick={(icon) => { picked.current = true; set({ config: { ...(draft.config as StepKindConfig), icon } }) }} />
+        : <span className="grid h-10 w-10 place-items-center rounded-xl text-white" style={{ background: definition.color }}><Icon size={20} aria-hidden="true" /></span>}
       <span className="min-w-0">
-        <input value={draft.title} onChange={(event) => set({ title: event.target.value })} placeholder={`e.g. ${definition.example}`} aria-label="Step title" autoFocus={autoFocus}
+        <input value={draft.title} onChange={(event) => set(titled(event.target.value))} placeholder={`e.g. ${definition.example}`} aria-label="Step title" autoFocus={autoFocus}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onClose() } }}
           className="block w-full border-0 bg-transparent p-0 text-[15px] font-bold outline-none placeholder:font-semibold placeholder:text-muted-foreground/55" />
-        <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{definition.label}{isActivity ? ' · plays in the app' : ''}{saving ? ' · Saving…' : ''}</span>
+        <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{builderStepLine(draft)}{saving ? ' · Saving…' : ''}</span>
       </span>
       <span className="flex items-center">
       <button type="button" onClick={onClose} title="Close (Esc)" aria-label="Close step" className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronUp size={18} /></button>
@@ -115,7 +121,7 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
         className="w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed outline-none placeholder:text-muted-foreground/60" />
       {isActivity ? <>
         {!value.activityUuid && ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
-        <ActivityPages orgId={orgId} token={token} templateUuid={templateUuid} activityUuid={value.activityUuid} href={activityHref} onOpen={onOpenActivity} saving={saving} coach={Boolean((draft.config as { coach?: boolean | null }).coach)} />
+        {(draft.config as { builtin?: string | null }).builtin ? null : <ActivityPages orgId={orgId} token={token} templateUuid={templateUuid} activityUuid={value.activityUuid} href={activityHref} onOpen={onOpenActivity} saving={saving} coach={Boolean((draft.config as { coach?: boolean | null }).coach)} />}
       </>
         : ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
       {shown.materials ? <Section title="Materials" detail={inOrgWords("Files and links learners open")}>
@@ -179,6 +185,16 @@ function DueChip({ week, stageWeeks, onWeek, onStageWeeks, onDone }: { week: num
   </span>
 }
 
+/** A step's mark on its kind's colour; the builder can change it (PB-02). */
+function IconPicker({ color, icon: Icon, onPick }: { color: string; icon: React.ElementType; onPick: (key: string) => void }) { // eslint-disable-line no-unused-vars
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild><button type="button" aria-label="Change the step's icon" title="Change the icon" className="grid h-10 w-10 place-items-center rounded-xl text-white ring-offset-2 hover:ring-2 hover:ring-brand/40 focus-visible:ring-2 focus-visible:ring-brand" style={{ background: color }}><Icon size={20} aria-hidden="true" /></button></DropdownMenuTrigger>
+    <DropdownMenuContent align="start" className="grid w-[244px] grid-cols-6 gap-1 p-2">
+      {STEP_ICONS.map((item) => { const Mark = item.icon; return <DropdownMenuItem key={item.key} onSelect={() => onPick(item.key)} title={item.label} aria-label={item.label} className="grid h-9 w-9 place-items-center p-0"><Mark size={17} /></DropdownMenuItem> })}
+    </DropdownMenuContent>
+  </DropdownMenu>
+}
+
 function Section({ title, detail, children }: { title: string; detail?: string; children: React.ReactNode }) {
   return <section className="flex flex-col gap-2">
     <span className="text-[11.5px] font-extrabold uppercase tracking-[.06em] text-muted-foreground">{title}{detail ? <span className="ml-1.5 font-semibold normal-case tracking-normal">· {detail}</span> : null}</span>
@@ -225,18 +241,6 @@ function ActivityPages({ orgId, token, templateUuid, activityUuid, href, onOpen,
 }
 
 /** The step types in a row, shown where a step is being added. */
-export function StepTypeRow({ onPick, onClose }: { onPick: (type: StepTypeKey) => void; onClose: () => void }) { // eslint-disable-line no-unused-vars
-  const first = React.useRef<HTMLButtonElement>(null)
-  React.useEffect(() => { first.current?.focus() }, [])
-  return <div role="group" aria-label="Add a step" data-step-types="" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose() } }}
-    className="flex gap-1.5 overflow-x-auto rounded-2xl border-[1.5px] sm:flex-wrap sm:justify-center border-dashed border-brand/45 bg-brand-soft/50 p-2 motion-safe:animate-[plan-rise_.2s_both]">
-    {STEP_TYPE_ORDER.map((type, index) => { const definition = stepDefinition(type); const Icon = definition.icon; return <button key={type} ref={index ? undefined : first} type="button" onClick={() => onPick(type)} title={definition.hint}
-      className="flex w-[74px] shrink-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-[11.5px] font-bold text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:bg-card focus-visible:text-foreground">
-      <span className="grid h-9 w-9 place-items-center rounded-[10px] text-white" style={{ background: definition.color }}><Icon size={18} aria-hidden="true" /></span>{definition.label}
-    </button> })}
-  </div>
-}
-
 /** A fresh step of a type, ready to type into. */
 export const freshStep = (key: string, type: StepTypeKey): OpenStep => ({ key, draft: newStepDraft(type), links: [], isNew: true, activityUuid: '' })
 

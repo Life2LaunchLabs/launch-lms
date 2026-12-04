@@ -15,6 +15,7 @@ from src.db.goals import GoalTemplate
 from src.db.learning import LearningActivity, LearningPage, LearningPageType
 from src.db.users import AnonymousUser, PublicUser
 from src.services import learning
+from src.services.learning import assessments
 from src.services.learning_documents.document import (
     PreparedDocument,
     document_etag,
@@ -176,6 +177,8 @@ async def save_activity_document(
     if claimed and claimed != activity.activity_uuid:
         raise HTTPException(status_code=422, detail="Document activity_uuid does not match the activity being saved")
     existing = {page.page_uuid: page for page in activity_pages(db_session, activity)}
+    if assessments.is_builtin(list(existing.values())):
+        raise HTTPException(status_code=409, detail="A built-in activity is added to a plan as it is: its pages can't be edited")
     prepared = prepare_document(
         payload.document.model_dump(),
         existing_page_uuids=set(existing),

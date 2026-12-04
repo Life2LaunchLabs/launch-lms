@@ -25,6 +25,13 @@ export function lockedSentence(step: Step) {
   return tr('lit.step_text.someone_helping_with_this_goal', 'Someone helping with this goal has put this step on hold.')
 }
 
+/** A step sent back: "Ms. Rivera: add what surprised you", or just that it needs another go. */
+export function sentBackLine(step: Step) {
+  const note = (step.reviewer_note || '').trim().split('\n')[0]
+  if (!note) return tr('lit.step_text.needs_another_go', 'Needs another go')
+  return step.sent_back_by?.name ? `${step.sent_back_by.name}: ${note}` : note
+}
+
 /** One short line under a step's title: why it's closed, where it stands, or when it's due; empty when none applies. */
 export function statusLine(step: Step) {
   if (step.state === 'locked') {
@@ -38,8 +45,9 @@ export function statusLine(step: Step) {
   // A done step that went into the portfolio says where (PN-34).
   if (step.state === 'done' && sentLine(step)) return sentLine(step)
   if (step.state === 'done') return step.status === 'excused' ? tr('lit.step_text.excused', 'Excused') : step.completed_at ? `Done ${shortDate(step.completed_at)}` : tr('lit.goal_story_player.done', 'Done')
-  if (step.state === 'waiting') return tr('lit.step_text.waiting_on_review', 'Waiting on review')
-  if (step.state === 'retry') return tr('lit.step_text.needs_another_go', 'Needs another go')
+  // Waiting on review says who is reviewing (PN-52); sent back shows the reviewer's note on the path (PN-51).
+  if (step.state === 'waiting') return step.reviewer?.name ? tr('lit.step_text.name_is_reviewing', '{{name}} is reviewing', { name: step.reviewer.name }) : tr('lit.step_text.waiting_on_review', 'Waiting on review')
+  if (step.state === 'retry') return sentBackLine(step)
   const own = stepDefinition(step.type).statusLine?.(step as never)
   const due = step.due_date ? `Closes ${shortDate(step.due_date)}` : ''
   if (own) return due ? `${own} · ${due.toLowerCase()}` : own
