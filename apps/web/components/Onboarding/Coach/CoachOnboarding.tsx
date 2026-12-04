@@ -33,6 +33,21 @@ export function landingPath(orgSlug: string, result: Pick<CoachOnboardingResult,
 }
 
 /** What Coach says on the last beat (CH-06, CH-08). */
+type NamedUser = { preferred_name?: string | null; first_name?: string | null; last_name?: string | null; username?: string | null } | null | undefined
+
+/** The name question's choices (CH-03): the names already on the account, short first, at most three. */
+export function nameChoices(user: NamedUser): string[] {
+  const first = greetingName(user)
+  const full = [user?.first_name, user?.last_name].map((part) => (part || '').trim()).filter(Boolean).join(' ')
+  const seen = new Set<string>()
+  return [first, full, (user?.username || '').trim()].filter((name) => {
+    const key = name.toLowerCase()
+    if (!name || seen.has(key)) return false
+    seen.add(key)
+    return true
+  }).slice(0, 3)
+}
+
 export function planLine(name: string, result: CoachOnboardingResult): string {
   if (!result.phase_key) {
     return result.plan_preview
@@ -57,6 +72,7 @@ export default function CoachOnboarding() {
   const session = useLHSession() as any
   const token: string | undefined = session?.data?.tokens?.access_token
   const accountName = greetingName(session?.data?.user)
+  const nameOptions = nameChoices(session?.data?.user)
   const { doc, isLoading } = useLifePlan(token)
   const [choices, setChoices] = React.useState<CoachOnboardingChoices | null>(null)
   const [beat, setBeat] = React.useState<Beat>('name')
@@ -165,6 +181,9 @@ export default function CoachOnboarding() {
       {beat === 'name' ? <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
         <CoachBubble big>{line}</CoachBubble>
         <CoachSpot emote="hello" size={176} halo />
+        {nameOptions.length ? <div className={cn('flex flex-wrap justify-center gap-2 transition-opacity', typed.trim() && 'opacity-50')} role="group" aria-label={tr('coach_onboarding.name_choices', 'Names on your account')}>
+          {nameOptions.map((option) => <Chip key={option} onClick={() => answer({ name: option }, option)}>{option}</Chip>)}
+        </div> : null}
       </div> : <>
         {echo ? <p className="ml-auto max-w-[80%] rounded-full bg-[var(--org-primary-color)]/10 px-3.5 py-1.5 text-sm font-semibold text-[var(--org-primary-color)]">{echo}</p> : null}
         <div className="flex items-start gap-3">
