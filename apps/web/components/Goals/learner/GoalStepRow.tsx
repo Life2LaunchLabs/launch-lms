@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import { Skeleton } from '@components/ui/skeleton'
 import { PathNode } from '@components/Goals/path/PathNode'
+import { QuickDone, completesFromPath } from '@components/Goals/path/QuickDone'
+import { stepIcon } from '@components/Goals/steps/stepIcons'
 import { aggregateLine, aggregateNode, lockedSentence, statusLine } from '@components/Goals/path/stepText'
 import { stepDefinition } from '@components/Goals/steps'
 import StepBody from '@components/Goals/steps/StepBody'
@@ -70,10 +72,11 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
   const shownStatus = !aggregate && locked && (stageSaysWhy || (selected && body === undefined)) ? '' : status
   const node = aggregate ? aggregateNode(aggregate) : step
   const done = node.state === 'done'
+  const quick = !aggregate && completesFromPath(step, stepAccess(goal, perspective, viewer.viewerUserId).canWork)
   return <li id={`step-${step.step_uuid}`} data-step-shell={step.step_uuid} data-step-state={node.state} className="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
     {!last ? <span aria-hidden="true" className={cn('absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full', done ? 'bg-[var(--plan-face)]/60' : 'bg-border')} /> : null}
     <button type="button" onClick={onSelect} aria-label={status ? `${step.title}, ${status}` : step.title} aria-expanded={selected} className="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
-      <PathNode state={node.state} fraction={node.fraction} icon={definition.icon} selected={selected} />
+      <PathNode state={node.state} fraction={node.fraction} icon={stepIcon(step, definition.icon)} selected={selected} />
     </button>
     <div className={cn('min-w-0 flex-1', selected ? 'rounded-2xl border-2 bg-card p-4 shadow-[0_4px_0_hsl(var(--edge))]' : 'pt-2', selected && (locked ? 'border-border' : 'border-[var(--plan-face)]'))}>
       <div className="flex items-start gap-1">
@@ -81,6 +84,7 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
           <span className={cn('max-w-full font-bold leading-snug', selected ? 'text-lg' : 'truncate text-base', (done || locked) && !selected && 'text-muted-foreground')}>{goal.source !== 'none' ? <Tx text={step.title} /> : step.title}</span>
           {shownStatus ? <span className="text-xs font-semibold text-muted-foreground">{shownStatus}</span> : null}
         </button>
+        {quick && !selected ? <QuickDone goal={goal} step={step} token={viewer.token} className="-mt-1" /> : null}
         <span className="-mt-1 shrink-0"><StepChatButton step={step} quiet={!selected} label={perspective === 'cohort' ? tr('goals.goal_step_row.discuss', 'Discuss') : undefined} /></span>
         {/* With a mouse, a closed row's menu waits for the pointer so the path reads as a path; touch always shows it. */}
         {menu ? <span className={cn('shrink-0', selected ? '-mr-2 -mt-1' : '-mt-1 transition-opacity [@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100')}>{menu}</span> : null}

@@ -38,6 +38,9 @@ const asSlot = (part: StepPart): UploadSlot => ({
 
 const filesOf = (step: Step<'step'>, part: StepPart) => step.entries.filter((entry) => entry.slot === part.key && (entry.kind === 'file' || entry.kind === 'link'))
 
+/** Mirrors the API (types/step.asks_for_something): false when the step has no part but a due date, so it's done from the path (PN-11). */
+export const asksForSomething = (config: StepKindConfig) => parts(config).some((part) => part.kind !== 'date')
+
 /** Mirrors the API (types/step.py): the word limit first, then the first required part not saved yet. */
 export function stepBlocker(config: StepKindConfig, answers: Answers, checks: Checks, entries: StepEntry[]): string | null {
   for (const part of parts(config)) {
