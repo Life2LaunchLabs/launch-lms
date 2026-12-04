@@ -106,7 +106,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   const here = mine.filter((goal) => phaseOfGoal(doc, goal.goal_uuid) === phase.id)
   const active = here.filter((goal) => goal.status !== 'finished')
   const done = here.filter((goal) => goal.status === 'finished')
-  const mapHref = getUriWithOrg(orgslug, `${routePaths.org.plans()}?phase=${encodeURIComponent(phase.id)}`)
+  const mapHref = getUriWithOrg(orgslug, routePaths.org.planMap(phase.id))
 
   /** Change this phase in place, then save. A new place, living or activity offers the estimates it changes in the budget. */
   const edit = async (fn: (p: Phase) => void, opts: { picks?: boolean; retitle?: boolean } = {}) => {

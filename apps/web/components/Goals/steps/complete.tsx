@@ -46,7 +46,8 @@ export function completeLine(step: Step<'complete'>): string {
 export function phaseHref(target: PhaseTarget, phaseId: string): string {
   if (target === 'budget') return routePaths.org.phaseBudget(phaseId)
   if (target === 'resources') return routePaths.org.phaseSuggestions(phaseId)
-  return routePaths.org.plans()
+  // The map, not plain /plans: that opens the current phase, where no next phase can be added.
+  return routePaths.org.planMap(phaseId)
 }
 
 const GO_THERE = () => ({
@@ -81,7 +82,7 @@ function CompleteCard(props: StepCardProps<'complete'>) {
         {progress ? <CardNote>{progress}</CardNote> : null}
       </div>
     </div>
-    {target && !done ? <Button asChild variant="surface" className="self-start"><Link href={getUriWithOrg(orgslug, phaseId ? phaseHref(target, phaseId) : routePaths.org.plans())}>{phaseId ? GO_THERE()[target] : tr('goals.complete.go_roadmap', 'Open your roadmap')}</Link></Button> : null}
+    {target && !done ? <Button asChild variant="surface" className="self-start"><Link href={getUriWithOrg(orgslug, phaseId ? phaseHref(target, phaseId) : routePaths.org.planMap())}>{phaseId ? GO_THERE()[target] : tr('goals.complete.go_roadmap', 'Open your roadmap')}</Link></Button> : null}
     {plan?.template_uuid && !done ? <Button asChild variant="surface" className="self-start"><Link href={getUriWithOrg(orgslug, routePaths.org.discoverPlan(plan.template_uuid))}>{tr('goals.linked.see_the_plan', 'See the plan')}</Link></Button> : null}
     <KeptFromBefore step={step} />
     <FinishControls {...props} finishesItself />

@@ -10,7 +10,10 @@ describe('PN-75 a finish-elsewhere step on the phase', () => {
   test('goes to the place it is done: the budget, the phase suggestions or the roadmap', () => {
     expect(phaseHref('budget', 'p1')).toBe('/plans/phase/p1/budget')
     expect(phaseHref('resources', 'p1')).toBe('/plans/phase/p1/suggestions')
-    expect(phaseHref('next_phase', 'p1')).toBe('/plans')
+  })
+
+  test('Add your next phase opens the map at this phase, where the next phase is added, not the current phase page', () => {
+    expect(phaseHref('next_phase', 'p1')).toBe('/plans?phase=p1')
   })
 
   test('shows how many are saved so far (PB-37)', () => {
