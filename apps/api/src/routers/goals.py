@@ -23,7 +23,7 @@ from src.db.users import PublicUser
 from src.services.goals.portfolio_steps import PortfolioItemsHidden
 from src.services.goals.types.resources import StepResourceVisit
 from src.security.auth import get_current_user
-from src.services.goals import entries, goals as service, schedule, structure
+from src.services.goals import entries, goals as service, schedule, step_portfolio, structure
 
 router = APIRouter()
 
@@ -163,3 +163,15 @@ def api_step_activity(goal_uuid: str, step_uuid: str, db: Session = Depends(get_
 @router.post("/{goal_uuid}/steps/{step_uuid}/activity")
 def api_start_activity(goal_uuid: str, step_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     return service.start_activity(db, user, goal_uuid, step_uuid)
+
+
+@router.get("/{goal_uuid}/steps/{step_uuid}/portfolio")
+def api_step_portfolio_draft(goal_uuid: str, step_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """What adding a done step to the learner's portfolio starts from, and where it went (PN-31, PN-32, PN-34)."""
+    return step_portfolio.draft(db, user, goal_uuid, step_uuid)
+
+
+@router.post("/{goal_uuid}/steps/{step_uuid}/portfolio")
+def api_step_portfolio_send(goal_uuid: str, step_uuid: str, payload: step_portfolio.StepPortfolioSend, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """Saves a done step into a new or existing project or experience; never publishes anything (PN-33, PN-35)."""
+    return step_portfolio.send(db, user, goal_uuid, step_uuid, payload)

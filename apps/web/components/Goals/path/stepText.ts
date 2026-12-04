@@ -1,6 +1,7 @@
 import type { StepAggregate } from '@services/goals/admin'
 import type { NodeState, Step } from '@services/goals/types'
 import { stepDefinition } from '../steps'
+import { sentLine } from '../steps/StepPortfolio'
 
 import { tr } from '@/lib/tr'
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -34,6 +35,8 @@ export function statusLine(step: Step) {
     if (reason?.kind === 'stage') return reason.date ? `Opens ${shortDate(reason.date)}` : `Opens with ${reason.title}`
     return reason?.kind === 'held' ? tr('lit.step_text.on_hold_for_now', 'On hold for now') : tr('lit.step_text.not_open_yet', 'Not open yet')
   }
+  // A done step that went into the portfolio says where (PN-34).
+  if (step.state === 'done' && sentLine(step)) return sentLine(step)
   if (step.state === 'done') return step.status === 'excused' ? tr('lit.step_text.excused', 'Excused') : step.completed_at ? `Done ${shortDate(step.completed_at)}` : tr('lit.goal_story_player.done', 'Done')
   if (step.state === 'waiting') return tr('lit.step_text.waiting_on_review', 'Waiting on review')
   if (step.state === 'retry') return tr('lit.step_text.needs_another_go', 'Needs another go')

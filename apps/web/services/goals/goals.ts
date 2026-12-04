@@ -1,6 +1,6 @@
 import { getAPIUrl } from '@services/config/config'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
-import type { EntryKind, Goal, GoalIcon, GoalSummary, StepCompleter, StepStatus, StepTypeKey } from './types'
+import type { EntryKind, Goal, GoalIcon, GoalSummary, StepCompleter, StepPortfolioDraft, StepPortfolioSend, StepSent, StepStatus, StepTypeKey } from './types'
 
 const q = encodeURIComponent
 
@@ -67,6 +67,9 @@ export const goalsApi = {
 
   setStatus: (goalUuid: string, stepUuid: string, status: StepStatus, note?: string, token?: string) => request<Goal>(step(goalUuid, stepUuid, '/status'), token, 'PUT', { status, note }),
   saveSubmission: (goalUuid: string, stepUuid: string, data: { submission?: Record<string, unknown>; answer?: string; learner_note?: string }, token?: string) => request<Goal>(step(goalUuid, stepUuid, '/submission'), token, 'PUT', data),
+  /** A done step into the learner's portfolio (PN-31 to PN-34): what saving starts from, then the save. */
+  stepPortfolio: (goalUuid: string, stepUuid: string, token?: string) => request<StepPortfolioDraft>(step(goalUuid, stepUuid, '/portfolio'), token),
+  sendToPortfolio: (goalUuid: string, stepUuid: string, data: StepPortfolioSend, token?: string) => request<{ sent: StepSent; goal: Goal }>(step(goalUuid, stepUuid, '/portfolio'), token, 'POST', data),
   saveNote: (goalUuid: string, stepUuid: string, note: string, token?: string) => request<Goal>(step(goalUuid, stepUuid, '/note'), token, 'PUT', { note }),
   addEntry: (goalUuid: string, stepUuid: string, data: EntryInput, token?: string) => request<Goal>(step(goalUuid, stepUuid, '/entries'), token, 'POST', data),
   updateEntry: (goalUuid: string, stepUuid: string, entryUuid: string, data: { title?: string; note?: string; done?: boolean; data?: Record<string, unknown> }, token?: string) => request<Goal>(step(goalUuid, stepUuid, `/entries/${q(entryUuid)}`), token, 'PATCH', data),

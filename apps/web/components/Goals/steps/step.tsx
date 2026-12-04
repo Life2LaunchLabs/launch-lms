@@ -13,6 +13,7 @@ import { CardNote, Feedback, FinishControls, StepIntro } from './shared'
 import { useHandIn } from './handIn'
 import { nameLink } from './linkName'
 import { UploadSlotRow, inSentence } from './upload'
+import { StepPortfolio, outcomeOf, sentLine, sentOf } from './StepPortfolio'
 
 import { tr } from '@/lib/tr'
 
@@ -111,7 +112,7 @@ function StepRow({ step }: { step: Step<'step'> }) {
   return answer ? <p className="mt-1 line-clamp-2 text-sm text-foreground/75">{answer}</p> : null
 }
 
-function StepCard({ step, actions, canWork, staff, token, viewerUserId }: StepCardProps<'step'>) {
+function StepCard({ goal, step, actions, canWork, staff, token, viewerUserId, orgslug }: StepCardProps<'step'>) {
   const open = canWork && !step.locked && step.status !== 'completed' && step.status !== 'submitted'
   const adding = canWork && !staff && !step.locked && step.status !== 'excused'
   const savedAnswers = answersOf(step)
@@ -131,6 +132,9 @@ function StepCard({ step, actions, canWork, staff, token, viewerUserId }: StepCa
   const pick = (slot: UploadSlot, kind: 'image' | 'video' | 'document') => { target.current = slot; setTargetKey(slot.key); handIn.pick(kind) }
   const [linkSlot, setLinkSlot] = React.useState<UploadSlot | null>(null)
   const [link, setLink] = React.useState('')
+  // Completing a step that names an outcome asks where it goes (PN-31).
+  const [asking, setAsking] = React.useState(false)
+  const finished = step.status === 'completed' || step.status === 'submitted'
 
   return <div className="flex flex-col gap-3">
     <StepIntro step={step} />
@@ -178,8 +182,14 @@ function StepCard({ step, actions, canWork, staff, token, viewerUserId }: StepCa
       <button type="submit" className="rounded-xl border-2 px-3 text-xs font-bold">{tr('goals.upload.add', 'Add')}</button>
     </form> : null}
     <KeptFromBefore step={step} />
-    <FinishControls step={step} actions={{ ...actions, setStatus: async (status, note) => { if (dirty) await save(); return actions.setStatus(status, note) } }} canWork={canWork} staff={staff}
-      blocker={stepBlocker(step.config, answers, checks, step.entries)} />
+    <FinishControls step={step} actions={{ ...actions, setStatus: async (status, note) => {
+      if (dirty) await save()
+      const changed = await actions.setStatus(status, note)
+      if (changed && status === 'completed' && canWork && !staff && outcomeOf(step) && !sentOf(step)) setAsking(true)
+      return changed
+    } }} canWork={canWork} staff={staff} blocker={stepBlocker(step.config, answers, checks, step.entries)} />
+    {canWork && !staff && (finished || asking) ? <StepPortfolio goal={goal} step={step} token={token} orgslug={orgslug} viewerUserId={viewerUserId} asking={asking} onAsked={() => setAsking(false)} />
+      : sentLine(step) ? <CardNote>{sentLine(step)}</CardNote> : null}
     {adding ? handIn.input : null}
   </div>
 }
@@ -213,6 +223,14 @@ function StepConfigPanel({ config, onChange }: ConfigPanelProps<'step'>) {
       </li>)}
     </ul>
     <button type="button" onClick={() => onChange({ ...config, parts: [...list, { key: `part_${Date.now().toString(36)}`, kind: 'text', label: '', required: true }] })} className="flex items-center gap-1 self-start text-xs font-bold text-[var(--plan-accent)]"><Plus size={13} />{tr('goals.step.add_part', 'Add a part')}</button>
+    {/* What it goes into when it's done (PN-30): never whether it's new or existing; the learner picks that when they finish. */}
+    <Label htmlFor="step-outcome" className="mt-1">{tr('goals.step.when_done', 'When it’s done')}</Label>
+    <select id="step-outcome" value={config.outcome?.kind || ''} onChange={(event) => onChange({ ...config, outcome: event.target.value ? { kind: event.target.value as 'project' | 'experience' } : null })}
+      className="h-9 rounded-lg border-2 border-border bg-background px-2 text-sm font-bold">
+      <option value="">{tr('goals.step.outcome_none', 'Nothing more')}</option>
+      <option value="project">{tr('goals.step.outcome_project', 'Add to my portfolio as a project')}</option>
+      <option value="experience">{tr('goals.step.outcome_experience', 'Add to my portfolio as an experience')}</option>
+    </select>
   </div>
 }
 

@@ -55,6 +55,11 @@ export interface StepLookAt { kind: 'link' | 'resource'; title?: string; url?: s
 /** What the move to one step kind changed on a template step (PB-41), until a builder confirms it. */
 export interface StepMoved { from_type: string; changes: string[] }
 export interface StepKindConfig { icon?: string | null; parts: StepPart[]; outcome?: { kind: 'project' | 'experience' } | null; look_at?: StepLookAt[]; due_date?: string | null; moved?: StepMoved | null }
+/** Where a done step went in the learner's portfolio (PN-34). */
+export interface StepSent { kind: 'project' | 'experience'; item_uuid: string; title: string; target: 'new' | 'existing'; at: string }
+/** What putting a done step in the portfolio starts from (PN-32) and what it can go into (PN-31). */
+export interface StepPortfolioDraft { kind: 'project' | 'experience'; title: string; writeup: string; media: Array<{ asset_uuid: string; name: string; url: string; media_type: string }>; existing: Array<{ uuid: string; title: string }>; sent: StepSent | null }
+export interface StepPortfolioSend { target: 'new' | 'existing'; item_uuid?: string | null; title?: string; writeup?: string; asset_uuids: string[] }
 export type CompleteKind = 'plan' | 'portfolio' | 'phase'
 /** Finished on its own when the app sees it done (PB-32): another plan, portfolio items or the phase. */
 export type PhaseTarget = 'budget' | 'resources' | 'next_phase'
