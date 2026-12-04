@@ -15,7 +15,7 @@ describe('PN-75 a finish-elsewhere step on the phase', () => {
 
   test('shows how many are saved so far (PB-37)', () => {
     expect(phaseProgress(phaseStep({ target: 'resources', phase_id: 'p1', phase_title: 'Senior year', needed: 2, have: 1 }))).toBe('1 of 2 saved to Senior year')
-    expect(phaseProgress(phaseStep({ target: 'budget', phase_id: 'p1', phase_title: 'Senior year', needed: 1, have: 0 }, 'budget'))).toBeNull()
+    expect(phaseProgress(phaseStep({ target: 'budget', phase_id: 'p1', phase_title: 'Senior year', needed: 1, have: 0 }, 'budget'))).toBe(null)
   })
 
   test('without a roadmap it says to start one first', () => {
