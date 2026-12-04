@@ -30,7 +30,7 @@ class TemplateStep(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     key: str | None = Field(default=None, description="Keep it for existing steps; omit it for new ones.")
-    type: str = Field(description="One of the step types: task, upload, write, activity, event, badge (earn another plan's badge), portfolio, decision, routine, explore, resources.")
+    type: str = Field(description="step (a step with parts), activity, or complete (a Complete… step done elsewhere in the app). Older types (task, upload, write, event, badge, portfolio, decision, routine, explore, resources) are turned into these on save.")
     title: str = Field(min_length=1, max_length=300)
     description: str = ""
     config: dict = Field(default_factory=dict, description="The type's settings.")
@@ -174,8 +174,12 @@ def validate_document(db: Session, raw: dict, org_id: int | None, *, requirement
 
     ``requirement_nodes`` is the set of node uuids steps may link to (None skips the check).
     """
+    from src.services.goals.step_kinds import convert_document
+
+    # Steps of the types from before v0.13.0 become today's (C-1); a template's own save converts them first, with the template.
+    raw = convert_document(db, upgrade_document(raw), None, org_id)
     try:
-        parsed = GoalTemplateDocument.model_validate(upgrade_document(raw))
+        parsed = GoalTemplateDocument.model_validate(raw)
     except ValidationError as error:
         first = error.errors()[0]
         where = ".".join(str(part) for part in first.get("loc", ()))

@@ -1,7 +1,7 @@
 // The goal model as the API returns it. Mirrors apps/api/src/services/goals.
 import type { BadgeSummary, TemplateBadge } from '@services/badges/badges'
 
-export type StepTypeKey = 'task' | 'upload' | 'write' | 'activity' | 'event' | 'badge' | 'portfolio' | 'decision' | 'routine' | 'explore' | 'resources'
+export type StepTypeKey = 'step' | 'complete' | 'task' | 'upload' | 'write' | 'activity' | 'event' | 'badge' | 'portfolio' | 'decision' | 'routine' | 'explore' | 'resources'
 export type StepStatus = 'not_started' | 'in_progress' | 'submitted' | 'changes_requested' | 'completed' | 'excused'
 export type NodeState = 'locked' | 'open' | 'started' | 'waiting' | 'retry' | 'done'
 export type StepCompleter = 'learner' | 'staff'
@@ -23,7 +23,8 @@ export interface TaskConfig { list?: { label?: string; target?: number; item_kin
 export interface UploadSlot { key: string; label: string; kinds: Array<'image' | 'video' | 'document' | 'link'>; optional?: boolean }
 export interface UploadConfig { slots: UploadSlot[] }
 export interface WriteConfig { prompt?: string; max_words?: number }
-export interface ActivityConfig { activity_uuid: string }
+/** A built-in activity (C-7) names the assessment its one page asks. */
+export interface ActivityConfig { activity_uuid: string; builtin?: 'interest_quiz' | 'picture_sort' | null }
 export interface EventConfig { date?: string; start_time?: string; end_time?: string; place?: string; url?: string; rsvp?: boolean }
 /** A badge step: done when the learner holds the badge of this plan. */
 export interface BadgeConfig { template_uuid: string }
@@ -47,7 +48,22 @@ export interface RoutineAction { kind: RoutineActionKind; target?: number; label
 export interface RoutineConfig { cadence: RoutineCadence; days: number[]; action: RoutineAction }
 export interface RoutinePeriod { start: string; count: number; done: number; wanted: number; values: Record<string, number> }
 
+export type StepPartKind = 'file' | 'photo' | 'text' | 'check' | 'date'
+/** One thing a step asks for (PN-10): files or photos (at least `min`), a written answer, a checkbox or the due date. */
+export interface StepPart { key: string; kind: StepPartKind; label: string; required?: boolean; min?: number; accepts?: Array<'document' | 'image' | 'video' | 'link'>; max_words?: number | null }
+export interface StepLookAt { kind: 'link' | 'resource'; title?: string; url?: string; resource_uuid?: string | null }
+/** What the move to one step kind changed on a template step (PB-41), until a builder confirms it. */
+export interface StepMoved { from_type: string; changes: string[] }
+export interface StepKindConfig { icon?: string | null; parts: StepPart[]; outcome?: { kind: 'project' | 'experience' } | null; look_at?: StepLookAt[]; due_date?: string | null; moved?: StepMoved | null }
+export type CompleteKind = 'plan' | 'portfolio' | 'phase'
+/** Finished on its own when the app sees it done (PB-32): another plan, portfolio items or the phase. */
+export interface CompleteConfig { kind: CompleteKind; template_uuid?: string | null; part?: PortfolioPart | null; target?: 'budget' | 'resources' | 'next_phase' | null; count?: number; only_new?: boolean; coach_note?: string; moved?: StepMoved | null }
+/** What the learner saved before their step moved to one step kind, kept read-only (PB-42). */
+export interface KeptAnswer { from_type: string; submission: Record<string, unknown>; answer: string }
+
 export interface StepConfigs {
+  step: StepKindConfig
+  complete: CompleteConfig
   task: TaskConfig
   upload: UploadConfig
   write: WriteConfig
@@ -132,7 +148,7 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   completion_method: CompletionMethod | null
   entries: StepEntry[]
   /** What an activity, badge or portfolio step points at, for its card. */
-  reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]
+  reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string }>
     /** A counting portfolio step: what it needs and the items that count. */
     part?: PortfolioPart; filter?: string | null; needed?: number; have?: number; items?: PortfolioStepItem[] } | null
   // Staff only.

@@ -217,6 +217,7 @@ def finish_if_complete(db: Session, goal: Goal) -> None:
     _send_to_canvas(db, goal)
     if award:
         on_badge_awarded(db, int(award.user_id), int(award.template_id))  # type: ignore[arg-type]
+    on_plan_finished(db, goal)
 
 
 def _send_to_canvas(db: Session, goal: Goal) -> None:
@@ -279,10 +280,30 @@ def on_run_changed(db: Session, run: LearningRun) -> None:
 
 
 def on_badge_awarded(db: Session, user_id: int, template_id: int) -> None:
-    """Badge steps for this plan's badge, on the learner's goals, are done."""
+    """Badge steps and Complete… steps for this plan, on the learner's goals, are done: its badge is earned (PB-38)."""
     steps = db.exec(
         select(GoalStep).join(Goal, Goal.id == GoalStep.goal_id)
-        .where(GoalStep.badge_template_id == template_id, GoalStep.type == "badge", Goal.subject_user_id == user_id, Goal.status == GoalStatus.ACTIVE)
+        .where(GoalStep.badge_template_id == template_id, GoalStep.type.in_(("badge", "complete")),  # type: ignore[attr-defined]
+               Goal.subject_user_id == user_id, Goal.status == GoalStatus.ACTIVE)
+    ).all()
+    for step in steps:
+        _auto(db, step, StepStatus.COMPLETED)
+
+
+def on_plan_finished(db: Session, goal: Goal) -> None:
+    """Complete… steps for a plan that earns no badge finish when the learner finishes that plan (PB-38).
+    A plan with a badge finishes them through on_badge_awarded, once the badge is earned."""
+    from src.services.badges.definition import earns_badge
+    from src.db.goals import GoalTemplateVersion
+
+    if not goal.template_id or not goal.subject_user_id:
+        return
+    if earns_badge(db.get(GoalTemplateVersion, goal.version_id) if goal.version_id else None):
+        return
+    steps = db.exec(
+        select(GoalStep).join(Goal, Goal.id == GoalStep.goal_id)
+        .where(GoalStep.badge_template_id == goal.template_id, GoalStep.type == "complete",
+               Goal.subject_user_id == goal.subject_user_id, Goal.status == GoalStatus.ACTIVE)
     ).all()
     for step in steps:
         _auto(db, step, StepStatus.COMPLETED)
@@ -296,9 +317,7 @@ def on_portfolio_changed(db: Session, user_id: int) -> None:
         select(GoalStep).join(Goal, Goal.id == GoalStep.goal_id)
         .where(GoalStep.type == "portfolio", Goal.subject_user_id == user_id, Goal.status == GoalStatus.ACTIVE)
     ).all()
-    if not steps:
-        return
-    done = done_checks(db, user_id)
+    done = done_checks(db, user_id) if steps else set()
     for step in steps:
         if not (step.config or {}).get("part") and (step.config or {}).get("check") in done:
             _auto(db, step, StepStatus.COMPLETED)

@@ -18,10 +18,11 @@ from sqlmodel import Session, func, select
 
 from src.db.goal_templates import TemplateCover
 from src.db.goals import PLAN_COLORS, GoalTemplate, GoalTemplateVersion, TemplateStatus
-from src.db.learning import LearningActivity
+from src.db.learning import LearningActivity, LearningPage, LearningPageType
 from src.db.users import PublicUser
 from src.security.org_auth import is_org_admin, require_org_admin
 from src.services.goals.document import empty_document, iter_steps, validate_document
+from src.services.learning import assessments
 from src.services.learning.activity_copy import activity_hash, content_hash, copy_activity
 
 
@@ -58,7 +59,7 @@ def _working_activity(db: Session, template: GoalTemplate, activity_uuid: str) -
 
 
 def _attach_activities(db: Session, template: GoalTemplate, document: dict) -> None:
-    """New activity steps get an empty activity of their own; existing ones must be this template's."""
+    """New activity steps get an activity of their own (empty, or asking a built-in assessment); existing ones must be this template's."""
     now = _now()
     for _, step in iter_steps(document):
         if step.get("type") != "activity":
@@ -67,18 +68,27 @@ def _attach_activities(db: Session, template: GoalTemplate, document: dict) -> N
         if config.get("activity_uuid"):
             _working_activity(db, template, config["activity_uuid"])
             continue
+        builtin = config.get("builtin")
         activity = LearningActivity(
             activity_uuid=f"learning_activity_{uuid4()}", goal_template_id=template.id, org_id=template.org_id,
-            title=step.get("title") or "Activity", description=step.get("description") or "", settings={},
+            title=step.get("title") or (assessments.assessment(builtin).title if builtin else "Activity"), description=step.get("description") or "", settings={},
             creation_date=now, update_date=now,
         )
         db.add(activity)
         db.flush()
+        if builtin:
+            # A built-in activity (C-7): one page asking the assessment, written to the portfolio when taken.
+            db.add(LearningPage(activity_id=activity.id, org_id=template.org_id, page_uuid=f"learning_page_{uuid4()}", page_type=LearningPageType.STANDARD,
+                                title=assessments.assessment(builtin).title, content=assessments.page_content(builtin), creation_date=now, update_date=now))
+            db.flush()
         config["activity_uuid"] = activity.activity_uuid
 
 
 def _validated(db: Session, template: GoalTemplate, raw: dict) -> dict:
-    document = deepcopy(raw)
+    from src.services.goals.document import upgrade_document
+    from src.services.goals.step_kinds import convert_document
+
+    document = convert_document(db, upgrade_document(deepcopy(raw)), template, template.org_id)
     _attach_activities(db, template, document)
     return validate_document(db, document, template.org_id, requirement_nodes=_requirement_nodes(db, template.org_id))
 

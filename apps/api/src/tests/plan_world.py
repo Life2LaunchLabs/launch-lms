@@ -28,7 +28,7 @@ from src.db.users import PublicUser, User
 
 NOW = "2026-01-01T00:00:00+00:00"
 PARTNER, STRANGER = 2, 3
-STEPS = ({"key": "notice", "type": "task", "title": "Notice change"}, {"key": "story", "type": "task", "title": "Your story"})
+STEPS = ({"key": "notice", "type": "step", "title": "Notice change"}, {"key": "story", "type": "step", "title": "Your story"})
 BADGE = {"kind": "Badge", "name": "Adaptability", "skills": ["Adaptability"]}
 
 

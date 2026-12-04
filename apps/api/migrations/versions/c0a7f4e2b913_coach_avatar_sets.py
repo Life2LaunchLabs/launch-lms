@@ -1,7 +1,7 @@
 """coach: uploaded avatar sets for Coach's face (CO-2, DEV-302, CH-50/CH-51)
 
 Revision ID: c0a7f4e2b913
-Revises: m2c8t4h6r1v3
+Revises: p7s1k3n9d2m4
 """
 from typing import Sequence, Union
 
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'c0a7f4e2b913'
-down_revision: Union[str, None] = 'm2c8t4h6r1v3'
+down_revision: Union[str, None] = 'p7s1k3n9d2m4'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

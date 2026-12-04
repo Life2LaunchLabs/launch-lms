@@ -41,6 +41,7 @@ import WordCountHint from './player/WordCountHint'
 import { VideoPlayButton } from './player/VideoControls'
 import { useBlockSetters } from './player/blockSetters'
 import { AnswerVoiceTools, SpokenQuestion, SpokenRichText } from '@components/Accessibility/ReadAloud'
+import { AssessmentBlock } from './player/AssessmentBlock'
 
 export function LearningPageContent({ page, answer, setAnswer, setUnlocked, pages, run, onNavigatePage, onButton, responseMediaOwner }: any) {
   if (!page) return null
@@ -161,6 +162,11 @@ function StandardBlockView({ block, page, answer, setAnswer, setUnlocked, respon
     if (variant === 'portfolio_frame') return <section className="learning-info-stack-section mx-auto my-5 max-w-sm overflow-hidden rounded-2xl bg-background shadow-sm" style={blockStyle}><div className={`h-2 ${value('theme_id', 'default') === 'electric' ? 'bg-fuchsia-500' : value('theme_id') === 'creative' ? 'bg-orange-400' : 'bg-foreground'}`} /><div className="p-6 text-center"><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Portfolio preview</p><h3 className="mt-5 text-3xl font-black">{value('display_name', 'Your portfolio')}</h3><p className="mt-2 text-muted-foreground">{value('headline', 'Your story, project, and timeline')}</p><div className="mt-6 grid grid-cols-1 gap-3"><div className="aspect-[4/3] rounded-xl bg-muted"/><div className="aspect-[4/3] rounded-xl bg-muted/60"/></div></div></section>
     if (variant === 'share_panel') return <SharePortfolioPanel username={value('username')} blockStyle={blockStyle} />
     return null
+  }
+
+  if (block.type === 'question' && block.kind === 'assessment') {
+    // A built-in assessment (C-7): asked as the portfolio asks it, saved to the portfolio when the activity finishes.
+    return <section className="learning-info-stack-section" style={blockStyle}><AssessmentBlock kind={String(block.content?.assessment || '')} answer={answer} setAnswer={setAnswer} setUnlocked={setUnlocked} /></section>
   }
 
   if (block.type === 'question') {
