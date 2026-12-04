@@ -111,6 +111,14 @@ def check_goal(db: Session, goal: Goal) -> None:
             completion._auto(db, step, StepStatus.COMPLETED)
 
 
+def check_on_arrival(db: Session, goal: Goal) -> None:
+    """Opening a goal: steps whose portfolio items or phase are already there finish when the learner gets to them."""
+    from src.services.goals import portfolio_steps
+
+    portfolio_steps.check_goal(db, goal)
+    check_goal(db, goal)
+
+
 def check_learner(db: Session, user_id: int) -> None:
     """After the learner's life plan or a phase's saved resources change."""
     for goal in db.exec(select(Goal).where(Goal.subject_user_id == user_id, Goal.status == GoalStatus.ACTIVE)).all():

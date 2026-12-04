@@ -161,9 +161,7 @@ def get_goal(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
 
         records_access.note(db, current_user.id, goal.org_id, goal.subject_user_id, "plan", goal.title)
     completion.end_routines(db, goal)
-    # A portfolio that already has what a step counts finishes it when the learner gets there.
-    portfolio_steps.check_goal(db, goal)
-    phase_steps.check_goal(db, goal)
+    phase_steps.check_on_arrival(db, goal)
     return goal_dict(db, goal, current_user.id, granted)
 
 
