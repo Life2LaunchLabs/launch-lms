@@ -159,7 +159,7 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   reviewer?: { name: string } | null
   sent_back_by?: { name: string } | null
   /** What an activity, badge or portfolio step points at, for its card. */
-  reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string }>
+  reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string; opened?: boolean; opened_at?: string | null }>
     /** A scored activity step: the learner's score, the best one and the tries left (PN-62). */
     result?: ActivityStepResult | null
     /** A counting portfolio step: what it needs and the items that count. */

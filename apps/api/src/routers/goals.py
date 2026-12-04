@@ -1,7 +1,7 @@
 """Live goals, for learners and staff."""
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from src.core.events.database import get_db_session
@@ -170,6 +170,16 @@ def api_delete_entry(goal_uuid: str, step_uuid: str, entry_uuid: str, db: Sessio
 def api_visit_resource(goal_uuid: str, step_uuid: str, resource_uuid: str, payload: StepResourceVisit, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     """A Resources step: the learner opened one of its resources (``opened``) or saved their note on it."""
     return entries.visit_resource(db, user, goal_uuid, step_uuid, resource_uuid, payload)
+
+
+class LookAtOpen(BaseModel):
+    url: str = Field(max_length=4000)
+
+
+@router.post("/{goal_uuid}/steps/{step_uuid}/look-at/open")
+def api_open_look_at(goal_uuid: str, step_uuid: str, payload: LookAtOpen, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """The learner opened one of a step's links to look at (PB-08), so staff can see it."""
+    return entries.open_look_at_link(db, user, goal_uuid, step_uuid, payload.url)
 
 
 @router.get("/{goal_uuid}/steps/{step_uuid}/activity")

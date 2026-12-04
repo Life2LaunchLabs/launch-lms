@@ -164,3 +164,26 @@ def test_pb44_coach_gets_the_builders_note_on_what_to_help_with():
         goal = _issue(db, _published(db, step))
         row = db.exec(select(completion.GoalStep).where(completion.GoalStep.goal_id == goal.id)).one()
         assert _step_fact(db, row, None, goal)["coach_note"] == "Help them think of jobs, teams and volunteering."
+
+
+def test_pb38_pb39_only_new_counts_what_is_added_after_the_step_opens_whatever_shape_the_times_are_stored_in():
+    with _session() as db:
+        TimelineEntry.__table__.create(db.get_bind(), checkfirst=True)
+        portfolio = Portfolio(portfolio_uuid="portfolio_3", user_id=LEARNER, creation_date=NOW, update_date=NOW)
+        db.add(portfolio)
+        db.commit()
+        step = {"key": "exp", "type": "complete", "title": "Add 1 experience to your timeline", "config": {"kind": "portfolio", "part": "timeline", "count": 1, "only_new": True}}
+        goal = _issue(db, _published(db, step))
+        row = db.exec(select(completion.GoalStep).where(completion.GoalStep.goal_id == goal.id)).one()
+        progress = completion.progress_view(db, row)
+        # The step opened at 15:15 (stored with a "T" and a time zone); the learner adds one at 15:17 (stored with a space).
+        progress.creation_date = "2026-12-04T15:15:02.123456+00:00"
+        db.add(progress)
+        db.add(TimelineEntry(timeline_uuid="t_before", portfolio_id=portfolio.id, title="Before", slug="before", entry_type="employment", creation_date="2026-12-04 15:14:00", update_date=NOW))
+        db.commit()
+        portfolio_steps.check_goal(db, goal)
+        assert _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), step["title"])["status"] != "completed"
+        db.add(TimelineEntry(timeline_uuid="t_after", portfolio_id=portfolio.id, title="After", slug="after", entry_type="volunteering", creation_date="2026-12-04 15:17:34", update_date=NOW))
+        db.commit()
+        portfolio_steps.check_goal(db, goal)
+        assert _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), step["title"])["status"] == "completed"

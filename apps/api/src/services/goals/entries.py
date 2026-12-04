@@ -66,6 +66,8 @@ def kept_from_move(step: GoalStep, entry: StepEntry) -> bool:
     the step no longer collects): it stays on the goal read-only for the learner and staff (C-1, PB-42)."""
     if step.type not in ("step", "complete"):
         return False
+    if step.type == "step" and _value(entry.kind) == "resource":
+        return False  # opens of the things to look at (PB-08)
     if _value(entry.kind) not in step_type(step.type).entry_kinds:
         return True
     files = {part.get("key") for part in (step.config or {}).get("parts") or [] if part.get("kind") in ("file", "photo")}
@@ -163,4 +165,37 @@ def visit_resource(db: Session, current_user: PublicUser, goal_uuid: str, step_u
         state = completion.state_of(db, step)
         if _value(step.completed_by) == "learner" and len(opened(state)) >= needed(step.config or {}):
             completion._auto(db, step, StepStatus.COMPLETED)
+    return goal_dict(db, goal, current_user.id)
+
+
+def open_look_at_link(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: str, url: str) -> dict:
+    """The learner opened one of a step's links to look at (PB-08). Kept like a library resource's opens, so staff
+    see which ones they opened; opening it doesn't finish the step. Library resources go through ``visit_resource``."""
+    goal = access.goal_or_404(db, goal_uuid)
+    step = step_or_404(db, goal, step_uuid)
+    access.require(db, goal, current_user.id, "contribute_fields")
+    if current_user.id != goal.subject_user_id:
+        raise HTTPException(status_code=403, detail="Only the learner's opens are kept on this step")
+    url = url.strip()
+    links = [item for item in (step.config or {}).get("look_at") or [] if item.get("kind") != "resource" and item.get("url")]
+    picked = next((item for item in links if item.get("url") == url), None)
+    if step.type != "step" or picked is None:
+        raise HTTPException(status_code=404, detail="That link isn't on this step")
+    entry = db.exec(select(StepEntry).where(StepEntry.step_id == step.id, StepEntry.kind == "resource", StepEntry.resource_uuid == None, StepEntry.url == url)).first()  # noqa: E711
+    now = _now()
+    if not entry:
+        last = db.exec(select(func.max(StepEntry.position)).where(StepEntry.step_id == step.id)).one()
+        entry = StepEntry(entry_uuid=f"step_entry_{uuid4()}", step_id=int(step.id), kind="resource", url=url[:4000],  # type: ignore[arg-type]
+                          title=(picked.get("title") or url)[:500], position=0 if last is None else last + 1, data={},
+                          created_by_user_id=current_user.id, creation_date=now)
+    data = dict(entry.data or {})
+    data["opens"] = int(data.get("opens") or 0) + 1
+    data["first_opened_at"] = data.get("first_opened_at") or now
+    data["last_opened_at"] = now
+    entry.data = data
+    entry.update_date = now
+    db.add(entry)
+    db.commit()
+    if _value(completion.progress_view(db, step).status) not in DONE_STEP_STATUSES:
+        _mark_started(db, goal, step, current_user.id)
     return goal_dict(db, goal, current_user.id)

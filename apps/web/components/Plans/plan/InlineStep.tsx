@@ -24,6 +24,7 @@ import { staffLine, timingLine } from './stepStaff'
 import type { CoverSource } from '@components/Plans/shared/PlanCover'
 import { plural } from './planVersions'
 import { inOrgWords } from '@/lib/people'
+import { followsChoice } from '@components/Goals/steps/completeWords'
 
 /** A step open on the plan page: what's typed, kept here until it saves (a new step saves once it has a title). */
 export type OpenStep = { key: string; draft: StepDraft; links: string[]; isNew: boolean; activityUuid: string }
@@ -83,7 +84,10 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
   // A Complete… step's title follows what it asks for (PB-33) until the builder writes their own.
   const suggested = React.useRef<string | null>(null)
   const pendingTitle = React.useRef<string | null>(null)
-  const suggestTitle = (title: string) => { if (!draft.title.trim() || draft.title === suggested.current) pendingTitle.current = title }
+  // `before` is the title the step's current choice would get, so a step reopened later still follows it.
+  const suggestTitle = (title: string, before?: string) => {
+    if (followsChoice(draft.title, suggested.current, before)) pendingTitle.current = title
+  }
   const configChange = (config: StepDraft['config']) => {
     const title = pendingTitle.current
     pendingTitle.current = null

@@ -21,6 +21,9 @@ export interface StepActions {
   /** Resources steps: records an open (in the background, so the link opens at once) or the learner's note on one resource. */
   // eslint-disable-next-line no-unused-vars
   visitResource?: (resourceUuid: string, data: { opened?: boolean; note?: string }) => Promise<boolean>
+  /** The learner opened one of a step's links to look at (PB-08). */
+  // eslint-disable-next-line no-unused-vars
+  openLookAt?: (url: string) => Promise<boolean>
   /** Portfolio steps: the items the learner hides from the step. */
   // eslint-disable-next-line no-unused-vars
   hidePortfolioItems?: (hidden: string[]) => Promise<boolean>
@@ -57,7 +60,7 @@ export interface ConfigPanelProps<T extends StepTypeKey = StepTypeKey> {
   templateUuid?: string
   /** Offers the step a title written from what it asks for (PB-33); the builder's own title wins. */
   // eslint-disable-next-line no-unused-vars
-  suggestTitle?: (title: string) => void
+  suggestTitle?: (title: string, before?: string) => void
 }
 
 export interface StepDefinition<T extends StepTypeKey = StepTypeKey> {
