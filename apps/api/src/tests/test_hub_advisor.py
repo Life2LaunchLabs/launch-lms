@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request
 
 from src.db.resources import ResourceAccessModeEnum, ResourceTypeEnum
 from src.services import hub_advisor
+from src.services.coach import learner as coach_learner
 from src.services.coach import output_limits
 from src.security.access.access import access_from_config
 from src.services import hub_actions
@@ -433,6 +434,7 @@ async def test_advisor_requires_membership_and_applies_user_rate_limit(monkeypat
     monkeypatch.setattr(hub_advisor, "check_rate_limit", lambda *args: (True, 1, 60))
     monkeypatch.setattr(hub_actions, "org_access", lambda *_args: access_from_config({}))
     monkeypatch.setattr(hub_questions, "question_context", lambda *_args: "")
+    monkeypatch.setattr(coach_learner, "with_learner_name", lambda messages, *_args: messages)  # no database here
     request = Request({"type": "http", "headers": [], "client": ("127.0.0.1", 1234)})
 
     result = await ask_hub_advisor(request, 7, 11, [message("user", "Help")], object(), FakeProvider())  # type: ignore[arg-type]
@@ -660,6 +662,7 @@ async def test_coach_knows_where_to_connect_claude_only_when_asked(monkeypatch):
     monkeypatch.setattr(hub_advisor, "check_rate_limit", lambda *args: (True, 1, 60))
     monkeypatch.setattr(hub_actions, "org_access", lambda *_args: access_from_config({}))
     monkeypatch.setattr(hub_questions, "question_context", lambda *_args: "")
+    monkeypatch.setattr(coach_learner, "with_learner_name", lambda messages, *_args: messages)  # no database here
     request = Request({"type": "http", "headers": [], "client": ("127.0.0.1", 1234)})
 
     provider = RecordingProvider()
