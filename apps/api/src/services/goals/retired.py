@@ -6,6 +6,11 @@ learner surface: the goals list, This week, celebrations and Coach. That covers
 goals created by the starter itself (source "starter") and goals an organization
 assigned from the starter template (source "assignment"), which is how it was
 still showing up on prod.
+
+New learners never get it (C-5, v0.13.0): onboarding with Coach hands them a starter
+plan instead, nothing issues the starter goal, and an organization can't hand out the
+Launch Ready template, by a new assignment or by an old one reaching a new group member.
+Learners who already have it keep their goal in the database.
 """
 
 from __future__ import annotations
@@ -25,6 +30,14 @@ def _starter_template_ids():
         GoalTemplate.template_uuid == STARTER_TEMPLATE_UUID,
         GoalTemplate.source_template_uuid == STARTER_TEMPLATE_UUID,  # type: ignore[arg-type]
     ))
+
+
+def is_launch_ready(template: GoalTemplate | None) -> bool:
+    """True for the Launch Ready template itself or a copy made from it."""
+    if template is None:
+        return False
+    return (template.system_type == STARTER_SYSTEM_TYPE or template.template_uuid == STARTER_TEMPLATE_UUID
+            or template.source_template_uuid == STARTER_TEMPLATE_UUID)
 
 
 def is_retired():
