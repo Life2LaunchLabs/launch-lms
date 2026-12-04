@@ -1,11 +1,18 @@
 import { describe, expect, test } from 'bun:test'
-import { landingPath, planLine } from '@components/Onboarding/Coach/CoachOnboarding'
+import { landingPath, nameChoices, planLine } from '@components/Onboarding/Coach/CoachOnboarding'
 import type { CoachOnboardingResult } from '@services/onboarding/coach'
 
 const PREVIEW = { letter: 'i', template_uuid: 'starter_plan_i', title: 'Get a job', goal_uuid: null, stage: { title: 'Get ready', steps: [] }, more_stages: 1 }
 const result = (patch: Partial<CoachOnboardingResult>): CoachOnboardingResult => ({ phase_key: 'high', phase_title: 'High school', plan: 'i', goal_title: '', plan_preview: PREVIEW, ...patch })
 
 describe('GS-1 onboarding with Coach', () => {
+  test('CH-03 the name question offers the names on the account as choices, and still takes a typed name', () => {
+    expect(nameChoices({ first_name: 'Maya', last_name: 'Rivera', username: 'maya' })).toEqual(['Maya', 'Maya Rivera'])
+    expect(nameChoices({ preferred_name: 'Mo', first_name: 'Mohammed', last_name: 'Ali', username: 'mali7' })).toEqual(['Mo', 'Mohammed Ali', 'mali7'])
+    expect(nameChoices({ username: 'sky' })).toEqual(['sky'])
+    expect(nameChoices(null)).toEqual([])  // no names on the account: the typed box is the only way in
+  })
+
   test('CH-06 onboarding ends on the starter plan placed in the new phase', () => {
     expect(planLine('Maya', result({}))).toContain('It lives in High school, your first phase')
     expect(landingPath('studio', { goal_uuid: 'goal_1', phase_id: 'p1' }, null)).toContain('/plans/goal_1')

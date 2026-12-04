@@ -9,7 +9,9 @@ import { tr } from '@/lib/tr'
 import { MomentScreen } from './BeatCanvas'
 import PreviewCard from './PreviewCard'
 import { answer, answerText, current, done, enter, next, progress, quickReply, say, start, type PlayState } from './previewPlayer'
-import { questionOf } from './script'
+import { answersOf } from './script'
+import ResultCard from '../result/ResultCard'
+import ResultMoment from '../result/ResultMoment'
 import { SelectField } from './fields'
 
 /** The sample learners Preview plays as (Design's proposal for CH-90). */
@@ -28,6 +30,10 @@ function Player({ script, state, setState }: { script: CoachScript; state: PlayS
     return <div className="grid h-full place-items-center p-8 text-center"><div><CoachFace emote="cheer" size={96} />
       <p className="mt-3 text-[17px] font-bold">{tr('coach.preview.finished', 'That’s the end of the script.')}</p>
       <p className="text-[13px] text-muted-foreground">{tr('coach.preview.finished_hint', 'Restart, or jump to any beat.')}</p></div></div>
+  }
+  if (beat.kind === 'moment' && beat.moment === 'end' && script.result.sections.length) {
+    return <ResultMoment mode="ended" heading={beat.heading} face={beat.face} button={beat.button} onButton={() => setState(next(script, state))}
+      card={<ResultCard result={script.result} script={script} answers={state.answers} />} />
   }
   if (beat.kind === 'moment') return <MomentScreen beat={beat} onButton={() => setState(next(script, state))} className="h-full" />
   const beatsById = Object.fromEntries(script.beats.map((item) => [item.id, item]))
@@ -49,7 +55,9 @@ function Player({ script, state, setState }: { script: CoachScript; state: PlayS
           {owner.media.kind === 'picture' ? <img src={owner.media.url} alt={owner.media.alt || ''} className="w-full object-cover" /> : <video src={owner.media.url} controls className="w-full" />}</div> : null
         if (owner?.kind !== 'ask') return null
         return <PreviewCard key={item.id} beat={owner as AskBeat} value={state.answers[owner.id]} filled={item.filled}
-          live={owner.id === beat.id && item.id === lastCard?.id} onAnswer={(value) => setState(answer(state, owner.id, value))} onDone={() => setState(done(script, state))} />
+          comment={typeof state.answers[`${owner.id}:comment`] === 'string' ? state.answers[`${owner.id}:comment`] as string : undefined}
+          live={owner.id === beat.id && item.id === lastCard?.id} onAnswer={(value) => setState(answer(state, owner.id, value))}
+          onComment={(text) => setState(answer(state, `${owner.id}:comment`, text))} onDone={() => setState(done(script, state))} />
       })}
       <div ref={end} />
     </div>
@@ -70,7 +78,7 @@ function Player({ script, state, setState }: { script: CoachScript; state: PlayS
 export default function PreviewOverlay({ open, onOpenChange, script, title }: { open: boolean; onOpenChange: (open: boolean) => void; script: CoachScript; title: string }) { // eslint-disable-line no-unused-vars
   const [learner, setLearner] = useState('maya')
   const [state, setState] = useState<PlayState>(() => start(script))
-  const asks = useMemo(() => script.beats.filter((beat): beat is AskBeat => beat.kind === 'ask'), [script])
+  const asks = useMemo(() => answersOf(script), [script])
   const restart = () => setState(start(script))
   return <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
     <DialogPrimitive.Portal>
@@ -99,7 +107,7 @@ export default function PreviewOverlay({ open, onOpenChange, script, title }: { 
             <div>
               <h3 className="mb-1.5 text-[15px] font-semibold">{tr('coach.preview.answers', 'Answers so far')}</h3>
               {asks.length ? <dl className="space-y-1.5 rounded-xl border border-border bg-foreground/[0.03] p-3 text-[13px]">
-                {asks.map((beat) => <div key={beat.id} className="flex gap-2"><dt className="min-w-0 flex-1 font-semibold [word-break:break-word]">{questionOf(beat)}</dt><dd className="max-w-[50%] text-muted-foreground [word-break:break-word]">{answerText(state.answers[beat.id])}</dd></div>)}
+                {asks.map((row) => <div key={row.beat_id} className="flex gap-2"><dt className="min-w-0 flex-1 font-semibold [word-break:break-word]">{row.question}</dt><dd className="max-w-[50%] text-muted-foreground [word-break:break-word]">{answerText(state.answers[row.beat_id])}</dd></div>)}
               </dl> : <p className="text-[13px] text-muted-foreground">{tr('coach.preview.no_questions', 'This script asks nothing yet.')}</p>}
             </div>
           </aside>

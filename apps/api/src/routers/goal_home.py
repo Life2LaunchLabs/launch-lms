@@ -8,6 +8,7 @@ from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.services.goals import home as service
+from src.services.goals import phase_page
 
 router = APIRouter()
 
@@ -20,6 +21,12 @@ class HomePace(BaseModel):
 def api_home(db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     """This week's steps across the learner's goals, then next week, months and later."""
     return service.home(db, user)
+
+
+@router.get("/home/phase")
+def api_home_phase(db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """The learner's open goals with the steps that need them, for the phase page (PH-03 to PH-08)."""
+    return phase_page.phase_goals(db, user)
 
 
 @router.post("/home/more")

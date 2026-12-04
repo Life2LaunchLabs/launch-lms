@@ -19,7 +19,7 @@ from src.db.goal_sharing import (
 )
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
-from src.services.goals import lifecycle, sharing, sharing_log, sharing_roles
+from src.services.goals import lifecycle, shared_preview, sharing, sharing_log, sharing_roles
 
 router = APIRouter()
 DB = Depends(get_db_session)
@@ -33,6 +33,12 @@ def api_my_invitations(db: Session = DB, user: PublicUser = USER):
     return sharing.list_my_invitations(db, user)
 
 
+@router.get("/invitations/{invitation_uuid}/preview")
+def api_invitation_preview(invitation_uuid: str, db: Session = DB, user: PublicUser = USER):
+    """A plan shared with you, in full, before you accept it (PN-07)."""
+    return shared_preview.for_invitation(db, user, invitation_uuid)
+
+
 @router.post("/invitations/{invitation_uuid}/respond")
 def api_respond_to_invitation(invitation_uuid: str, payload: PlanInvitationResponse, db: Session = DB, user: PublicUser = USER):
     return sharing.respond_to_invitation(db, user, invitation_uuid, payload.accept)
@@ -41,6 +47,12 @@ def api_respond_to_invitation(invitation_uuid: str, payload: PlanInvitationRespo
 @router.get("/org-invitations")
 def api_org_invitations(db: Session = DB, user: PublicUser = USER):
     return lifecycle.org_invitations(db, user)
+
+
+@router.get("/org-invitations/{goal_uuid}/preview")
+def api_org_invitation_preview(goal_uuid: str, db: Session = DB, user: PublicUser = USER):
+    """A goal an organization handed you, in full, before you accept it (PN-07)."""
+    return shared_preview.for_pending_goal(db, user, goal_uuid)
 
 
 @router.post("/org-invitations/viewed")
