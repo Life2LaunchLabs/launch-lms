@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { nextStep } from '../upNext'
 import { groupGoals } from '../GoalSwitcher'
-import { swipedJustNow } from '../GoalHeader'
+import { STRIP_KEYS, swipedJustNow, wheelsSideways } from '../GoalHeader'
 
 const step = (step_uuid: string, extra: Record<string, unknown> = {}) => ({ step_uuid, state: 'open', status: 'not_started', due_date: null, ...extra })
 const goalWith = (...steps: any[]): any => ({ stages: [{ stage_uuid: 's1', steps }], unstaged_steps: [] })
@@ -37,5 +37,13 @@ describe('the goal strip opens another goal only when the learner swipes to it',
     expect(swipedJustNow(0, 5000)).toBe(false)
     expect(swipedJustNow(4000, 5000)).toBe(true)
     expect(swipedJustNow(1000, 5000)).toBe(false)
+  })
+
+  test('a tap on the open card (its Chat) or a page scroll over the strip is not a swipe', () => {
+    expect(STRIP_KEYS.includes('Enter')).toBe(false)
+    expect(STRIP_KEYS.includes(' ')).toBe(false)
+    expect(STRIP_KEYS.includes('ArrowRight')).toBe(true)
+    expect(wheelsSideways(0, 120)).toBe(false)
+    expect(wheelsSideways(80, 10)).toBe(true)
   })
 })
