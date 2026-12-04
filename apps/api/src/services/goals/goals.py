@@ -37,7 +37,7 @@ from src.db.goal_sharing import PlanCollaborator
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services.users.names import shown_name
-from src.services.goals import access, check_ins, completion, given_by, own_steps, phase_steps, portfolio_steps, references, retired, schedule
+from src.services.goals import access, check_ins, completion, given_by, own_steps, phase_steps, portfolio_steps, references, retired, schedule, school_steps
 from src.services.badges.definition import goal_badge
 from src.services.goals.coach_notes import note_counts
 from src.services.goals.availability import availability, node_state, ordered_steps
@@ -130,6 +130,7 @@ def goal_dict(db: Session, goal: Goal, user_id: int, granted: set[str] | None = 
     portfolio_steps.attach(db, goal, steps, progress, views, learner=user_id == goal.subject_user_id)
     phase_steps.attach(db, goal, steps, progress, views)
     own_steps.attach(goal, steps, views, granted, user_id)
+    school_steps.attach(db, goal, steps, progress, views)
     ordered = ordered_steps(stages, steps)
     ends = schedule.stage_ends(goal, stages)
     done = sum(1 for step in steps if statuses.get(int(step.id)) in DONE_STEP_STATUSES)  # type: ignore[arg-type]
