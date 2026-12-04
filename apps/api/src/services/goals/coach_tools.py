@@ -65,9 +65,13 @@ _SETTINGS = _schema({
 def goal_edit_tools(provider: str, scope_kind: str | None) -> list[dict]:
     from src.services.coach.goal_drafts import ASKING, DRAFTING, DUE, goal_draft_tools
 
+    from src.services.coach.page_goal import page_scope
+
     kind = scope(scope_kind)
     if kind in {ASKING, DRAFTING, DUE}:
         return goal_draft_tools(provider, kind)
+    if page_scope(kind):  # CH-34: on their own goal's page, changes come as cards; no session to conclude yet
+        return [tool for tool in goal_edit_tools(provider, "goal") if tool["name"] != CONCLUDE_EDIT_TOOL] + goal_draft_tools(provider, page_scope(kind))
     if kind not in {"new_goal", "goal"}:
         return []
     definitions = []

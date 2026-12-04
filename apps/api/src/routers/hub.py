@@ -38,7 +38,6 @@ from src.services.hub_memory import (
     update_memory_settings,
     update_memory,
 )
-
 from src.services.goals.coach_apply import CoachStageCreate, CoachStepCreate, add_stage_once, add_step_once, bind_created_goal
 from src.services.coach.policy import runtime as coach_runtime
 from src.services.goals.coach_context import GoalSurfaceHint as HubSurfaceHint, page_context
@@ -46,6 +45,7 @@ from src.services.goals.coach_sessions import GoalSessionStart, goal_suggestions
 from src.services.goals.coach_tools import record_goal_proposals, scope
 from src.services.hub_actions import build_navigation_actions, resolve_navigation_action
 from src.services.coach.goal_drafts import drafting, record_goal_draft
+from src.services.coach.page_goal import on_page_goal, propose_on_page_goal
 from src.services.hub_questions import record_questions
 from src.services.hub_edit_runs import active_edit_run, conclude_edit_run, latest_edit_run, record_edit_run_activity, reopen_edit_run, save_object_state, update_edit_run_goal
 
@@ -358,7 +358,7 @@ async def create_hub_advice(
             edit_run=edit_run,
             recent_edit_run=recent_edit_run,
             session_target=target,
-            goal_drafting=drafting(db_session, body.conversation_uuid, org_id, current_user.id) if not edit_run else None,
+            goal_drafting=on_page_goal(db_session, drafting(db_session, body.conversation_uuid, org_id, current_user.id), target, body.surface, current_user.id) if not edit_run else None,
         )
     except AdvisorProviderLimited as error:
         raise HTTPException(status_code=429, detail=str(error), headers={"Retry-After": str(error.retry_after)}) from None
@@ -389,7 +389,7 @@ async def create_hub_advice(
     )
     record_used_memories(db_session, persisted["assistant_message_uuid"], used_memories, org_id, current_user.id)
     questions = record_questions(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], questions=list(result.questions), edit_run=edit_run, target=target)
-    goal_draft = None if edit_run else record_goal_draft(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], operations=result.goal_operations)
+    goal_draft, (edit_operations, page_run) = (None, (edit_operations, None)) if edit_run else (record_goal_draft(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], operations=result.goal_operations), propose_on_page_goal(db_session, org_id=org_id, user_id=current_user.id, target=target, conversation_uuid=persisted["conversation_uuid"], operations=result.goal_operations, resources=grounding_resources))
     memory_changes: list[dict] = []
     if policy.can("remember") and memory_settings(db_session, org_id, current_user.id)["enabled"]:
         try:
@@ -425,7 +425,7 @@ async def create_hub_advice(
         memory_changes=memory_changes,
         suggested_actions=suggested_actions,
         edit_operations=edit_operations,
-        edit_run=active_edit_run(db_session, persisted["conversation_uuid"], org_id, current_user.id) if edit_run else None,
+        edit_run=active_edit_run(db_session, persisted["conversation_uuid"], org_id, current_user.id) if edit_run or page_run else None,
         questions=questions,
         goal_draft=goal_draft,
     )

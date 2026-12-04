@@ -98,3 +98,79 @@ def test_CH32_follow_up_tags_never_reach_the_learner_and_inline_brackets_stay():
     result = with_reply_emote(AdvisorResult(text="[face:cheer] Nice! Try [this] next.\n[follow-up: What's next?]", model="m"), lambda text: text)
     assert (result.text, result.emote, result.follow_ups) == ("Nice! Try [this] next.", "cheer", ("What's next?",))
     assert with_reply_emote(AdvisorResult(text="Plain answer.", model="m"), lambda text: text).follow_ups == ()
+
+
+# UT-59 run 2: asked for "one new step" in an ordinary chat on her own goal, Coach wrote the step out in prose; on the
+# plan her school gave, it refused but still wrote the steps out. Coach now has the goal's change tools in any chat on
+# the learner's own goal, and none on a plan an organization gave, where it is told not to suggest changes in words.
+
+from src.db.hub import HubConversation, HubEditRun  # noqa: E402
+from src.services.coach.goal_drafts import ASKING  # noqa: E402
+from src.services.coach.page_goal import on_page_goal, propose_on_page_goal  # noqa: E402
+from src.services.goals.coach_tools import CONCLUDE_EDIT_TOOL, GOAL_STEPS_TOOL, goal_edit_tools  # noqa: E402
+from src.tests.test_goal_coach import _hub, _steps  # noqa: E402
+
+_DRAFTING = {"scope": ASKING, "context": "<goal_drafting/>"}
+
+
+def _chat(db):
+    _hub(db)
+    db.add(HubConversation(conversation_uuid="conversation_page", org_id=1, user_id=LEARNER, title="Chat"))
+    db.commit()
+    return "conversation_page"
+
+
+def _new_step():
+    from src.services.goals.coach_tools import parse_goal_tool_call
+
+    return parse_goal_tool_call(GOAL_STEPS_TOOL, _steps({"title": "Choose three places to apply"}))
+
+
+def _step_titles(db, goal_uuid):
+    from src.services.goals import goals
+
+    return [step["title"] for stage in goals.get_goal(db, _user(LEARNER), goal_uuid)["stages"] for step in stage["steps"]]
+
+
+def test_CH34_api_in_an_ordinary_chat_on_their_own_goal_coach_has_the_change_tools_not_just_words():
+    with _session() as db:
+        goal_uuid, _ = _personal(db)
+        target = session_target(db, LEARNER, _Hint(goal_uuid))
+        page = on_page_goal(db, _DRAFTING, target, _Hint(goal_uuid), LEARNER)
+        names = [tool["name"] for tool in goal_edit_tools("openai", page["scope"])]
+        assert GOAL_STEPS_TOOL in names and CONCLUDE_EDIT_TOOL not in names
+        assert "never write the suggested steps" in page["context"] and "Why this career?" in page["context"]
+
+
+def test_CH34_api_a_step_coach_suggests_in_chat_is_a_change_card_and_nothing_changes_until_they_add_it():
+    with _session() as db:
+        goal_uuid, _ = _personal(db)
+        conversation = _chat(db)
+        before = _step_titles(db, goal_uuid)
+        cards, run = propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=session_target(db, LEARNER, _Hint(goal_uuid)),
+                                          conversation_uuid=conversation, operations=[_new_step()], resources=[])
+        assert [card["type"] for card in cards] == ["add_goal_steps"] and run["scope"]["target_uuid"] == goal_uuid
+        assert _step_titles(db, goal_uuid) == before
+        # A reply with no change starts nothing.
+        assert propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=None, conversation_uuid=conversation, operations=[_new_step()], resources=[]) == ([], None)
+
+
+def test_CH35_api_on_a_plan_an_organization_gave_coach_gets_no_change_tools_and_is_told_not_to_suggest_in_words():
+    with _session() as db:
+        given = _given_plan(db)
+        page = on_page_goal(db, _DRAFTING, session_target(db, LEARNER, _Hint(given.goal_uuid)), _Hint(given.goal_uuid), LEARNER)
+        names = [tool["name"] for tool in goal_edit_tools("openai", page["scope"])]
+        assert GOAL_STEPS_TOOL not in names
+        assert "Never suggest changes to it" in page["context"] and "not even as examples" in page["context"]
+
+
+def test_CH35_api_a_change_card_coach_makes_anyway_on_a_plan_an_organization_gave_is_dropped_and_nothing_starts():
+    with _session() as db:
+        given = _given_plan(db)
+        conversation = _chat(db)
+        before = _step_titles(db, given.goal_uuid)
+        # Even naming the plan as if it were the page's own goal gets no card and no planning session.
+        forged = {"goal_uuid": given.goal_uuid, "title": "Find your path"}
+        assert propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=forged, conversation_uuid=conversation, operations=[_new_step()], resources=[]) == ([], None)
+        assert db.exec(select(HubEditRun)).all() == []
+        assert _step_titles(db, given.goal_uuid) == before
