@@ -23,7 +23,7 @@ from src.db.portfolio_records import (
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.db.portfolio_people import PersonAccess, PersonLink
-from src.services import interest_quiz, people_access, picture_sort, portfolio_quotes as quote_asks
+from src.services import interest_quiz, pathway_profiler, people_access, picture_sort, portfolio_quotes as quote_asks
 from src.services import portfolio_held_imports as held_imports
 from src.services import portfolio_display, portfolio_identity, portfolio_imports as imports, portfolio_records as records, portfolio_results as results
 
@@ -207,6 +207,40 @@ async def api_picture_sort(current_user: PublicUser = User, db_session: Session 
 async def api_take_picture_sort(payload: SortAnswers, current_user: PublicUser = User, db_session: Session = Db):
     """Scores one answer per card (0 no, 1 not sure, 2 yes), saves the result to "What I'm like" and returns matching careers."""
     return picture_sort.take(payload.answers, current_user, db_session)
+
+
+class ProfilerAnswers(BaseModel):
+    answers: dict
+
+
+class PlanningWorries(BaseModel):
+    picked: list[str] = []
+    other: str = ""
+
+
+@router.get("/me/pathway-profiler")
+async def api_pathway_profiler(current_user: PublicUser = User, db_session: Session = Db):
+    """The pathway profiler in this learner's card order, and their Pathway result if they've taken it."""
+    return pathway_profiler.latest(current_user, db_session)
+
+
+@router.post("/me/pathway-profiler")
+async def api_take_pathway_profiler(payload: ProfilerAnswers, current_user: PublicUser = User, db_session: Session = Db):
+    """Scores the ratings, saves the Pathway result to "What I'm like" and the picked strengths to Strengths."""
+    return pathway_profiler.take(payload.answers, current_user, db_session)
+
+
+@router.get("/me/planning-worries")
+async def api_planning_worries(current_user: PublicUser = User, db_session: Session = Db):
+    """What the learner finds hard about planning: theirs alone (and Coach's), never shown to staff (PN-81)."""
+    from src.db.users import User as UserRow
+
+    return pathway_profiler.worries_of(db_session.get(UserRow, current_user.id))
+
+
+@router.put("/me/planning-worries")
+async def api_save_planning_worries(payload: PlanningWorries, current_user: PublicUser = User, db_session: Session = Db):
+    return pathway_profiler.save_worries(payload.model_dump(), current_user, db_session)
 
 
 @router.post("/me/results")
