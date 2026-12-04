@@ -8,6 +8,7 @@ until the new one is finished.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -20,6 +21,7 @@ from src.db.learning import LearningActivity, LearningRun, LearningRunStatus
 from src.db.users import PublicUser, User
 from src.services.coach import activity_thread as thread
 from src.services.coach import activity_turns as turns
+from src.services.coach.activity_fill import pick_fill
 from src.services.coach.activity_script import script_of
 from src.services.goals import access
 from src.services.goals.goals import step_or_404
@@ -91,6 +93,14 @@ def _first_name(db: Session, user_id: int) -> str:
     return (user.first_name or "").strip() if user else ""
 
 
+NOTHING_FILLED = "I couldn't put that on the card. Tap your answer on the card, then Done."
+_CARD_CLAIM = re.compile(r"\b(put|added|add|filled|fill|marked|picked|checked)\b[^.!?]*\bcard\b", re.IGNORECASE)
+
+
+def _claims_card(reply: str) -> bool:
+    return bool(_CARD_CLAIM.search(reply or ""))
+
+
 async def _say(db: Session, user_id: int, script: dict, state: dict, text: str) -> dict:
     """The learner types in the chat: Coach answers, and may fill the live card, show a card again or move on."""
     beat = thread.current(script, state)
@@ -114,7 +124,9 @@ async def _say(db: Session, user_id: int, script: dict, state: dict, text: str) 
             state["asked_again"].append(beat["id"])
         else:
             fill = (fill if card.get("keeps") == "short" and isinstance(fill, str) and fill.strip() else text)
-    elif not card or card["type"] not in turns.FILLABLE or not card.get("coach_can_fill"):
+    elif card and card["type"] in turns.FILLABLE and card.get("coach_can_fill"):
+        fill = pick_fill(card, fill, text, state.get("answers", {}).get(beat["id"]))
+    else:
         fill = None
     filled = False
     if fill not in (None, "", []) or (turn.comment and card and card["type"] == "scale"):
@@ -123,7 +135,11 @@ async def _say(db: Session, user_id: int, script: dict, state: dict, text: str) 
             filled = True
         except HTTPException:
             filled = False
-    thread.push(state, kind="coach", text=turn.reply, face=turn.face)
+    reply = turn.reply
+    if card and card["type"] in turns.FILLABLE and not filled and _claims_card(reply):
+        # Coach said it put something on the card but nothing fit: never tell the learner it's there when it isn't.
+        reply = NOTHING_FILLED
+    thread.push(state, kind="coach", text=reply, face=turn.face)
     if filled:
         thread.push(state, kind="card", beat_id=beat["id"], mark="filled")
     elif turn.show and thread.shown(state, turn.show):

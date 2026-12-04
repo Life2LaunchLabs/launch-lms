@@ -41,7 +41,9 @@ export default function PreviewCard({ beat, value, comment, live, filled, mark, 
       const next = picked.includes(choice) ? picked.filter((item) => item !== choice) : [...picked, choice]
       if (!card.max_picks || next.length <= card.max_picks) onAnswer(next)
     }
-    body = <div className="flex flex-wrap gap-2">{choices.map((choice) => <QuestionChip key={choice} label={choice} selected={picked.includes(choice)} onToggle={live ? () => toggle(choice) : undefined} />)}</div>
+    // An option the learner named in the chat (own options on) sits after the builder's choices (CH-81).
+    const shown = [...choices, ...picked.filter((item) => !choices.includes(item))]
+    body = <div className="flex flex-wrap gap-2">{shown.map((choice) => <QuestionChip key={choice} label={choice} selected={picked.includes(choice)} onToggle={live ? () => toggle(choice) : undefined} />)}</div>
   } else if (card.type === 'sort') {
     const order = Array.isArray(value) && value.length === choices.length ? value : choices
     const move = (from: number, to: number) => { const next = [...order]; const [item] = next.splice(from, 1); next.splice(to, 0, item); onAnswer(next) }
