@@ -229,3 +229,94 @@ def test_ch85_the_builder_chooses_what_coach_may_draw_on():
 
 def test_ch83_the_starter_script_lists_its_one_question_as_an_answer():
     assert [row["type"] for row in answers(starter_script("Anything"))] == ["own_words"]
+
+
+# CO-7 (DEV-307): the result card. Building it is part of building the script, so CH-70's people rules cover it; the
+# test below tries saving a result card as staff who can't build plans all the same.
+
+
+def _result_script(db, uuid):
+    script = deepcopy(_get(db, BUILDER, uuid)["script"])
+    scale = {"id": "feel", "kind": "ask", "title": "How the future feels", "lines": ["How does the future feel?"],
+             "card": {"type": "scale", "scale": {"steps": 5}, "comment": "Why it feels that way"}}
+    script["beats"][2:2] = [_ask(), scale]
+    return script
+
+
+def test_ch86_a_new_coach_activity_has_a_result_card_showing_its_question():
+    with _session() as db:
+        script = _get(db, BUILDER, _coach_step(db))["script"]
+        ask = next(beat for beat in script["beats"] if beat["kind"] == "ask")
+        assert script["result"]["title"] == "My inner world"
+        assert [(section["answer"], section["look"]) for section in script["result"]["sections"]] == [(ask["id"], "words")]
+
+
+def test_ch86_sections_are_made_from_answers_and_kept_in_the_order_they_are_put_on_the_card():
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        script["result"]["sections"] = [
+            {"id": "s_feel", "label": "How the future feels", "answer": "feel", "look": "gauge", "quote": "feel:comment"},
+            {"id": "s_mind", "label": "On your mind", "answer": "ask_1", "look": "chips"},
+        ]
+        saved = _save(db, BUILDER, uuid, script)["script"]["result"]["sections"]
+        assert [section["id"] for section in saved] == ["s_feel", "s_mind"]
+        script["result"]["sections"].reverse()
+        saved = _save(db, BUILDER, uuid, script)["script"]["result"]["sections"]
+        assert [section["id"] for section in saved] == ["s_mind", "s_feel"]
+
+
+def test_ch86_a_section_goes_when_its_question_is_taken_out_of_the_script():
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        script["result"]["sections"] = [{"id": "s_feel", "answer": "feel", "look": "number", "quote": "feel:comment"}]
+        script["beats"][3]["card"]["comment"] = ""
+        saved = _save(db, BUILDER, uuid, script)["script"]["result"]["sections"]
+        assert saved == [{"id": "s_feel", "label": "", "answer": "feel", "look": "number", "quote": None}]
+        script["beats"] = [beat for beat in script["beats"] if beat["id"] != "feel"]
+        assert _save(db, BUILDER, uuid, script)["script"]["result"]["sections"] == []
+
+
+def test_ch87_a_rating_with_a_comment_lists_the_comment_as_an_answer_of_its_own():
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        rows = _save(db, BUILDER, uuid, script)["answers"]
+        assert {"beat_id": "feel:comment", "question": "Why it feels that way", "type": "comment"} in rows
+
+
+@pytest.mark.parametrize("answer,look", [("feel", "chips"), ("feel", "words"), ("ask_1", "gauge"), ("feel:comment", "number")])
+def test_ch87_looks_that_dont_fit_the_answer_are_turned_off(answer, look):
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        script["result"]["sections"] = [{"id": "s", "answer": answer, "look": look}]
+        assert _status(lambda: _save(db, BUILDER, uuid, script)) == 422
+
+
+def test_ch87_a_section_quotes_only_another_answer_in_the_learners_own_words():
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        script["result"]["sections"] = [{"id": "s", "answer": "feel", "look": "gauge", "quote": "ask_1"}]
+        assert _status(lambda: _save(db, BUILDER, uuid, script)) == 422
+        script["result"]["sections"] = [{"id": "s", "answer": "feel:comment", "look": "words", "quote": "feel:comment"}]
+        assert _status(lambda: _save(db, BUILDER, uuid, script)) == 422
+
+
+def test_ch87_there_are_no_settings_for_the_card_as_a_whole_beyond_its_title():
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        script["result"]["theme"] = "dark"
+        assert _status(lambda: _save(db, BUILDER, uuid, script)) == 422
+
+
+def test_ch86_staff_without_build_plans_cannot_change_the_result_card():
+    with _session() as db:
+        uuid = _coach_step(db)
+        script = _result_script(db, uuid)
+        script["result"]["sections"] = []
+        assert _status(lambda: _save(db, OTHER, uuid, script)) == 403
+        assert len(_get(db, BUILDER, uuid)["script"]["result"]["sections"]) == 1

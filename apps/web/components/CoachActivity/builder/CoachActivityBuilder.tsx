@@ -13,9 +13,9 @@ import BeatCanvas from './BeatCanvas'
 import BeatSidebar from './BeatSidebar'
 import { CoachBrief, CoachStyleSidebar } from './CoachTab'
 import PreviewOverlay from './PreviewOverlay'
-import ResultAnswers from './ResultTab'
+import { ResultAnswers, ResultCardEditor, ResultSectionSidebar } from './ResultTab'
 import ScriptRail from './ScriptRail'
-import { answersOf, copyBeat, forSave, moveBeat, newBeat, removeBeat } from './script'
+import { answersOf, copyBeat, forSave, moveBeat, newBeat, newSection, removeBeat, resultForSave } from './script'
 
 type Tab = 'script' | 'result' | 'coach'
 type SaveState = 'saved' | 'saving' | 'unsaved' | 'failed'
@@ -68,8 +68,9 @@ export default function CoachActivityBuilder({ initial }: { initial: CoachActivi
   const token = session?.data?.tokens?.access_token
   const orgId = Number(initial.template.org_id)
   const [title, setTitle] = useState(initial.title)
-  const [script, setScript] = useState<CoachScript>(initial.script)
+  const [script, setScript] = useState<CoachScript>(() => { const result = resultForSave(initial.script); return { ...initial.script, result: { ...result, title: result.title || initial.title } } })
   const [selected, setSelected] = useState(0)
+  const [section, setSection] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('script')
   const [previewing, setPreviewing] = useState(false)
   const [picking, setPicking] = useState<'picture' | 'video' | null>(null)
@@ -83,6 +84,10 @@ export default function CoachActivityBuilder({ initial }: { initial: CoachActivi
   const setBeats = (next: ScriptBeat[], select?: number) => { setScript((now) => ({ ...now, beats: next })); if (select !== undefined) setSelected(Math.max(0, select)) }
   const changeBeat = (next: ScriptBeat) => setBeats(beats.map((item, index) => index === at ? next : item))
   const add = (kind: ScriptBeat['kind']) => { setBeats([...beats, newBeat(kind)], beats.length); setTab('script') }
+  const result = script.result
+  const setResult = (next: CoachScript['result']) => setScript((now) => ({ ...now, result: next }))
+  const onCard = useMemo(() => new Set(result.sections.map((item) => item.answer)), [result])
+  const addSection = (answer: (typeof answers)[number]) => { const made = newSection(answer); setResult({ ...result, sections: [...result.sections, made] }); setSection(made.id) }
   const leave = async (href: string) => { if (save.state !== 'saved') await save.flush(); if (href) router.push(href) }
   const publish = async () => { if (await save.flush() && planHref) router.push(`${planHref}?publish=1`) }
 
@@ -90,7 +95,7 @@ export default function CoachActivityBuilder({ initial }: { initial: CoachActivi
   const tabs: { key: Tab; label: string }[] = [{ key: 'script', label: tr('coach.builder.tab_script', 'Script') }, { key: 'result', label: tr('coach.builder.tab_result', 'Result') }, { key: 'coach', label: tr('coach.builder.tab_coach', 'Coach') }]
 
   const middle = tab === 'coach' ? <CoachBrief coach={script.coach} onChange={(coach) => setScript((now) => ({ ...now, coach }))} />
-    : tab === 'result' ? <div className="mx-auto w-full max-w-[560px] rounded-[20px] border border-dashed border-border bg-card p-6 text-center text-[15px] text-muted-foreground">{tr('coach.builder.result_note', 'The result card learners get at the end is made from these answers.')}</div>
+    : tab === 'result' ? <ResultCardEditor script={script} answers={answers} selected={section} onSelect={setSection} onChange={setResult} />
     : beat ? <BeatCanvas beat={beat} onChange={changeBeat} onPickMedia={() => setPicking('picture')} actions={{
       up: at > 0 ? () => setBeats(moveBeat(beats, at, at - 1), at - 1) : undefined,
       down: at < beats.length - 1 ? () => setBeats(moveBeat(beats, at, at + 1), at + 1) : undefined,
@@ -99,7 +104,9 @@ export default function CoachActivityBuilder({ initial }: { initial: CoachActivi
     }} />
     : <p className="mx-auto max-w-[420px] pt-10 text-center text-[15px] text-muted-foreground">{tr('coach.builder.empty', 'The script is empty. Add a beat to start.')}</p>
   const side = tab === 'coach' ? <CoachStyleSidebar coach={script.coach} onChange={(coach) => setScript((now) => ({ ...now, coach }))} />
-    : tab === 'result' ? <ResultAnswers answers={answers} />
+    : tab === 'result' ? <ResultSectionSidebar section={result.sections.find((item) => item.id === section)} answers={answers}
+      onChange={(next) => setResult({ ...result, sections: result.sections.map((item) => item.id === next.id ? next : item) })}
+      onRemove={() => { setResult({ ...result, sections: result.sections.filter((item) => item.id !== section) }); setSection(null) }} />
     : beat ? <BeatSidebar beat={beat} onChange={changeBeat} onPickMedia={setPicking} /> : null
 
   return <div className="flex min-h-dvh w-full min-w-0 flex-col bg-background text-foreground lg:h-dvh" data-coach-builder>
@@ -124,8 +131,9 @@ export default function CoachActivityBuilder({ initial }: { initial: CoachActivi
       {save.state === 'failed' && save.error ? <p role="alert" className="border-b border-border bg-destructive/10 px-5 py-2 text-[13px] text-destructive">{save.error}</p> : null}
       <div className="grid min-h-0 flex-1 lg:grid-cols-[280px_minmax(0,1fr)_300px]">
         <aside className="border-b border-border p-3 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-3 lg:pt-5">
-          <ScriptRail beats={beats} selected={tab === 'script' ? at : -1} onSelect={(index) => { setSelected(index); setTab('script') }}
-            onMove={(from, to) => setBeats(moveBeat(beats, from, to), to)} onAdd={add} />
+          {tab === 'result' ? <ResultAnswers answers={answers} onCard={onCard} onAdd={addSection} />
+            : <ScriptRail beats={beats} selected={tab === 'script' ? at : -1} onSelect={(index) => { setSelected(index); setTab('script') }}
+              onMove={(from, to) => setBeats(moveBeat(beats, from, to), to)} onAdd={add} />}
         </aside>
         <main className="min-w-0 bg-foreground/[0.03] px-4 py-6 lg:overflow-y-auto lg:px-8 lg:py-10" aria-label={tabs.find((item) => item.key === tab)?.label}>{middle}</main>
         <aside className="border-t border-border p-5 lg:overflow-y-auto lg:border-l lg:border-t-0" aria-label={tr('coach.builder.settings', 'Settings')}>{side}</aside>

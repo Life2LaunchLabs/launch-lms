@@ -1,11 +1,11 @@
-import type { AskBeat, CoachScript, ScriptBeat } from '@services/coach/activityScript'
+import type { AnswerValue, AskBeat, CoachScript, ScriptBeat } from '@services/coach/activityScript'
 import { tr } from '@/lib/tr'
 
 /**
  * Preview's player (CH-90): plays the script as a sample learner, entirely in the browser, so nothing is saved to a
  * real learner. Lines are said exactly as written (CH-76); where Coach would answer in its own words, Preview says so.
  */
-export type Answer = string | string[] | number | Record<string, string>
+export type Answer = AnswerValue
 export type ThreadItem =
   | { id: string; kind: 'coach'; text: string }
   | { id: string; kind: 'learner'; text: string }
