@@ -61,6 +61,12 @@ def _step_due(step: dict, stage_start: date | None, stage_due: date | None) -> d
     if step.get("due_week") and stage_start:
         due = stage_start + timedelta(days=7 * int(step["due_week"]) - 1)
         return min(due, stage_due) if stage_due else due
+    fixed = (step.get("config") or {}).get("due_date")
+    if fixed:
+        try:
+            return date.fromisoformat(str(fixed)[:10])
+        except ValueError:
+            return None
     return None
 
 
@@ -68,9 +74,12 @@ def step_fields(db: Session, goal: Goal, spec: dict) -> dict:
     """A live step's content from a template document step: its type, text, config and what it links to."""
     from src.services.goals.credit import requirement_links
 
+    spec = _current(db, goal, spec)
     kind = step_type(spec["type"])
     config = kind.validate_config(spec.get("config"))
     references = kind.resolve(db, config, goal.org_id)
+    # Marks for builders (PB-40) stay on the plan; a learner's goal carries none.
+    config.pop("moved", None)
     return {
         "type": kind.key, "title": spec["title"], "description": spec.get("description") or "",
         "config": config, "materials": list(spec.get("materials") or []),
@@ -79,6 +88,27 @@ def step_fields(db: Session, goal: Goal, spec: dict) -> dict:
         "requirement_links": requirement_links(db, goal.org_id, list(spec.get("requirement_node_uuids") or [])),
         "activity_id": references.get("activity_id"), "badge_template_id": references.get("badge_template_id"), "template_key": spec.get("key"),
     }
+
+
+def _current(db: Session, goal: Goal, spec: dict) -> dict:
+    """A step sent in a type from before v0.13.0 (Coach, the connector, older JSON) in today's shape (C-1)."""
+    from src.services.goals.step_kinds import convert_spec, decision_activity, is_legacy
+
+    if not is_legacy(spec):
+        return spec
+    spec = convert_spec(spec)
+    decision = spec.pop("decision", None)
+    spec.pop("badge_changes", None)
+    if decision is not None:
+        from src.services.orgs.owner import owner_org
+
+        org_id = goal.org_id or (owner_org(db).id if owner_org(db) else None)
+        activity = decision_activity(db, decision, spec.get("title") or "Decision", int(org_id or 0), None)
+        spec["config"] = {"activity_uuid": activity.activity_uuid}
+    # A step made now is today's kind from the start: nothing for a builder to confirm.
+    if isinstance(spec.get("config"), dict):
+        spec["config"].pop("moved", None)
+    return spec
 
 
 def build_step(db: Session, goal: Goal, stage: GoalStage | None, spec: dict, position: int, *, due_date: date | None = None) -> GoalStep:

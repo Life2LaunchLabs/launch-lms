@@ -130,7 +130,7 @@ function Intro({ quiz, resume, onStart, sortHref }: { quiz: InterestQuiz; resume
   </section>
 }
 
-function Question({ quiz, answers, saving, onAnswer, onBack }: { quiz: InterestQuiz; answers: number[]; saving: boolean; onAnswer: Answer; onBack: () => void }) {
+export function Question({ quiz, answers, saving, onAnswer, onBack }: { quiz: InterestQuiz; answers: number[]; saving: boolean; onAnswer: Answer; onBack: () => void }) {
   const at = Math.min(answers.length, quiz.items.length - 1)
   const item = quiz.items[at]
   const done = answers.length / quiz.items.length

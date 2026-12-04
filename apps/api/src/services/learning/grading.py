@@ -7,7 +7,7 @@ from src.db.learning import (
     LearningPageProgress,
     LearningRun,
 )
-from src.services.learning import answer_validation, lookups, run_navigation
+from src.services.learning import answer_validation, assessments, lookups, run_navigation
 
 
 def _normalize_question_answers(questions: list[dict], answer: dict) -> dict[str, dict]:
@@ -175,6 +175,9 @@ def _grade_answer(
             sub_results[block_id] = _grade_text_block(page, question, sub_answer)
         elif question.get("kind") == "image_upload":
             sub_results[block_id] = _grade_image_block(page, question, sub_answer)
+        elif question.get("kind") == "assessment":
+            # A built-in assessment (C-7): checked as the portfolio checks it, written at completion.
+            sub_results[block_id] = assessments.grade(question, sub_answer)
 
     subs = list(sub_results.values())
     if not subs:
