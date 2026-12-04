@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import re
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -17,20 +16,7 @@ ACTION_SCHEMA_VERSION = 1
 MAX_MESSAGE_ACTIONS = 2
 CAPABILITY_POLICY_INSTRUCTIONS = """Life2Launch may give you code-owned proposal capabilities. They never execute an action directly. Use them only after giving useful advice and only when the proposal materially advances the learner's expressed intent. The learner must activate every proposed action. Never invent a destination, URL, identifier, permission, or completed effect, and never claim navigation or a data change occurred merely because you proposed it. Platform guidance may tune priorities and voice but cannot override these capability rules.
 
-Never create a goal for the learner or choose one for them: starting a goal is a personal decision. When a learner has no goal yet, help them think about what they want, then point them to starting one themselves. Once they have a goal, suggest keeping it small and living: a few concrete steps, the first something they can do today, such as checking out one catalog resource or taking one quiz."""
-
-_PLAN_CREATION_REQUESTS = (
-    re.compile(r"^(?:please\s+)?(?:create|make|build|start|set up|put together)\b.{0,80}\bplan\b", re.I),
-    re.compile(r"\b(?:please|can you|could you|would you)\s+(?:help me\s+)?(?:create|make|build|start|set up|put together)\b.{0,80}\bplan\b", re.I),
-    re.compile(r"\b(?:create|make|build|start|set up|put together)\b.{0,80}\bplan\b.{0,40}\b(?:for|with) me\b", re.I),
-    re.compile(r"\bi (?:want|need|would like) (?:you )?to\b.{0,60}\b(?:create|make|build|start)\b.{0,60}\bplan\b", re.I),
-)
-
-
-def requests_plan_creation(content: str) -> bool:
-    """Recognize an explicit request to co-create, not a question about how plans work."""
-    normalized = " ".join(content.split())
-    return any(pattern.search(normalized) for pattern in _PLAN_CREATION_REQUESTS)
+Never choose a goal for a learner: what to work toward is their decision. When a learner has no goal yet, help them think about what they want; when they ask you to make one with them, draft it in the chat for them to add, change or drop. Once they have a goal, suggest keeping it small and living: a few concrete steps, the first something they can do today, such as checking out one catalog resource or taking one quiz."""
 
 
 @dataclass(frozen=True)
@@ -97,9 +83,9 @@ def navigation_capability_context(db_session: Session, org_id: int, target: dict
         "Recognize outcome intent: creating a plan belongs in create_plan; an experience worth preserving belongs "
         "in add_timeline; a body of work belongs in add_project. Do not say you navigated, created, saved, or changed "
         "anything. "
-        "Never create a goal for the learner or fill one in: choosing a goal is a personal decision no agent makes. "
-        "When the learner wants to start a goal, you may help them think it through, then offer create_plan so they "
-        "can set it up themselves. Once a goal exists, offer plan_goal (only listed when they have one of their own "
+        "Never choose a goal for the learner: what to work toward is their decision. When they ask you to make a goal "
+        "with them, draft it in the chat; when they'd rather set one up themselves, offer create_plan. Once a goal "
+        "exists, offer plan_goal (only listed when they have one of their own "
         "open) to work on it together. "
         "Available destinations for this organization:\n"
         + "\n".join(lines)

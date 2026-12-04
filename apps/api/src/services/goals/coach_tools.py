@@ -63,12 +63,16 @@ _SETTINGS = _schema({
 
 
 def goal_edit_tools(provider: str, scope_kind: str | None) -> list[dict]:
+    from src.services.coach.goal_drafts import ASKING, DRAFTING, goal_draft_tools
+
     kind = scope(scope_kind)
+    if kind in {ASKING, DRAFTING}:
+        return goal_draft_tools(provider, kind)
     if kind not in {"new_goal", "goal"}:
         return []
     definitions = []
-    # Coach never writes a new goal: starting one is the learner's own decision. Runs begun before
-    # that rule (scope new_goal) can only be concluded.
+    # A new goal is made in chat as a draft the learner adds (services/coach/goal_drafts.py, CH-60).
+    # Runs begun for one in a focused session (scope new_goal) can only be concluded.
     if kind == "goal":
         definitions.append((
             GOAL_STAGES_TOOL,
@@ -224,6 +228,10 @@ def _parse_steps(arguments: dict) -> list[dict]:
 
 
 def parse_goal_tool_call(name: str, arguments: dict) -> dict | None:
+    from src.services.coach.goal_drafts import TOOLS, parse_goal_draft_call
+
+    if name in TOOLS:
+        return parse_goal_draft_call(name, arguments)
     if name == GOAL_STAGES_TOOL:
         stages = []
         for raw in (arguments.get("stages") or [])[:MAX_STAGES]:

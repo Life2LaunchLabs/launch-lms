@@ -121,6 +121,7 @@ def _parts() -> list[Part]:
         Part("coach/forgotten", "hubmemorydeletion", "user_id",
              note="When you had Coach forget a fact. Only a one-way key is kept, never the words."),
         Part("coach/questions", "hubquestion", "user_id"),
+        Part("coach/goal_drafts", "hubgoaldraft", "user_id", note="Goals Coach drafted with you, and whether you added them."),
         # Resources
         Part("resources/saved", "usersavedresource", "user_id"),
         Part("resources/my_channels", "userresourcechannel", "user_id"),

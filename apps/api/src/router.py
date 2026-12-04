@@ -31,6 +31,7 @@ from src.routers import (
     hub_launch,
     hub_next,
     hub_questions,
+    coach_goal_drafts,
     insights,
     instance,
     media,
@@ -223,6 +224,12 @@ v1_router.include_router(
 )
 v1_router.include_router(
     hub_questions.router,
+    prefix="/hub",
+    tags=["hub"],
+    dependencies=[Depends(get_non_api_token_user)],
+)
+v1_router.include_router(
+    coach_goal_drafts.router,
     prefix="/hub",
     tags=["hub"],
     dependencies=[Depends(get_non_api_token_user)],

@@ -128,7 +128,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       if (!alive.current || load !== loadSequence.current) return
       const restored = conversation.messages.map((message) => ({
         id: message.id, role: message.role, content: message.content, resources: message.resources, resourceLabel: message.resource_label,
-        searchQuery: message.search_query, createdAt: message.created_at, memories: message.memories, page_context: message.page_context, suggestedActions: message.suggested_actions, questions: message.questions, emote: message.emote,
+        searchQuery: message.search_query, createdAt: message.created_at, memories: message.memories, page_context: message.page_context, suggestedActions: message.suggested_actions, questions: message.questions, goal_draft: message.goal_draft, emote: message.emote,
       }))
       setMessages(restored)
       setConversationUuid(conversation.conversation_uuid)
@@ -342,7 +342,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         transcriptResources.forEach((resource) => introducedResourceUuidsRef.current.add(resource.resource_uuid))
         setMessages([...previousMessages,
           userMessage(response.user_message_uuid, response.user_message_created_at, { memories: response.memory_changes, page_context: response.page_context }),
-          { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions, emote: response.emote, followUps: response.follow_ups },
+          { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions, goal_draft: response.goal_draft, emote: response.emote, followUps: response.follow_ups },
         ])
         setContextResources((current) => addHubContextResources(current, response.resources))
         hub?.setEditOperations((current) => mergePendingHubEditOperations(current, response.edit_operations || [], response.edit_run || hub.editRun))
