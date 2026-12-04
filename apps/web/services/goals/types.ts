@@ -24,7 +24,7 @@ export interface UploadSlot { key: string; label: string; kinds: Array<'image' |
 export interface UploadConfig { slots: UploadSlot[] }
 export interface WriteConfig { prompt?: string; max_words?: number }
 /** A built-in activity (C-7) names the assessment its one page asks. */
-export interface ActivityConfig { activity_uuid: string; builtin?: 'interest_quiz' | 'picture_sort' | 'pathway_profiler' | null }
+export interface ActivityConfig { activity_uuid: string; builtin?: 'interest_quiz' | 'picture_sort' | 'pathway_profiler' | null; /** A coach activity (CO-6): Coach runs a script of beats. */ coach?: boolean | null }
 export interface EventConfig { date?: string; start_time?: string; end_time?: string; place?: string; url?: string; rsvp?: boolean }
 /** A badge step: done when the learner holds the badge of this plan. */
 export interface BadgeConfig { template_uuid: string }
