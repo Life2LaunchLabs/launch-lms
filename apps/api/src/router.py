@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from src.routers import accessibility as accessibility_router_module
+from src.routers import coach_tips as coach_tips_router_module
 from src.routers import notifications as notifications_router_module
 from src.routers import account_emails as account_emails_router_module
 from src.routers import (
@@ -30,6 +31,7 @@ from src.routers import (
     hub_launch,
     hub_next,
     hub_questions,
+    coach_goal_drafts,
     insights,
     instance,
     media,
@@ -108,6 +110,7 @@ async def get_non_api_token_user(user = Depends(get_current_user)):
 
 # API Routes
 v1_router.include_router(accessibility_router_module.router, dependencies=[Depends(get_non_api_token_user)])
+v1_router.include_router(coach_tips_router_module.router, dependencies=[Depends(get_non_api_token_user)])
 v1_router.include_router(notifications_router_module.router, dependencies=[Depends(get_non_api_token_user)])
 v1_router.include_router(notifications_router_module.public_router)
 v1_router.include_router(account_emails_router_module.router, dependencies=[Depends(get_non_api_token_user)])
@@ -221,6 +224,12 @@ v1_router.include_router(
 )
 v1_router.include_router(
     hub_questions.router,
+    prefix="/hub",
+    tags=["hub"],
+    dependencies=[Depends(get_non_api_token_user)],
+)
+v1_router.include_router(
+    coach_goal_drafts.router,
     prefix="/hub",
     tags=["hub"],
     dependencies=[Depends(get_non_api_token_user)],

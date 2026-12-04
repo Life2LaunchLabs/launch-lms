@@ -1,6 +1,7 @@
 from sqlmodel import Session, SQLModel, create_engine
 
 from src.db.hub import (
+    HubGoalDraft,
     HubQuestion,
     HubConversation,
     HubConversationMessage,
@@ -27,6 +28,7 @@ def _session(monkeypatch):
         HubConversation.__table__,
         HubConversationMessage.__table__,
         HubQuestion.__table__,
+        HubGoalDraft.__table__,
         HubConversationMessageResource.__table__,
         HubConversationResource.__table__,
         HubMemoryPreference.__table__,

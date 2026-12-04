@@ -32,3 +32,17 @@ export function coachFaceSrc(emote: CoachEmote | string | null | undefined, set?
   const pack = set && missingRequiredEmotes(set).length === 0 ? set : DEFAULT_COACH_SET
   return pack[wanted] || pack.idle || DEFAULT_COACH_SET.idle
 }
+
+/** The faces Coach can pick for a reply; the app picks the rest at fixed moments (CH-52). */
+export const REPLY_EMOTES = ['idle', 'talk', 'curious', 'cheer'] as const
+
+/**
+ * Coach's face in a conversation (CH-52): thinking while Coach replies, oops when Coach couldn't respond, otherwise
+ * the face Coach picked for its latest reply (idle if it picked none).
+ */
+export function coachFace(sending: boolean, error: string, messages: readonly { role: string; emote?: string | null }[]): CoachEmote {
+  if (sending) return 'thinking'
+  if (error) return 'oops'
+  const last = [...messages].reverse().find((message) => message.role === 'assistant')?.emote
+  return last && (REPLY_EMOTES as readonly string[]).includes(last) ? last as CoachEmote : 'idle'
+}

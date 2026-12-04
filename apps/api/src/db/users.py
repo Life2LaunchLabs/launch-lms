@@ -60,9 +60,10 @@ class UserRead(UserBase):
     is_superadmin: bool = False
 
 
-# Keys of ``User.details`` that are the person's own: accessibility and email settings, the account's phone number
-# and its Google sign-in state (PF-3). Other people never see them.
-PRIVATE_DETAILS = ("accessibility", "email_notifications", "phone", "google_sign_in")
+# Keys of ``User.details`` that are the person's own: accessibility and email settings, the account's phone number,
+# its Google sign-in state (PF-3), the Coach tips they dismissed (CH-24) and what's hard about planning for them (PN-81).
+# Other people never see them.
+PRIVATE_DETAILS = ("accessibility", "email_notifications", "phone", "google_sign_in", "coach_tips", "planning_worries")
 
 
 class UserReadPublic(UserBase):

@@ -18,6 +18,7 @@ from src.services.goals import retired
 from src.services.goals.availability import ordered_steps
 from src.db.portfolio import Portfolio, PortfolioContentStatus, ProfileTrait, ProjectItem, TimelineEntry
 from src.db.users import User
+from src.services import pathway_profiler
 from src.services.learning import learner_details
 
 MAX_CHARS = 4000
@@ -40,9 +41,12 @@ def _filled(item: dict) -> dict:
 def who(db: Session, user_id: int, org_id: int | None = None) -> dict:
     """The portfolio's own words about the learner, plus the organization's learner details; empty when there are none."""
     details = {_clip(item["label"], 60): _clip(item["value"], 200) for item in learner_details.details_for(db, org_id, db.get(User, user_id) if org_id else None)[:12]}
+    # What they find hard about planning (pathway profiler): theirs and Coach's alone, never staff's (PN-81).
+    worries = pathway_profiler.worries_of(db.get(User, user_id))
+    hard = [*worries["labels"], *([_clip(worries["other"], 200)] if worries["other"] else [])]
     portfolio = db.exec(select(Portfolio).where(Portfolio.user_id == user_id)).first()
     if not portfolio:
-        return _filled({"details": details})
+        return _filled({"details": details, "hard_about_planning": hard})
     traits = db.exec(select(ProfileTrait).where(ProfileTrait.portfolio_id == portfolio.id).order_by(ProfileTrait.sort_order, ProfileTrait.id)).all()  # type: ignore[arg-type]
     now = db.exec(select(TimelineEntry).where(TimelineEntry.portfolio_id == portfolio.id, TimelineEntry.is_current == True, TimelineEntry.status != PortfolioContentStatus.ARCHIVED).order_by(TimelineEntry.id)).all()  # type: ignore[arg-type]  # noqa: E712
     projects = db.exec(select(ProjectItem).where(ProjectItem.portfolio_id == portfolio.id, ProjectItem.status != PortfolioContentStatus.ARCHIVED).order_by(ProjectItem.featured.desc(), ProjectItem.id.desc())).all()  # type: ignore[attr-defined, union-attr]
@@ -53,6 +57,7 @@ def who(db: Session, user_id: int, org_id: int | None = None) -> dict:
         "now": [_filled({"title": _clip(item.title, 120), "where": _clip(item.organization, 120), "kind": item.entry_type}) for item in now][:4],
         "projects": [_filled({"title": _clip(item.title, 120), "role": _clip(item.role_label, 80), "summary": _clip(item.summary, 240)}) for item in projects][:4],
         "details": details,
+        "hard_about_planning": hard,
     }
     return _filled(facts)
 

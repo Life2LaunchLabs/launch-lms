@@ -1,3 +1,4 @@
+import type { HubGoalDraft } from '@services/hub/goalDrafts'
 import { getAPIUrl } from '@services/config/config'
 import type { ResourceType } from '@services/resources/resources'
 import type { StepConfigs, StepTypeKey } from '@services/goals/types'
@@ -43,6 +44,10 @@ export type HubAdvisorMessage = {
   resources?: HubAdvisorResource[]
   suggested_actions?: HubSuggestedAction[]
   questions?: HubQuestion[]
+  /** A question or goal draft Coach showed in this reply, while making a goal with the learner (CH-61, CH-62). */
+  goal_draft?: HubGoalDraft | null
+  /** The face Coach picked for this reply (CH-52): idle, talk, curious or cheer. */
+  emote?: string | null
 }
 
 export type HubSuggestedAction = {
@@ -183,6 +188,8 @@ export type HubMemory = {
   last_used_at?: string | null
   relationship?: 'used' | 'created' | 'updated' | 'deleted'
   editable?: boolean
+  /** Only on a fact Coach just changed from a correction in chat: its words before, for Undo (CH-43). */
+  previous_content?: string
 }
 
 export type HubConversationMessage = HubAdvisorMessage & {
@@ -253,6 +260,9 @@ export async function askHubAdvisor(
   startedFrom?: string,
 ): Promise<{
   answer: string
+  emote?: string | null
+  /** Up to three replies the learner can tap instead of typing (CH-32). */
+  follow_ups?: string[]
   page_context?: HubPageReceipt
   usage: { input_tokens: number; output_tokens: number }
   resources: HubAdvisorResource[]
@@ -262,6 +272,7 @@ export async function askHubAdvisor(
   edit_operations: HubEditOperation[]
   edit_run?: HubEditRun | null
   questions?: HubQuestion[]
+  goal_draft?: HubGoalDraft | null
 } & ConversationWriteResult> {
   // The API reconstructs established threads from its owned transcript. Sending only
   // the new turn prevents stale or oversized rendered history from poisoning a retry.

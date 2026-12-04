@@ -3774,7 +3774,7 @@
       "enable": "Enable Coach memory",
       "off": "Memory is off. Your saved memories are retained, but Coach will not use or update them.",
       "what": "What Coach remembers",
-      "edit_any": "You can edit or delete any memory at any time.",
+      "edit_any": "Coach picks these up from your chats so you don’t have to repeat yourself. Fix anything that’s wrong.",
       "clear_all": "Clear all",
       "clear_title": "Clear all Coach memories?",
       "clear_description": "This removes every saved memory for this organization. Conversation history is not deleted.",

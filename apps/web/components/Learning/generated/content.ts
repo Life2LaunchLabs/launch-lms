@@ -381,7 +381,7 @@ export interface QuestionContent {
   categories?: Array<Record<string, any>>
   inputs?: Array<TextInputField>
   /** Kind `assessment`: the built-in one it asks; its result goes to the portfolio. */
-  assessment?: "interest_quiz" | "picture_sort"
+  assessment?: "interest_quiz" | "picture_sort" | "pathway_profiler"
   [key: string]: any
 }
 

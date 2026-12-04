@@ -15,6 +15,12 @@
 .hub-edge-dot--unread { background: #7cc4ff; animation: hub-edge-ping 1.8s ease-out infinite; }
 .hub-edge-grip { width: 4px; height: 40px; border-radius: 4px; background: hsl(var(--border)); }
 .hub-page-strip { position: fixed; z-index: calc(var(--z-nav) + 1); top: var(--hub-top); left: 0; width: var(--hub-strip); bottom: var(--hub-nav); border: 0; padding: 0; background: transparent; cursor: pointer; touch-action: none; }
+/* Coach's spot on a computer (CH-20): centered in the strip beside the page while the tray is closed. */
+.hub-peek { position: fixed; z-index: var(--z-sticky); right: 14px; top: calc(var(--hub-top) + (100dvh - var(--hub-top)) / 2); transform: translateY(-50%); }
+@media (max-width: 767px) { .hub-peek { display: none; } }
+.coach-tip-enter { animation: coach-tip-in .24s ease-out both; }
+@keyframes coach-tip-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .coach-tip-enter { animation: none; } }
 @keyframes hub-edge-ping { 0% { box-shadow: 0 0 0 0 rgb(124 196 255 / .6); } 80%, 100% { box-shadow: 0 0 0 8px rgb(124 196 255 / 0); } }
 
 .hub-resizer { position: fixed; z-index: calc(var(--z-nav) + 2); top: calc(var(--hub-top) + 12px); bottom: 12px; right: calc(var(--hub-pane-width) + 12px); width: 12px; cursor: col-resize; outline: none; touch-action: none; }

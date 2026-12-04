@@ -13,7 +13,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -45,7 +45,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -104,7 +104,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Write your essay, Closes Oct 30" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -180,7 +180,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="waiting" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Upload your resume, Waiting on review" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -227,7 +227,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="retry" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Pick a program, Needs another go" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -266,7 +266,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, After Write your essay" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -307,7 +307,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -362,7 +362,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -437,7 +437,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -469,7 +469,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -528,7 +528,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Write your essay, Closes Oct 30" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -571,7 +571,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="waiting" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Upload your resume, Waiting on review" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -664,7 +664,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="retry" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Pick a program, Needs another go" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -703,7 +703,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, After Write your essay" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -744,7 +744,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -799,7 +799,7 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -874,7 +874,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -906,7 +906,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -965,7 +965,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Write your essay, Closes Oct 30" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1008,7 +1008,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="waiting" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Upload your resume, Waiting on review" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1055,7 +1055,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="retry" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Pick a program, Needs another go" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1154,7 +1154,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, After Write your essay" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -1195,7 +1195,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -1250,7 +1250,7 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -1325,7 +1325,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1357,7 +1357,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -1416,7 +1416,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Write your essay, Closes Oct 30" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1459,7 +1459,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="waiting" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Upload your resume, Waiting on review" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1506,7 +1506,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="retry" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Pick a program, Needs another go" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1545,7 +1545,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, After Write your essay" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:52px;height:56px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:52px;height:52px">
@@ -1599,7 +1599,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -1654,7 +1654,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -1729,7 +1729,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1788,7 +1788,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -1847,7 +1847,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Write your essay, Closes Oct 30" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1890,7 +1890,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="waiting" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Upload your resume, Waiting on review" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1937,7 +1937,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="retry" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Pick a program, Needs another go" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -1976,7 +1976,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, After Write your essay" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -2017,7 +2017,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -2072,7 +2072,7 @@ exports[`a done step, opened 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -2157,7 +2157,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2199,7 +2199,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -2287,7 +2287,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Write your essay, Closes Oct 30" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2373,7 +2373,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="waiting" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Upload your resume, Waiting on review" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2430,7 +2430,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="retry" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-border">
 </span>
 <button type="button" aria-label="Pick a program, Needs another go" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2479,7 +2479,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, After Write your essay" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -2560,7 +2560,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -2634,7 +2634,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -2747,7 +2747,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2779,7 +2779,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -2838,7 +2838,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="Write your essay, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2875,7 +2875,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="Upload your resume, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2914,7 +2914,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="Pick a program, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -2946,7 +2946,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -2999,7 +2999,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="locked" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Opens Dec 1" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-0 grid place-items-center rounded-full transition-[width,height] bg-muted text-muted-foreground" style="width:44px;height:44px">
@@ -3054,7 +3054,7 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="started" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes" aria-expanded="true" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:52px;height:56px">
 <span class="absolute left-0 top-1 rounded-full" style="width:52px;height:52px;background:linear-gradient(to right, hsl(var(--edge)) 0 100.0%, var(--plan-edge) 100.0% 100%)">
@@ -3165,7 +3165,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-list" data-step-shell="list" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-list" data-step-shell="list" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="List three programs, Done Sep 10" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -3197,7 +3197,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 </li>
-<li id="step-visit" data-step-shell="visit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-visit" data-step-shell="visit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Visit a campus, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -3256,7 +3256,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-essay" data-step-shell="essay" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-essay" data-step-shell="essay" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="Write your essay, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -3293,7 +3293,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 </li>
-<li id="step-resume" data-step-shell="resume" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-resume" data-step-shell="resume" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="Upload your resume, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -3332,7 +3332,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 </li>
-<li id="step-choose" data-step-shell="choose" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-choose" data-step-shell="choose" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <span aria-hidden="true" class="absolute left-[28px] top-12 bottom-0 w-[3px] -translate-x-1/2 rounded-full bg-[var(--plan-face)]/60">
 </span>
 <button type="button" aria-label="Pick a program, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -3364,7 +3364,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 </li>
-<li id="step-send" data-step-shell="send" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-send" data-step-shell="send" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Send it, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -3407,7 +3407,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-orientation" data-step-shell="orientation" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-orientation" data-step-shell="orientation" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Go to orientation, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">
@@ -3465,7 +3465,7 @@ exports[`a finished plan 1`] = `
 </div>
 </div>
 <ol class="flex flex-col">
-<li id="step-habit" data-step-shell="habit" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
+<li id="step-habit" data-step-shell="habit" data-step-state="done" class="group/row relative flex items-start gap-4 pb-4 scroll-mt-24">
 <button type="button" aria-label="Read for 20 minutes, Done" aria-expanded="false" class="flex w-14 shrink-0 justify-center rounded-full pt-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
 <span aria-hidden="true" class="relative block shrink-0" style="width:44px;height:48px">
 <span class="absolute left-0 top-1 rounded-full" style="width:44px;height:44px;background:var(--plan-edge)">

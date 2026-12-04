@@ -55,7 +55,7 @@ def test_tools_are_scope_bounded_and_accept_plan_era_scopes():
     assert goal_edit_tools("openai", None) == []
     assert [tool["name"] for tool in goal_edit_tools("openai", "goal")] == goal_tools
     assert [tool["name"] for tool in goal_edit_tools("anthropic", "plan")] == goal_tools
-    # Coach never writes a new goal: a run begun for one before that rule can only finish.
+    # A new goal is drafted in chat (CH-60); a focused run begun for one can only finish.
     assert [tool["name"] for tool in goal_edit_tools("openai", "new_plan")] == [CONCLUDE_EDIT_TOOL]
     for tool in goal_edit_tools("openai", "goal"):
         assert tool["strict"] and _strict(tool["parameters"])
@@ -116,7 +116,7 @@ def test_step_resources_come_from_shown_catalog_entries_only():
 
 def test_recorder_stages_before_steps_and_waits_for_review():
     with _session() as db:
-        _, run = _run(db, scope_kind="plan")
+        _, run = _run(db, scope_kind="plan", target_uuid=_personal(db)[0])
         stage = parse_goal_tool_call(GOAL_STAGES_TOOL, {"stages": [{"title": "Explore", "description": "", "timing": ""}]})
         step = parse_goal_tool_call(GOAL_STEPS_TOOL, _steps({"title": "Compare", "stage_title": "Explore"}))
         assert [item["type"] for item in record_goal_proposals(db, run.run_uuid, [stage, step])] == ["add_goal_stages"]
