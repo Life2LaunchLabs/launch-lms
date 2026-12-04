@@ -15,7 +15,7 @@ from src.services.learning_documents import store
 from src.services.learning_documents.models import ActivityDocumentSave
 from src.tests.plan_world import _request
 from src.tests.test_builtin_activities import _session
-from src.tests.test_goals import ADMIN, _issue, _published, _step, _user, LEARNER
+from src.tests.test_goals import ADMIN, OTHER, _issue, _published, _step, _user, LEARNER
 
 PARTS = [
     {"key": "resume", "kind": "file", "label": "Your resume", "min": 1, "accepts": ["document"]},
@@ -66,6 +66,30 @@ def test_pb08_a_step_lists_links_to_look_at_and_learners_see_them():
         goal = _issue(db, template)
         step = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Read about three careers")
         assert [(item["title"], item["url"]) for item in step["reference"]["look_at"]] == [("Occupational Outlook Handbook", "https://www.bls.gov/ooh/")]
+
+
+def test_pb08_api_staff_see_which_links_the_learner_opened_and_only_the_learner_can_open_them():
+    from src.services.goals import entries
+
+    with _session() as db:
+        look_at = [{"kind": "link", "url": "https://www.bls.gov/ooh/", "title": "Occupational Outlook Handbook"},
+                   {"kind": "link", "url": "https://www.onetonline.org/", "title": "O*NET"}]
+        goal = _issue(db, _published(db, {"type": "step", "title": "Read about three careers", "config": {"parts": [], "look_at": look_at}}))
+        step_uuid = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Read about three careers")["step_uuid"]
+        entries.open_look_at_link(db, _user(LEARNER), goal.goal_uuid, step_uuid, "https://www.bls.gov/ooh/")
+        staff_view = _step(goals.get_goal(db, _user(ADMIN), goal.goal_uuid), "Read about three careers")
+        assert [(item["title"], item["opened"]) for item in staff_view["reference"]["look_at"]] == [("Occupational Outlook Handbook", True), ("O*NET", False)]
+        assert staff_view["reference"]["look_at"][0]["opened_at"]
+        assert staff_view["status"] != "completed"
+        # Staff opening it to check it, someone else, or a link that isn't on the step: nothing is kept.
+        for someone in (ADMIN, OTHER):
+            with pytest.raises(HTTPException) as refused:
+                entries.open_look_at_link(db, _user(someone), goal.goal_uuid, step_uuid, "https://www.onetonline.org/")
+            assert refused.value.status_code in (403, 404)
+        with pytest.raises(HTTPException) as unknown:
+            entries.open_look_at_link(db, _user(LEARNER), goal.goal_uuid, step_uuid, "https://example.com/elsewhere")
+        assert unknown.value.status_code == 404
+        assert [item["opened"] for item in _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Read about three careers")["reference"]["look_at"]] == [True, False]
 
 
 def test_pb31_a_built_in_activity_is_added_to_a_plan_but_its_pages_cant_be_edited_there():

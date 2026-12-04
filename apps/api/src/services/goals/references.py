@@ -29,9 +29,10 @@ def attach(db: Session, steps: list[GoalStep], views: dict[int, dict], goal=None
             continue
         if step.type == "step":
             # Things to look at (PB-08): links as saved, library resources as their cards.
-            view["reference"] = {"look_at": [_resource_card(resources.get(item.get("resource_uuid")), item) if item.get("kind") == "resource"
-                                             else {"title": item.get("title") or item.get("url") or "Link", "url": item.get("url") or "", "missing": False}
-                                             for item in (step.config or {}).get("look_at") or []]}
+            look_at = [_resource_card(resources.get(item.get("resource_uuid")), item) if item.get("kind") == "resource"
+                       else {"title": item.get("title") or item.get("url") or "Link", "url": item.get("url") or "", "missing": False}
+                       for item in (step.config or {}).get("look_at") or []]
+            view["reference"] = {"look_at": [{**card, **_opened(view, item)} for card, item in zip(look_at, (step.config or {}).get("look_at") or [])]}
             continue
         activity, plan = activities.get(step.activity_id), plans.get(step.badge_template_id)
         if activity:
@@ -72,6 +73,17 @@ def _run_results(db: Session, steps: list[GoalStep]) -> dict[int, dict]:
             "can_retry": not retrying and not result.get("passed") and result.get("if_not_passed") in ("try_again", "redo_missed") and left != 0,
         }
     return out
+
+
+def _opened(view: dict, item: dict) -> dict:
+    """Whether the learner opened a thing to look at, and when they last did (PB-08), from the step's opens."""
+    for entry in view.get("entries") or []:
+        if entry.get("kind") != "resource" or not (entry.get("data") or {}).get("opens"):
+            continue
+        if (item.get("kind") == "resource" and entry.get("resource_uuid") == item.get("resource_uuid")) or (
+                item.get("kind") != "resource" and not entry.get("resource_uuid") and entry.get("url") == item.get("url")):
+            return {"opened": True, "opened_at": entry["data"].get("last_opened_at")}
+    return {"opened": False, "opened_at": None}
 
 
 def _resource_card(resource: Resource | None, item: dict) -> dict:

@@ -64,10 +64,16 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
   const openRef = React.useRef<OpenStep | null>(null)
   const spot = React.useRef<Spot | null>(null)
   const dirty = React.useRef(false)
-  const setOpen = (next: OpenStep | null) => { openRef.current = next; setOpenState(next) }
+  const setOpen = (next: OpenStep | null) => { openRef.current = next; setOpenState(next); rememberOpen(next?.key) }
   const template = editing.template!
   const save = editing.save
   const inDocument = (key: string) => documentSteps(document).some(({ step }) => step.key === key)
+  // Coming back from the activity editor (Back or Done) opens the same step again (PB-30).
+  React.useEffect(() => {
+    const key = new URLSearchParams(window.location.search).get('step')
+    const found = key ? documentSteps(document).find(({ step }) => step.key === key) : null
+    if (found && !openRef.current) setOpen({ ...stepToOpen(found.step), key: found.step.key as string })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const stageWeeksOf = (key: string) => (documentSteps(document).find(({ step }) => step.key === key)?.stage || document.stages.find((stage) => stage.key === spot.current?.stageKey))?.duration_weeks
   const problemOf = (current: OpenStep) => stepProblem(current, stageWeeksOf(current.key))
 
@@ -252,6 +258,16 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
 }
 
 /** The open form of a saved step. */
+/** Keeps the open step in the address (?step=), without a navigation, so Back from the activity editor returns to it. */
+function rememberOpen(key: string | undefined) {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if ((url.searchParams.get('step') || undefined) === key) return
+  if (key) url.searchParams.set('step', key)
+  else url.searchParams.delete('step')
+  window.history.replaceState(window.history.state, '', url)
+}
+
 function stepToOpen(step: TemplateStep): OpenStep {
   return { key: step.key as string, draft: stepToDraft(step), links: step.requirement_node_uuids || [], isNew: false, activityUuid: activityUuidOf(step) }
 }
