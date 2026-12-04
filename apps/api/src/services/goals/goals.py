@@ -389,7 +389,10 @@ def save_submission(db: Session, current_user: PublicUser, goal_uuid: str, step_
     if _value(progress.status) in DONE_STEP_STATUSES:
         raise HTTPException(status_code=409, detail="This step is done; reopen it to change it")
     _require_open(db, goal, step)
-    progress.submission = step_type(step.type).validate_submission(payload.submission)
+    # What the move to one step kind kept from the old step stays as it was: the learner can't change it (C-1, PB-42).
+    kept = (progress.submission or {}).get("kept")
+    progress.submission = {**step_type(step.type).validate_submission({key: value for key, value in (payload.submission or {}).items() if key != "kept"}),
+                           **({"kept": kept} if kept else {})}
     if payload.answer is not None:
         progress.answer = payload.answer.strip()
     if payload.learner_note is not None:

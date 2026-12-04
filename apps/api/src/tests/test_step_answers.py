@@ -1,25 +1,16 @@
 """Answers on the step (FEED-147) and more files after hand-in (FEED-217)."""
 
-import pytest
-from fastapi import HTTPException
 
-from src.db.goals import StepEntryCreate, StepStatus, StepSubmission
+from src.db.goals import StepEntryCreate, StepStatus
+from src.db.media import MediaAsset
 from src.services.goals import entries, goals
-from src.tests.test_goals import LEARNER, _issue, _published, _session, _status, _step, _user
-from src.tests.test_task_photo import _photo
+from src.tests.test_goals import LEARNER, NOW, _issue, _published, _session, _status, _step, _user
 
 
-def test_a_task_that_asks_for_an_answer_takes_it_on_the_step():
-    with _session() as db:
-        template = _published(db, {"type": "task", "title": "Which one sounds cooler?", "config": {"ask": True}}, {"type": "task", "title": "Tidy up"})
-        goal = _issue(db, template)
-        ask = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Which one sounds cooler?")
-        with pytest.raises(HTTPException, match="Answer the question first"):
-            _status(db, LEARNER, goal, ask, StepStatus.COMPLETED)
-        view = goals.save_submission(db, _user(LEARNER), goal.goal_uuid, ask["step_uuid"], StepSubmission(answer=" The pilot one "))
-        ask = _step(view, "Which one sounds cooler?")
-        assert ask["answer"] == "The pilot one" and ask["result"] == {"kind": "text", "text": "The pilot one"}
-        assert _step(_status(db, LEARNER, goal, ask, StepStatus.COMPLETED), "Which one sounds cooler?")["state"] == "done"
+def _photo(db, uuid: str, owner: int = LEARNER) -> None:
+    db.add(MediaAsset(asset_uuid=uuid, owner_user_id=owner, owner_type="user", media_type="image", source_type="upload", filename=f"{uuid}.jpg",
+                      url=f"https://files.example.com/{uuid}.jpg", creation_date=NOW, update_date=NOW))
+    db.commit()
 
 
 def test_a_handed_in_upload_still_takes_another_file():

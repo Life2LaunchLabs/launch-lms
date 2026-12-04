@@ -148,12 +148,24 @@ def _artifact(field: str, kind: str, value, url: str = "") -> dict:
 
 def _evidence(db: Session, step: GoalStep, snapshot: dict, progress: StepProgress | None) -> list[dict]:
     """One row per artifact the step collected, with human labels; false and zero answers are kept."""
-    slots = {str(slot.get("key")): slot.get("label") for slot in (step.config or {}).get("slots") or [] if isinstance(slot, dict)}
+    config = step.config or {}
+    # Upload slots before the move to one step kind, a step's parts after it (C-1).
+    slots = {str(slot.get("key")): slot.get("label") for slot in [*(config.get("slots") or []), *(config.get("parts") or [])] if isinstance(slot, dict)}
     rows = [_artifact(slots.get(str(entry.slot)) or entry.slot or _value(entry.kind).title(), _value(entry.kind),
                       entry.title or entry.note or entry.resource_uuid or "", entry.url)
             for entry in db.exec(select(StepEntry).where(StepEntry.step_id == step.id).order_by(StepEntry.position, StepEntry.id)).all()]  # type: ignore[arg-type]
     submission = snapshot.get("submission", progress.submission if progress else {}) or {}
     for key, value in submission.items():
+        if key == "answers" and isinstance(value, dict):
+            # A step's written answers, labeled by their part (C-1).
+            for part_key, text in value.items():
+                if str(text or "").strip():
+                    rows.append(_artifact(slots.get(str(part_key)) or str(part_key), "submission", text, "\n".join(dict.fromkeys(_urls(text)))))
+            continue
+        if key == "checks" and isinstance(value, dict):
+            for part_key, checked in value.items():
+                rows.append(_artifact(slots.get(str(part_key)) or str(part_key), "submission", "Yes" if checked else "No"))
+            continue
         for item in value if isinstance(value, list) else [value]:
             if item is not None and item != "":
                 rows.append(_artifact(key, "submission", item, "\n".join(dict.fromkeys(_urls(item)))))

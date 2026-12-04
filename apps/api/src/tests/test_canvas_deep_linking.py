@@ -19,7 +19,7 @@ from src.tests.test_canvas_launch import (  # noqa: F401 (fixtures)
 
 DL = "https://purl.imsglobal.org/spec/lti-dl/claim/"
 RETURN_URL = "https://ridge.instructure.com/courses/9/deep_linking_response?modal=true"
-STEPS = [{"key": "one", "type": "task", "title": "First step"}, {"key": "two", "type": "task", "title": "Second step"}]
+STEPS = [{"key": "one", "type": "step", "title": "First step"}, {"key": "two", "type": "step", "title": "Second step"}]
 
 
 def _admin(db) -> PublicUser:
