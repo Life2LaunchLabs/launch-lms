@@ -404,6 +404,7 @@ export function getActivityGradingSettings(activity: any) {
   return {
     finish: grading.finish === 'complete' ? 'complete' : 'pass', if_not_passed: grading.if_not_passed || 'try_again', show_score: grading.show_score !== false,
     minimum_score_percent: Number(grading.minimum_score_percent ?? 70),
+    max_tries: Number(grading.max_tries) >= 1 ? Number(grading.max_tries) : null,
     success_message: grading.success_message || 'Activity passed.', failure_message: grading.failure_message || 'You need a higher score to complete this activity.',
   }
 }

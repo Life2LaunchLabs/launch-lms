@@ -272,7 +272,17 @@ def _activity_grading_settings(activity: LearningActivity) -> dict:
         "finish": "complete" if grading.get("finish") == "complete" else "pass",
         "if_not_passed": grading.get("if_not_passed") if grading.get("if_not_passed") in IF_NOT_PASSED else "try_again",
         "show_score": grading.get("show_score") is not False,
+        # How many tries they get at the pass mark (PN-62); None is no limit.
+        "max_tries": _max_tries(grading.get("max_tries")),
     }
+
+
+def _max_tries(value) -> int | None:
+    try:
+        tries = int(value)
+    except (TypeError, ValueError):
+        return None
+    return tries if tries >= 1 else None
 
 
 IF_NOT_PASSED = ("try_again", "redo_missed", "staff_decide")
@@ -360,19 +370,35 @@ def _activity_meets_completion_rules(
         }
     if grading["mode"] == "completion":
         return True, {**summary, "grading": grading, "passed": True}
-    passed = summary["score_percent"] >= grading["minimum_score_percent"]
+    tries = _tries(run, summary, grading)
+    passed = tries["best_score_percent"] >= grading["minimum_score_percent"]
     if passed:
-        return True, {**summary, "grading": grading, "passed": True}
+        return True, {**summary, **tries, "grading": grading, "passed": True}
     if (run.data or {}).get("staff_decision") == "passed":
-        return True, {**summary, "grading": grading, "passed": True, "passed_by_staff": True}
+        return True, {**summary, **tries, "grading": grading, "passed": True, "passed_by_staff": True}
     policy = grading["if_not_passed"]
     return False, {
         **summary,
+        **tries,
         "grading": grading,
         "passed": False,
         "if_not_passed": policy,
         "missed_page_uuids": _missed_page_uuids(db_session, run, activity),
         **({"awaiting_staff_decision": True} if policy == "staff_decide" else {}),
+    }
+
+
+def _tries(run: LearningRun, summary: dict, grading: dict) -> dict:
+    """The try this is, how many are left and the best score so far (PN-62): the best score is the one that counts."""
+    data = run.data or {}
+    previous = answer_validation._as_float(((data.get("completion_result") or {}).get("best_score_percent")), 0.0)
+    used = int(data.get("retakes") or 0) + 1
+    # Staff decide what happens after a miss there, so tries don't run out.
+    limit = grading.get("max_tries") if grading.get("if_not_passed") != "staff_decide" else None
+    return {
+        "best_score_percent": max(previous, summary["score_percent"]),
+        "tries_used": used,
+        "tries_left": max(0, limit - used) if limit else None,
     }
 
 

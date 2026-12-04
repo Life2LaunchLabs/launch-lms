@@ -27,7 +27,7 @@ def retake_on_start(db_session: Session, run: LearningRun) -> bool:
     if run.status == LearningRunStatus.COMPLETED or result.get("passed") is not False or result.get("retaking"):
         return False
     policy = result.get("if_not_passed")
-    if policy not in ("try_again", "redo_missed"):
+    if policy not in ("try_again", "redo_missed") or result.get("tries_left") == 0:
         return False
     pages = db_session.exec(select(LearningPage).where(LearningPage.activity_id == run.activity_id)).all()
     missed = set(result.get("missed_page_uuids") or [])
@@ -85,7 +85,8 @@ async def decide_run(
         pages = db_session.exec(select(LearningPage).where(LearningPage.activity_id == run.activity_id)).all()
         _reopen(db_session, run, {page.id for page in pages})
         result = {key: value for key, value in _result(run).items() if key != "awaiting_staff_decision"}
-        run.data = {**(run.data or {}), "decision": decision, "completion_result": {**result, "if_not_passed": "try_again", "retaking": True}}
+        run.data = {**(run.data or {}), "decision": decision, "completion_result": {**result, "if_not_passed": "try_again", "retaking": True},
+                    "retakes": int((run.data or {}).get("retakes") or 0) + 1}
         run.status = LearningRunStatus.IN_PROGRESS
         run.completed_at = None
     run.update_date = str(now)

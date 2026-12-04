@@ -7,7 +7,8 @@ import toast from 'react-hot-toast'
 import { Button } from '@components/ui/button'
 import useGoalInvitations, { type OrgGoalInvitation } from '@components/Hooks/useGoalInvitations'
 import { isGoalsKey } from '@services/goals/goals'
-import { goalSharingApi, myInvitationsKey, type ReceivedInvitation } from '@services/goals/sharing'
+import { goalSharingApi, invitationPreviewKey, myInvitationsKey, orgInvitationPreviewKey, type ReceivedInvitation } from '@services/goals/sharing'
+import SharedPlanPreview from './SharedPlanPreview'
 import { swrFetcher } from '@services/utils/ts/requests'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 
@@ -18,6 +19,8 @@ export default function Invitations({ token, orgslug }: { token?: string; orgslu
   const { data: invitations = [] } = useSWR<ReceivedInvitation[]>(token ? myInvitationsKey() : null, (url: string) => swrFetcher(url, token), { revalidateOnFocus: true })
   const [busy, setBusy] = React.useState('')
   const { invitations: orgGoals, respond: respondOrg } = useGoalInvitations()
+  // The plan being read before an answer (PN-07): an invitation to be its learner, or a goal an organization handed them.
+  const [reading, setReading] = React.useState<{ kind: 'invite'; invite: ReceivedInvitation } | { kind: 'org'; goal: OrgGoalInvitation } | null>(null)
   if (!invitations.length && !orgGoals.length) return null
   // Saying yes opens the plan (FEED-141).
   const answer = async (uuid: string, send: () => Promise<unknown>, open?: string) => {
@@ -34,7 +37,7 @@ export default function Invitations({ token, orgslug }: { token?: string; orgslu
         <p className="text-sm text-muted-foreground">{goal.organization?.name || tr('goals.invitations.launch_lms', 'Life2Launch')}</p>
       </div>
       <Button size="sm" variant="ghost" disabled={busy === goal.goal_uuid} onClick={() => void respondGoal(goal, false)}>{tr('goals.invitations.decline', 'Decline')}</Button>
-      <Button size="sm" variant="brand" disabled={busy === goal.goal_uuid} onClick={() => void respondGoal(goal, true)}>{tr('goals.invitations.accept', 'Accept')}</Button>
+      <Button size="sm" variant="brand" disabled={busy === goal.goal_uuid} onClick={() => setReading({ kind: 'org', goal })}>{tr('goals.invitations.read_it', 'Read it')}</Button>
     </div>)}
     {invitations.map((invite) => <div key={invite.invitation_uuid} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-border bg-card p-4">
       <div className="min-w-0 flex-1">
@@ -43,7 +46,17 @@ export default function Invitations({ token, orgslug }: { token?: string; orgslu
         {invite.kind !== 'subject' && invite.role.means ? <p className="text-sm text-muted-foreground">{tr('goals.invitations.role_means', 'As {{name}}, {{means}}.', { name: invite.role.name, means: invite.role.means })}</p> : null}
       </div>
       <Button size="sm" variant="ghost" disabled={busy === invite.invitation_uuid} onClick={() => void respond(invite, false)}>{tr('goals.invitations.decline', 'Decline')}</Button>
-      <Button size="sm" variant="brand" disabled={busy === invite.invitation_uuid} onClick={() => void respond(invite, true)}>{tr('goals.invitations.accept', 'Accept')}</Button>
+      {invite.kind === 'subject'
+        ? <Button size="sm" variant="brand" disabled={busy === invite.invitation_uuid} onClick={() => setReading({ kind: 'invite', invite })}>{tr('goals.invitations.read_it', 'Read it')}</Button>
+        : <Button size="sm" variant="brand" disabled={busy === invite.invitation_uuid} onClick={() => void respond(invite, true)}>{tr('goals.invitations.accept', 'Accept')}</Button>}
     </div>)}
+    <SharedPlanPreview token={token} open={!!reading} onOpenChange={(open) => { if (!open) setReading(null) }}
+      previewKey={reading?.kind === 'invite' ? invitationPreviewKey(reading.invite.invitation_uuid) : reading?.kind === 'org' ? orgInvitationPreviewKey(reading.goal.goal_uuid) : null}
+      busy={!!busy} onAccept={() => {
+        const current = reading
+        setReading(null)
+        if (current?.kind === 'invite') void respond(current.invite, true)
+        else if (current?.kind === 'org') void respondGoal(current.goal, true)
+      }} />
   </section>
 }

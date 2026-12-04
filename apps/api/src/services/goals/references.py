@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from sqlmodel import Session, func, select
 
-from src.db.goals import GoalStep, GoalTemplate
-from src.db.learning import LearningActivity, LearningPage
+from src.db.goals import Goal, GoalStep, GoalTemplate
+from src.db.learning import LearningActivity, LearningPage, LearningRun, LearningRunStatus
 from src.db.resources import Resource
 from src.services.badges.definition import badge_summary
 
@@ -16,6 +16,7 @@ def attach(db: Session, steps: list[GoalStep], views: dict[int, dict]) -> None:
     template_ids = {step.badge_template_id for step in steps if step.badge_template_id}
     activities = {row.id: row for row in db.exec(select(LearningActivity).where(LearningActivity.id.in_(activity_ids))).all()} if activity_ids else {}  # type: ignore[union-attr]
     pages = dict(db.exec(select(LearningPage.activity_id, func.count()).where(LearningPage.activity_id.in_(activity_ids)).group_by(LearningPage.activity_id)).all()) if activity_ids else {}  # type: ignore[union-attr, arg-type]
+    results = _run_results(db, [step for step in steps if step.activity_id])
     plans = {row.id: row for row in db.exec(select(GoalTemplate).where(GoalTemplate.id.in_(template_ids))).all()} if template_ids else {}  # type: ignore[union-attr]
     resource_uuids = {item.get("resource_uuid") for step in steps if step.type == "resources" for item in (step.config or {}).get("resources") or []}
     resource_uuids |= {item.get("resource_uuid") for step in steps if step.type == "step" for item in (step.config or {}).get("look_at") or [] if item.get("kind") == "resource"}
@@ -33,12 +34,39 @@ def attach(db: Session, steps: list[GoalStep], views: dict[int, dict]) -> None:
             continue
         activity, plan = activities.get(step.activity_id), plans.get(step.badge_template_id)
         if activity:
-            view["reference"] = {"activity_uuid": activity.activity_uuid, "title": activity.title, "page_count": int(pages.get(activity.id, 0))}
+            view["reference"] = {"activity_uuid": activity.activity_uuid, "title": activity.title, "page_count": int(pages.get(activity.id, 0)),
+                                 "result": results.get(int(step.id))}  # type: ignore[arg-type]
         elif plan:
             view["reference"] = {"template_uuid": plan.template_uuid, "title": plan.title, "thumbnail_image": plan.thumbnail_image,
                                  "badge": badge_summary(db, plan)}
         else:
             view["reference"] = None
+
+
+def _run_results(db: Session, steps: list[GoalStep]) -> dict[int, dict]:
+    """The learner's latest score on each scored activity step: the score, the best one, the pass mark and the tries left (PN-62)."""
+    if not steps:
+        return {}
+    runs = db.exec(select(LearningRun).join(Goal, Goal.id == LearningRun.goal_id)
+                   .where(LearningRun.goal_step_id.in_([step.id for step in steps]), LearningRun.user_id == Goal.subject_user_id)).all()  # type: ignore[union-attr, arg-type]
+    out: dict[int, dict] = {}
+    for run in runs:
+        result = (run.data or {}).get("completion_result") or {}
+        grading = result.get("grading") or {}
+        if grading.get("mode") != "pass_fail" or result.get("best_score_percent") is None:
+            continue
+        # Partway through another try, that try is already counted.
+        retrying = bool(result.get("retaking")) and run.status != LearningRunStatus.COMPLETED
+        left = result.get("tries_left")
+        out[int(run.goal_step_id)] = {  # type: ignore[arg-type]
+            "score_percent": result.get("score_percent"), "best_score_percent": result.get("best_score_percent"),
+            "pass_mark": grading.get("minimum_score_percent"), "passed": bool(result.get("passed")),
+            "show_score": grading.get("show_score") is not False, "retrying": retrying,
+            "tries_used": int(result.get("tries_used") or 1) + (1 if retrying else 0),
+            "tries_left": max(0, left - 1) if retrying and left is not None else left, "max_tries": grading.get("max_tries"),
+            "can_retry": not retrying and not result.get("passed") and result.get("if_not_passed") in ("try_again", "redo_missed") and left != 0,
+        }
+    return out
 
 
 def _resource_card(resource: Resource | None, item: dict) -> dict:

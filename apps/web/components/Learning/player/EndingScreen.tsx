@@ -48,6 +48,12 @@ export function EndingScreen({ ending, run, settings }: { ending: ActivityEnding
         <p className="text-sm font-bold text-muted-foreground" data-ending-score>
           You scored <span className="text-foreground">{Math.round(Number(result.score_percent) || 0)}%</span>
           {result.grading?.minimum_score_percent !== undefined ? <> · pass mark {result.grading.minimum_score_percent}%</> : null}
+          {Number(result.tries_used) > 1 && result.best_score_percent !== undefined ? <> · best {Math.round(Number(result.best_score_percent) || 0)}%</> : null}
+        </p>
+      ) : null}
+      {state === 'not_yet' && result?.tries_left !== null && result?.tries_left !== undefined ? (
+        <p className="text-sm font-bold text-muted-foreground" data-ending-tries>
+          {result.tries_left === 0 ? 'No tries left. Your best score counts.' : result.tries_left === 1 ? '1 try left' : `${result.tries_left} tries left`}
         </p>
       ) : null}
     </div>

@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Award, Play } from 'lucide-react'
+import { Award, Gauge, Play, RotateCcw } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Label } from '@components/ui/label'
 import { getUriWithOrg, routePaths } from '@services/config/config'
@@ -11,6 +11,7 @@ import { templateKeys, templatesApi } from '@services/goals/templates'
 import { BadgeMedal } from '@components/Badges/BadgeMedal'
 import type { ConfigPanelProps, StepCardProps, StepDefinition } from './registry'
 import { CardNote, Feedback, FinishControls, StepIntro } from './shared'
+import { scoreLine, triesLine } from './activityResult'
 
 import { tr } from '@/lib/tr'
 // Activity and Badge steps finish on their own: a run, an award. Portfolio steps (./portfolio) too, on a portfolio change.
@@ -20,12 +21,20 @@ function ActivityCard(props: StepCardProps<'activity'>) {
   const started = step.status !== 'not_started'
   // Handed in counts as done here: the learner can look back at it while it waits on review.
   const done = step.status === 'completed' || step.status === 'excused' || step.status === 'submitted'
+  // A scored activity they didn't pass: the score, and a fresh try while tries remain (PN-62).
+  const result = step.reference?.result
+  const score = scoreLine(result)
+  const tries = triesLine(result)
+  const retry = !done && !!result && !result.passed && result.can_retry
+  const outOfTries = !done && !!result && !result.passed && !result.can_retry && result.tries_left === 0
+  const label = done || outOfTries ? tr('goals.linked.review', 'Review') : retry ? tr('goals.linked.try_again', 'Try again') : started ? tr('goals.linked.continue', 'Continue') : tr('goals.linked.start', 'Start')
   return <div className="flex flex-col gap-3">
     <StepIntro step={step} />
     <Feedback step={step} />
-    {step.reference?.page_count ? <CardNote icon={Play}>{step.reference.page_count} {step.reference.page_count === 1 ? 'page' : 'pages'}{started && !done ? tr('goals.linked.round_through', ' · {{round}}% through', { round: Math.round(step.fraction * 100) }) : ''}</CardNote> : null}
+    {step.reference?.page_count && !result ? <CardNote icon={Play}>{step.reference.page_count} {step.reference.page_count === 1 ? 'page' : 'pages'}{started && !done ? tr('goals.linked.round_through', ' · {{round}}% through', { round: Math.round(step.fraction * 100) }) : ''}</CardNote> : null}
+    {score || tries ? <CardNote icon={Gauge}>{[score, tries].filter(Boolean).join(' · ')}</CardNote> : null}
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      {canWork && !step.locked ? <Button type="button" variant={done ? 'surface' : 'plan'} onClick={actions.openActivity}><Play size={15} aria-hidden="true" />{done ? tr('goals.linked.review', 'Review') : started ? tr('goals.linked.continue', 'Continue') : tr('goals.linked.start', 'Start')}</Button> : null}
+      {canWork && !step.locked ? <Button type="button" variant={done || outOfTries ? 'surface' : 'plan'} onClick={actions.openActivity}>{retry ? <RotateCcw size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}{label}</Button> : null}
       <FinishControls {...props} finishesItself />
     </div>
   </div>
