@@ -12,6 +12,7 @@ import ContentPageHeader from '@components/Objects/StyledElements/Headers/Conten
 import { getUriWithOrg } from '@services/config/config'
 import { normalizeMediaUrl } from '@services/media/media'
 import type { Project } from './portfolioTypes'
+import { FileList, blockFiles } from './v2/ItemFiles'
 
 import { tr } from '@/lib/tr'
 // Projects: the grid, featured cards, the editor page and a project's own page.
@@ -42,6 +43,7 @@ export function ProjectDetail({ project, orgslug, owner, layout }: { project: Pr
         <div data-pj-head className={project.cover_url ? '' : 'block'}>{title}</div>
         {story?.data?.text && <div data-pj-story className="prose prose-lg max-w-3xl whitespace-pre-wrap dark:prose-invert">{story.data.text}</div>}
         {gallery.length > 0 && <div data-pj-gallery className="grid gap-3 sm:grid-cols-2">{gallery.map((block, index) => <img key={block.block_uuid || index} src={normalizeMediaUrl(block.data.url)} alt={block.data.caption || ''} className="w-full rounded-2xl object-cover" />)}</div>}
+        <FileList files={blockFiles(project.blocks)} />
       </article>
     </div>
   </main>
