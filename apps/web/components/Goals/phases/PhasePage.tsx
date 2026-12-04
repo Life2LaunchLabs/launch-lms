@@ -5,18 +5,17 @@ import React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import { Check, ChevronRight, Compass, Flag, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
+import { ChevronRight, Compass, Flag, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
 import { Button } from '@components/ui/button'
 import { Skeleton } from '@components/ui/skeleton'
 import { useAsk } from '@components/ui/ask-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
-import { phaseOfGoal, phaseTimes, monthName, type PhaseTime } from '@components/Goals/learner/phases'
+import { phaseOfGoal, phaseTimes, type PhaseTime } from '@components/Goals/learner/phases'
 import useGoalColors from '@components/Goals/learner/useGoalColors'
 import useStartGoal from '@components/Goals/learner/useStartGoal'
 import useLifeNumbers from '@components/LifePlan/useLifeNumbers'
-import { money, phaseOffset, short, type Projection } from '@components/LifePlan/model'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { goalsApi, goalsUrl } from '@services/goals/goals'
 import type { GoalSummary } from '@services/goals/types'
@@ -32,13 +31,17 @@ import { addBetween, ancestors, byId, kids, normalize, parents, remove as remove
 import { routeDoc, setLength, setStart, showWayTo } from './dates'
 import { TimeEditor, WayBar, spanText } from './PhaseTime'
 import { getShown, setShown } from './way'
-import { activityText, checklist, kindFor, livingLabel, planStarter, suggestTitle, type CheckItem } from './setup'
+import { activityText, kindFor, livingLabel, planStarter, suggestTitle } from './setup'
 import { useHub } from '@components/Hub/HubContext'
 import EstimatesDialog, { type EstimatesMode } from '@components/LifePlan/EstimatesDialog'
 import { ActivityPicker, HouseholdPicker, LivingPicker } from './PhasePickers'
 import { PlacePicker } from '@components/LifePlan/PhaseForm'
 import PhaseInsights, { useCareers } from './PhaseInsights'
-import { PhaseSuggestionsCard } from './PhaseSuggestions'
+import { usePhaseSuggestions } from './PhaseSuggestions'
+import PlanThisPhase from './planning/PlanThisPhase'
+import PhaseDetails, { type DetailKey } from './planning/PhaseDetails'
+import WhatsNext from './planning/WhatsNext'
+import { monthly, pickedNext, planningAreas, type AreaKey } from './planning/areas'
 import useLifePlan from './useLifePlan'
 import Invitations from '@components/Goals/home/Invitations'
 import SharedWithYou from '@components/LifePlan/SharedWithYou'
@@ -49,12 +52,10 @@ const EMPTY: GoalSummary[] = []
 const lower = (title: string) => title.charAt(0).toLowerCase() + title.slice(1)
 const due = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '')
 
-type Pop = 'name' | 'date' | 'place' | 'living' | 'household' | 'doing' | null
 
 /**
- * One phase: back and next cards with the map between them, its picture (click the name, date, place,
- * living or what you're doing to change it right there), how set up it is, its goals as the main
- * column, and its budget and insights beside them.
+ * One phase: its picture, then planning the phase (Details, Budget, What's next, Resources) kept apart from its
+ * goals and above them (PH-11), then the goals. The details are changed from one place (PH-15).
  */
 export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phaseId: string }) {
   const session = useLHSession() as any
@@ -76,9 +77,10 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   const photos = catalog?.place_photos
   const fileInput = React.useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = React.useState(false)
-  const [pop, setPop] = React.useState<Pop>(null)
+  const [details, setDetails] = React.useState<{ editing: DetailKey | null } | null>(null)
+  const [nextOpen, setNextOpen] = React.useState(false)
   const actDraft = React.useRef<Activity | null>(null)
-  const [showList, setShowList] = React.useState(false)
+  const suggestions = usePhaseSuggestions(phaseId)
   // Estimates: open to start the budget, or after a pick changed (base = the phase before). `waiting` keeps a change put off with Not now.
   const [est, setEst] = React.useState<{ mode: EstimatesMode; base: Phase | null; auto?: boolean } | null>(null)
   const [waiting, setWaiting] = React.useState<Phase | null>(null)
@@ -154,22 +156,41 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
 
   // Planning a phase is a conversation Coach opens about the phase; nothing is sent in the person's name (DEV-113).
   const planWithCoach = hub ? () => hub.open({ starter: planStarter(phase, phase.undated ? undefined : spanText(doc, phase)) }) : undefined
-  const items = checklist(phase, here.length)
-  const left = items.filter((i) => !i.done)
   const gaps = careerGaps(doc, phase, careers)
   const nexts = kids(doc, phase.id)
-  // Done keeps a half-made pick (a job and employer not yet confirmed with the chip), as picking it would.
-  const addActivity = (a: Activity) => { actDraft.current = null; void edit((p) => { p.activities = [...(p.activities || []), a] }, { picks: true, retitle: true }); setPop(null) }
-  const fixItem = (key: CheckItem['key']) => {
-    if (key === 'goals') { void startGoal(phase.id); return }
-    if (key === 'budget') { router.push(getUriWithOrg(orgslug, routePaths.org.phaseBudget(phase.id))); return }
-    setPop(key === 'starts' ? 'date' : key); window.scrollTo({ top: 0, behavior: 'smooth' })
+  const picked = pickedNext(nexts)
+  const lineHere = byId(line, phase.id) || phase
+  const areas = planningAreas({
+    phase, money: monthly(line, lineHere, projection), next: { options: nexts.filter((p) => !p.pass).length, picked: picked?.title },
+    resources: { fresh: (suggestions.data?.picks || []).filter((item) => !item.is_saved).length, saved: suggestions.data?.list?.count || 0 },
+  })
+  const budgetHref = getUriWithOrg(orgslug, routePaths.org.phaseBudget(phase.id))
+  const openArea = (area: AreaKey) => {
+    if (area === 'details') setDetails({ editing: null })
+    else if (area === 'budget') { if (phase.lines.length) router.push(budgetHref); else setEst({ mode: 'start', base: null }) }
+    else if (area === 'next') setNextOpen(true)
+    else router.push(getUriWithOrg(orgslug, routePaths.org.phaseSuggestions(phase.id)))
   }
+  // An editor in the details sheet goes back to the list when it's done (PH-15).
+  const closeEditor = () => setDetails((open) => open && { editing: null })
+  // Done keeps a half-made pick (a job and employer not yet confirmed with the chip), as picking it would.
+  const addActivity = (a: Activity) => { actDraft.current = null; void edit((p) => { p.activities = [...(p.activities || []), a] }, { picks: true, retitle: true }); closeEditor() }
+  const editorFor = (key: DetailKey) => <>
+    {key === 'name' ? <><NameField title={phase.title} onDone={(title) => { if (title.trim() && title !== phase.title) void edit((p) => { p.title = title.trim() }); closeEditor() }} /></> : null}
+    {key === 'date' ? <><TimeEditor doc={doc} phase={phase} fixed={time.when === 'done' ? 'all' : time.when === 'now' ? 'start' : null} onLength={(m) => { void lengthTo(m) }} onStart={(m) => { void startAt(m) }} /></> : null}
+    {key === 'place' ? <><PlacePicker token={token} value={phase.place || null} label={phase.place_label || ''} onPick={(pl) => { void edit((p) => { p.place = pl?.key || null; p.place_label = pl?.label || ''; p.places = [] }, { retitle: true, picks: true }); closeEditor() }} /></> : null}
+    {key === 'living' ? <><LivingPicker value={phase.living} onPick={(key) => { void edit((p) => { p.living = key }, { picks: true, retitle: true }); closeEditor() }} /></> : null}
+    {key === 'household' ? <><p className="text-sm font-bold text-muted-foreground">{tr('goals.phase_page.people_whose_costs_this_budget', 'People whose costs this budget covers. Roommates you split with go under how you live.')}</p>
+      <HouseholdPicker value={phase.household} onPick={(h) => { void edit((p) => { p.household = h }, { picks: true }); closeEditor() }} /></> : null}
+    {key === 'doing' ? <>{(phase.activities || []).length ? <ul className="grid gap-1.5">{phase.activities!.map((a, i) => <li key={i} className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 font-bold"><span className="flex-1">{activityText(a)}</span>
+        <button type="button" className="text-sm font-bold text-muted-foreground hover:text-destructive" onClick={() => { void edit((p) => { p.activities = (p.activities || []).filter((_, j) => j !== i) }, { picks: true, retitle: true }) }}>{tr('goals.upload.remove', 'Remove')}</button></li>)}</ul> : null}
+      <p className="text-sm font-bold text-muted-foreground">{phase.activities?.length ? tr('goals.phase_page.add_another_two_jobs_school', 'Add another (two jobs, school and a job: all fine)') : tr('goals.phase_page.pick_one', 'Pick one')}</p>
+      <ActivityPicker token={token} onDraft={(a) => { actDraft.current = a }} onPick={addActivity} /></> : null}
+    {key === 'insights' ? <PhaseInsights phase={phase} token={token} careers={careers} /> : null}
+  </>
 
   return <GeneralWrapperStyled>
-    <main className="flex flex-col gap-4 pb-16">
-      {/* The learner's Education Plan, or a school's ask while it waits (DEV-111). */}
-      <EducationPlanEntry orgslug={orgslug} />
+    <main className="mx-auto flex w-full max-w-[720px] flex-col gap-4 pb-16">
       <WayBar doc={doc} />
       <div className="relative">
         <PhaseHeader title={phase.title} when={whenLabel(time)} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
@@ -179,12 +200,9 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
             <DropdownMenuTrigger asChild><button type="button" aria-label={tr('goals.phase_page.phase_options', 'Phase options')} className={cn(phaseHeaderFloat, 'w-[34px] justify-center')}><MoreHorizontal size={18} aria-hidden="true" /></button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {/* What the header shows, changed right here (PH-01). */}
-              <DropdownMenuItem onSelect={() => setPop('name')}>{tr('goals.phase_page.rename', 'Rename')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setPop('date')}>{tr('goals.phase_page.change_when', 'Change when')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setPop('place')}>{tr('goals.phase_page.change_where', 'Change where')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setPop('living')}>{tr('goals.phase_page.how_you_live', 'How you live')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setPop('household')}>{tr('goals.phase_page.who_you_re_providing_for', 'Who you’re providing for')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setPop('doing')}>{tr('goals.phase_page.what_you_re_doing', 'What you’re doing')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDetails({ editing: 'name' })}>{tr('goals.phase_page.rename', 'Rename')}</DropdownMenuItem>
+              {/* Details stays here once it's done and leaves the planning row (PH-12). */}
+              <DropdownMenuItem onSelect={() => setDetails({ editing: null })}>{tr('plans.planning.details', 'Details')}</DropdownMenuItem>
               <DropdownMenuSeparator />
               {phase.idea ? <DropdownMenuItem onSelect={() => { void edit((p) => { p.idea = false }) }}>{tr('goals.phase_page.make_it_real', 'Make it real')}</DropdownMenuItem> : null}
               <DropdownMenuItem asChild><Link href={mapHref}>{tr('goals.phase_page.add_a_phase_on_the', 'Add a phase on the map')}</Link></DropdownMenuItem>
@@ -193,46 +211,20 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
               {time.when === 'now' || time.when === 'done' ? null : <><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive" onSelect={() => { void remove() }}>{tr('goals.phase_page.remove_this_phase', 'Remove this phase')}</DropdownMenuItem></>}
             </DropdownMenuContent>
           </DropdownMenu>} />
-        {pop ? <div role="dialog" aria-label={tr('goals.phase_page.change_this_phase', 'Change this phase')} className="absolute inset-x-3 top-[calc(100%-14px)] z-30 grid max-w-[460px] gap-3 rounded-[20px] bg-card p-4 text-foreground shadow-[0_0_0_2px_hsl(var(--border)),0_24px_40px_-18px_rgb(0_0_0/0.45)]">
-          {pop === 'name' ? <><h3 className="font-extrabold">{tr('goals.phase_page.phase_name', 'Phase name')}</h3>
-            <NameField title={phase.title} onDone={(title) => { if (title.trim() && title !== phase.title) void edit((p) => { p.title = title.trim() }); setPop(null) }} /></> : null}
-          {pop === 'date' ? <><h3 className="font-extrabold">{tr('goals.phase_page.when', 'When?')}</h3>
-            <TimeEditor doc={doc} phase={phase} fixed={time.when === 'done' ? 'all' : time.when === 'now' ? 'start' : null} onLength={(m) => { void lengthTo(m) }} onStart={(m) => { void startAt(m) }} /></> : null}
-          {pop === 'place' ? <><h3 className="font-extrabold">{tr('goals.phase_insights.where', 'Where')}</h3>
-            <PlacePicker token={token} value={phase.place || null} label={phase.place_label || ''} onPick={(pl) => { void edit((p) => { p.place = pl?.key || null; p.place_label = pl?.label || ''; p.places = [] }, { retitle: true, picks: true }); setPop(null) }} /></> : null}
-          {pop === 'living' ? <><h3 className="font-extrabold">{tr('goals.phase_page.how_you_live', 'How you live')}</h3>
-            <LivingPicker value={phase.living} onPick={(key) => { void edit((p) => { p.living = key }, { picks: true, retitle: true }); setPop(null) }} /></> : null}
-          {pop === 'household' ? <><h3 className="font-extrabold">{tr('goals.phase_page.who_you_re_providing_for', 'Who you’re providing for')}</h3>
-            <p className="text-sm font-bold text-muted-foreground">{tr('goals.phase_page.people_whose_costs_this_budget', 'People whose costs this budget covers. Roommates you split with go under how you live.')}</p>
-            <HouseholdPicker value={phase.household} onPick={(h) => { void edit((p) => { p.household = h }, { picks: true }); setPop(null) }} /></> : null}
-          {pop === 'doing' ? <><h3 className="font-extrabold">{tr('goals.phase_page.what_you_re_doing', 'What you’re doing')}</h3>
-            {(phase.activities || []).length ? <ul className="grid gap-1.5">{phase.activities!.map((a, i) => <li key={i} className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 font-bold"><span className="flex-1">{activityText(a)}</span>
-              <button type="button" className="text-sm font-bold text-muted-foreground hover:text-destructive" onClick={() => { void edit((p) => { p.activities = (p.activities || []).filter((_, j) => j !== i) }, { picks: true, retitle: true }) }}>{tr('goals.upload.remove', 'Remove')}</button></li>)}</ul> : null}
-            <p className="text-sm font-bold text-muted-foreground">{phase.activities?.length ? tr('goals.phase_page.add_another_two_jobs_school', 'Add another (two jobs, school and a job: all fine)') : tr('goals.phase_page.pick_one', 'Pick one')}</p>
-            <ActivityPicker token={token} onDraft={(a) => { actDraft.current = a }} onPick={addActivity} /></> : null}
-          {pop === 'name' ? null : <Button size="sm" variant="surface" className="w-fit" onClick={() => { if (pop === 'doing' && actDraft.current) addActivity(actDraft.current); else setPop(null) }}>{tr('goals.routine_action.done', 'Done')}</Button>}
-        </div> : null}
       </div>
 
-      {left.length || gaps.length ? <div className="grid auto-cols-[minmax(min(260px,82%),1fr)] grid-flow-col gap-2.5 overflow-x-auto p-0.5 pb-1.5">
-        {left.length ? <button type="button" onClick={() => setShowList(!showList)} aria-expanded={showList} className="flex items-center gap-3 rounded-[18px] bg-card px-3.5 py-3 text-left shadow-[0_0_0_1.5px_hsl(var(--border))]">
-          <Ring done={items.length - left.length} total={items.length} />
-          <span className="min-w-0"><b className="block text-[14.5px] font-extrabold">{tr('goals.phase_page.length_to_set_up', '{{length}} to set up', { length: left.length })}</b><small className="block truncate text-xs font-bold text-muted-foreground">{left.map((i) => i.title).join(', ')}</small></span>
-        </button> : null}
+      <PlanThisPhase areas={areas} title={phase.title} when={whenLabel(time)} onOpen={openArea} />
+      {waiting || doc.auto_estimates ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {waiting ? <button type="button" onClick={() => setEst({ mode: 'change', base: waiting })} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--org-primary-color)_14%,transparent)] px-3 py-1.5 text-sm font-bold text-[var(--org-primary-color)] dark:text-[color-mix(in_srgb,var(--org-primary-color)_45%,white)]"><Sparkles size={15} aria-hidden="true" />{tr('goals.phase_page.budget_changes_to_look_at', 'Budget changes to look at')}</button> : null}
+        {doc.auto_estimates ? <p className="px-1 text-xs text-muted-foreground">{tr('goals.phase_page.estimate_changes_update_your_budget', 'Estimate changes update your budget without asking.')}{' '}<button type="button" className="font-bold text-[var(--org-primary-color)] underline-offset-2 hover:underline" onClick={() => { void change((next) => { next.auto_estimates = false }) }}>{tr('goals.phase_page.ask_me_next_time', 'Ask me next time')}</button></p> : null}
+      </div> : null}
+      {gaps.length ? <div className="grid auto-cols-[minmax(min(260px,82%),1fr)] grid-flow-col gap-2.5 overflow-x-auto p-0.5 pb-1.5">
         {gaps.map((g) => <button key={g.title} type="button" onClick={() => { void change((next) => { Object.assign(next, g.fix(normalize(next))) }) }} className="flex items-center gap-3 rounded-[18px] bg-amber-100 px-3.5 py-3 text-left text-amber-950 dark:bg-amber-500/15 dark:text-amber-100">
           <span className="grid size-[38px] shrink-0 place-items-center rounded-xl bg-white/60 text-amber-700 dark:bg-white/10"><Flag size={18} aria-hidden="true" /></span>
           <span className="min-w-0"><b className="block text-[14.5px] font-extrabold">{g.title}</b><small className="block text-xs font-bold opacity-80">{tr('goals.phase_page.body_tap_to_add_one', '{{body}} Tap to add one.', { body: g.body })}</small></span>
         </button>)}
       </div> : null}
-      {showList && left.length ? <ul className="grid rounded-[22px] bg-card py-1.5 shadow-[0_0_0_1.5px_hsl(var(--border))]">{items.map((it) => <li key={it.key}>
-        <button type="button" disabled={it.done} onClick={() => fixItem(it.key)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left font-bold disabled:opacity-60">
-          <span className={cn('grid size-6 place-items-center rounded-full', it.done ? 'bg-emerald-500 text-white' : 'shadow-[inset_0_0_0_2px_hsl(var(--border))]')}>{it.done ? <Check size={14} aria-hidden="true" /> : null}</span>
-          <span className="flex-1">{it.title}</span>{it.done ? null : <span className="text-sm text-[var(--org-primary-color)]">{tr('goals.phase_page.set', 'Set')}</span>}
-        </button></li>)}</ul> : null}
-
-      {/* What others hand you lands in the phase you're in. */}
-      {whenOf(doc, phase) === 'now' ? <div className="mt-4 flex flex-col gap-3"><SharedWithYou token={token} /><Invitations token={token} orgslug={orgslug} /></div> : null}
-      <div className="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:items-start lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+      <div className="mt-2 flex flex-col gap-6">
         <section aria-label={tr('goals.goals_workspace.goals', 'Goals')} className="flex min-w-0 flex-col gap-3">
           {goalsLoading || rowsLoading ? <Skeleton className="h-28 rounded-2xl" />
             : <PhaseGoals rows={rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid))} finished={done} colorOf={getGoalColor} orgslug={orgslug}
@@ -247,13 +239,10 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
             </div>} />}
           {time.when === 'now' && active.length === 0 && done.length && nexts[0] ? <Button variant="surface" className="w-fit" asChild><Link href={getUriWithOrg(orgslug, routePaths.org.phase(nexts[0].id))}>{tr('goals.phase_page.all_done_here_look_at', 'All done here. Look at {{title}}', { title: nexts[0].title })}<ChevronRight size={15} /></Link></Button> : null}
         </section>
-        <aside className="grid gap-4 md:sticky md:top-6">
-          {waiting ? <button type="button" onClick={() => setEst({ mode: 'change', base: waiting })} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--org-primary-color)_14%,transparent)] px-3 py-1.5 text-sm font-bold text-[var(--org-primary-color)] dark:text-[color-mix(in_srgb,var(--org-primary-color)_45%,white)]"><Sparkles size={15} aria-hidden="true" />{tr('goals.phase_page.budget_changes_to_look_at', 'Budget changes to look at')}</button> : null}
-          <BudgetCard doc={line} phase={byId(line, phase.id) || phase} ends={time.ends} projection={projection} href={getUriWithOrg(orgslug, routePaths.org.phaseBudget(phase.id))} onStart={() => setEst({ mode: 'start', base: null })} />
-          {doc.auto_estimates ? <p className="-mt-2 px-1 text-xs text-muted-foreground">{tr('goals.phase_page.estimate_changes_update_your_budget', 'Estimate changes update your budget without asking.')}{' '}<button type="button" className="font-bold text-[var(--org-primary-color)] underline-offset-2 hover:underline" onClick={() => { void change((next) => { next.auto_estimates = false }) }}>{tr('goals.phase_page.ask_me_next_time', 'Ask me next time')}</button></p> : null}
-          <PhaseSuggestionsCard phaseId={phase.id} orgslug={orgslug} />
-          <PhaseInsights phase={phase} token={token} careers={careers} />
-        </aside>
+        {/* Plans shared with the learner and invitations, one line each, in the phase they belong to (PH-18). */}
+        {whenOf(doc, phase) === 'now' ? <div className="flex flex-col gap-3"><SharedWithYou token={token} /><Invitations token={token} orgslug={orgslug} compact /></div> : null}
+        {/* The learner's Education Plan, one tap away (PH-19), or a school's ask while it waits (DEV-111). */}
+        <EducationPlanEntry orgslug={orgslug} />
       </div>
     </main>
     <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-hidden="true" tabIndex={-1} onChange={(event) => {
@@ -268,6 +257,9 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
       })()
     }} />
     {ask.dialog}
+    <PhaseDetails phase={phase} span={phase.undated ? '' : spanText(doc, phase)} open={!!details} editing={details?.editing ?? null} onEdit={(key) => setDetails({ editing: key })} onClose={() => setDetails(null)}
+      editor={editorFor} onPhoto={() => fileInput.current?.click()} onDoneEditing={(key) => { if (key === 'doing' && actDraft.current) addActivity(actDraft.current); else closeEditor() }} />
+    <WhatsNext open={nextOpen} onClose={() => setNextOpen(false)} options={nexts.filter((p) => !p.pass)} picked={picked} mapHref={mapHref} phaseTitle={phase.title} />
     {est ? <EstimatesDialog open mode={est.mode} base={est.base} auto={est.auto} phase={byId(doc, phase.id) || phase} catalog={catalog} token={token}
       onApply={applyEstimates} onClose={(empty) => { if (!empty && !applied.current && est.mode === 'change' && !est.auto && est.base) setWaiting((w) => w ?? est.base); applied.current = false; setEst(null) }} /> : null}
   </GeneralWrapperStyled>
@@ -292,14 +284,6 @@ function careerGaps(doc: LifeDoc, phase: Phase, careers: Career[]): { title: str
   return out
 }
 
-function Ring({ done, total }: { done: number; total: number }) {
-  const r = 15, c = 2 * Math.PI * r
-  return <svg width={38} height={38} viewBox="0 0 38 38" aria-hidden="true" className="shrink-0">
-    <circle cx={19} cy={19} r={r} fill="none" stroke="hsl(var(--muted))" strokeWidth={4.5} />
-    <circle cx={19} cy={19} r={r} fill="none" stroke="var(--org-primary-color)" strokeWidth={4.5} strokeDasharray={`${(done / total) * c} ${c}`} strokeLinecap="round" transform="rotate(-90 19 19)" />
-    <text x={19} y={23} textAnchor="middle" className="fill-foreground text-[10px] font-extrabold">{done}/{total}</text>
-  </svg>
-}
 
 /** When the phase is, for its header (PH-01): now with the time left, coming up, or done. */
 function whenLabel(time: PhaseTime, today = new Date()): string {
@@ -318,43 +302,4 @@ function NameField({ title, onDone }: { title: string; onDone: (title: string) =
       className="h-10 w-full min-w-0 flex-1 rounded-xl border-2 border-border bg-background px-3 font-bold" />
     <Button type="submit" size="sm" variant="surface" className="shrink-0">{tr('goals.routine_action.done', 'Done')}</Button>
   </form>
-}
-
-/** The phase's money in one sentence and a small line of savings and debt, opening the full budget. */
-function BudgetCard({ doc, phase, ends, projection, href, onStart }: { doc: LifeDoc; phase: Phase; ends: string; projection: Projection | null; href: string; onStart: () => void }) {
-  const off = phaseOffset(doc, phase.id)
-  const empty = !phase.lines.length
-  let sentence: React.ReactNode = tr('lit.phase_page.add_what_comes_in_and', 'Add what comes in and what goes out to see where this phase leaves you.')
-  let spark: React.ReactNode = null
-  let after: React.ReactNode = null
-  if (!empty && projection) {
-    const months = Math.max(1, phase.months)
-    const avg = (series: number[]) => series.slice(off, off + months).reduce((a, b) => a + b, 0) / months
-    const inn = avg(projection.inn), out = avg(projection.out)
-    const sav = projection.sav.slice(off, off + months + 1), debt = projection.debt.slice(off, off + months + 1)
-    // With nothing going out yet, savings would be everything that comes in, so ask for the costs first.
-    const noCosts = out < 1 && !debt.some((value) => value > 0.5)
-    sentence = noCosts
-      ? <>{tr('goals.phase_page.about', 'About')}{' '}<b className="text-foreground">{money(inn)}</b>{' '}{tr('goals.phase_page.comes_in_a_month_add', 'comes in a month. Add your costs to see what’s left.')}</>
-      : <>{tr('goals.phase_page.costs_about', 'Costs about')}{' '}<b className="text-foreground">{money(out)}</b>{' '}{tr('goals.phase_page.a_month_and_about', 'a month, and about')}{' '}<b className="text-foreground">{money(inn)}</b>{' '}{tr('goals.phase_page.comes_in', 'comes in.')}</>
-    const max = Math.max(1000, ...sav, ...debt), W = 300, H = 60
-    const pts = (arr: number[]) => arr.map((v, i) => `${((i / Math.max(1, arr.length - 1)) * W).toFixed(1)},${(H - (v / max) * (H - 6) - 3).toFixed(1)}`).join(' ')
-    if (!noCosts) spark = <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-16 w-full" role="img" aria-label={tr('goals.phase_page.savings_and_debt_over_the', 'Savings and debt over the phase')}>
-      <polyline points={pts(sav)} fill="none" stroke="#2F6FE0" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
-      <polyline points={pts(debt)} fill="none" stroke="#E8642C" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
-    </svg>
-    const endSav = sav[sav.length - 1] ?? 0, endDebt = debt[debt.length - 1] ?? 0
-    if (!noCosts) after = <span className="text-xs font-semibold text-muted-foreground">{tr('goals.phase_page.by_monthname', 'By {{monthName}}:', { monthName: monthName(ends) })}{' '}<b className="text-foreground">{short(endSav)}</b>{' '}{tr('goals.phase_page.saved', 'saved')}{endDebt > 0.5 ? <>, <b className="text-foreground">{short(endDebt)}</b>{' '}{tr('goals.phase_page.owed', 'owed')}</> : null}</span>
-  }
-  if (empty) return <div className="grid gap-3 rounded-[22px] bg-card p-5 shadow-[0_1px_0_hsl(var(--border)),0_10px_28px_-24px_rgb(10_30_50/0.5)]">
-    <span className="flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold tracking-tight">{tr('goals.phase_page.budget', 'Budget')}</h2><Link href={href} className="text-sm font-bold text-muted-foreground hover:text-foreground">{tr('goals.upload.open', 'Open')}</Link></span>
-    <span className="text-[15px] leading-snug text-muted-foreground">{tr('goals.phase_page.we_ll_suggest_lines_and', 'We’ll suggest lines and amounts from where you live, how you live and what you’re doing.')}</span>
-    <Button variant="brand" size="sm" className="w-fit" onClick={onStart}><Sparkles size={15} />{tr('goals.phase_page.start_your_budget', 'Start your budget')}</Button>
-  </div>
-  return <Link href={href} className="grid gap-3 rounded-[22px] bg-card p-5 shadow-[0_1px_0_hsl(var(--border)),0_10px_28px_-24px_rgb(10_30_50/0.5)] transition-colors hover:bg-raised">
-    <span className="flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold tracking-tight">{tr('goals.phase_page.budget', 'Budget')}</h2><span className="inline-flex items-center gap-0.5 text-sm font-bold text-[var(--org-primary-color)]">{empty ? tr('goals.phase_page.start_it', 'Start it') : tr('goals.upload.open', 'Open')}<ChevronRight size={16} aria-hidden="true" /></span></span>
-    <span className="text-[15px] leading-snug text-muted-foreground">{sentence}</span>
-    {spark}
-    {after}
-  </Link>
 }

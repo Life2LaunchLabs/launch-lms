@@ -13,8 +13,11 @@ import { swrFetcher } from '@services/utils/ts/requests'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 
 import { tr } from '@/lib/tr'
-/** Invitations to work on someone's goal, and goals an organization handed the learner, answered here. */
-export default function Invitations({ token, orgslug }: { token?: string; orgslug: string }) {
+/**
+ * Invitations to work on someone's goal, and goals an organization handed the learner, answered here. `compact`
+ * puts each on one line, as the phase page shows them (PH-18).
+ */
+export default function Invitations({ token, orgslug, compact = false }: { token?: string; orgslug: string; compact?: boolean }) {
   const router = useRouter()
   const { data: invitations = [] } = useSWR<ReceivedInvitation[]>(token ? myInvitationsKey() : null, (url: string) => swrFetcher(url, token), { revalidateOnFocus: true })
   const [busy, setBusy] = React.useState('')
@@ -29,21 +32,23 @@ export default function Invitations({ token, orgslug }: { token?: string; orgslu
   }
   const respond = (invite: ReceivedInvitation, accept: boolean) => answer(invite.invitation_uuid, () => goalSharingApi.respondInvitation(invite.invitation_uuid, accept, token), accept ? invite.goal.goal_uuid : undefined)
   const respondGoal = (goal: OrgGoalInvitation, accept: boolean) => answer(goal.goal_uuid, () => respondOrg(goal, accept), accept ? goal.goal_uuid : undefined)
+  const row = compact ? 'flex items-center gap-2 rounded-2xl border border-border bg-card py-2 pl-3.5 pr-2' : 'flex flex-wrap items-center gap-3 rounded-2xl border-2 border-border bg-card p-4'
+  const Line = ({ title, from }: { title: string; from: string }) => compact
+    ? <p className="truncate text-sm"><b className="font-bold">{title}</b><span className="text-muted-foreground"> · {from}</span></p>
+    : <><p className="font-bold">{title}</p><p className="text-sm text-muted-foreground">{from}</p></>
   return <section aria-label={tr('goals.invitations.goal_invitations', 'Goal invitations')} className="flex flex-col gap-3">
-    <h2 className="text-xl font-extrabold tracking-tight">{tr('goals.invitations.invitations', 'Invitations')}</h2>
-    {orgGoals.map((goal) => <div key={goal.goal_uuid} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-border bg-card p-4">
+    {compact ? null : <h2 className="text-xl font-extrabold tracking-tight">{tr('goals.invitations.invitations', 'Invitations')}</h2>}
+    {orgGoals.map((goal) => <div key={goal.goal_uuid} className={row}>
       <div className="min-w-0 flex-1">
-        <p className="font-bold">{goal.title}</p>
-        <p className="text-sm text-muted-foreground">{goal.organization?.name || tr('goals.invitations.launch_lms', 'Life2Launch')}</p>
+        <Line title={goal.title} from={goal.organization?.name || tr('goals.invitations.launch_lms', 'Life2Launch')} />
       </div>
       <Button size="sm" variant="ghost" disabled={busy === goal.goal_uuid} onClick={() => void respondGoal(goal, false)}>{tr('goals.invitations.decline', 'Decline')}</Button>
       <Button size="sm" variant="brand" disabled={busy === goal.goal_uuid} onClick={() => setReading({ kind: 'org', goal })}>{tr('goals.invitations.read_it', 'Read it')}</Button>
     </div>)}
-    {invitations.map((invite) => <div key={invite.invitation_uuid} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-border bg-card p-4">
+    {invitations.map((invite) => <div key={invite.invitation_uuid} className={row}>
       <div className="min-w-0 flex-1">
-        <p className="font-bold">{invite.goal.title}</p>
-        <p className="text-sm text-muted-foreground">{invite.organization?.name || invite.invited_by?.name || invite.invited_by?.username || tr('goals.invitations.launch_lms', 'Life2Launch')}{invite.kind !== 'subject' ? tr('goals.invitations.help_as_name', ' · Help as {{name}}', { name: invite.role.name }) : ''}</p>
-        {invite.kind !== 'subject' && invite.role.means ? <p className="text-sm text-muted-foreground">{tr('goals.invitations.role_means', 'As {{name}}, {{means}}.', { name: invite.role.name, means: invite.role.means })}</p> : null}
+        <Line title={invite.goal.title} from={`${invite.organization?.name || invite.invited_by?.name || invite.invited_by?.username || tr('goals.invitations.launch_lms', 'Life2Launch')}${invite.kind !== 'subject' ? tr('goals.invitations.help_as_name', ' · Help as {{name}}', { name: invite.role.name }) : ''}`} />
+        {!compact && invite.kind !== 'subject' && invite.role.means ? <p className="text-sm text-muted-foreground">{tr('goals.invitations.role_means', 'As {{name}}, {{means}}.', { name: invite.role.name, means: invite.role.means })}</p> : null}
       </div>
       <Button size="sm" variant="ghost" disabled={busy === invite.invitation_uuid} onClick={() => void respond(invite, false)}>{tr('goals.invitations.decline', 'Decline')}</Button>
       {invite.kind === 'subject'
