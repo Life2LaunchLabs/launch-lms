@@ -323,14 +323,15 @@ async def test_ch84_learners_never_get_the_coach_brief_or_a_beats_background(mon
         assert seen[-1]["brief"] == "SECRET BRIEF for Coach only" and seen[-1]["beat"]["background"] == "SECRET BACKGROUND"
 
 
-async def test_without_coach_an_own_words_answer_still_goes_on_the_card_and_anything_else_says_coach_cant_answer(monkeypatch):
+async def test_without_coach_an_own_words_answer_still_goes_on_the_card_and_anything_else_says_coach_lost_its_thought(monkeypatch):
     async def down(db, user_id, context):
         raise activity_turns.AdvisorUnavailable("off")
     monkeypatch.setattr(activity_turns, "coach_turn", down)
     with _session() as db:
         plan = _plan(db)
         await _to_card(db, plan)
-        assert await _status(_do(db, LEARNER, plan, "say", text="music")) == 503
+        view = await _do(db, LEARNER, plan, "say", text="music")
+        assert view["state"]["thread"][-1]["face"] == "oops" and view["state"]["thread"][-1]["failed"] == "music"  # CH-17
         for beat, value in (("think", ["Music"]), ("feel", 4)):
             await _do(db, LEARNER, plan, "answer", beat_id=beat, value=value)
             await _do(db, LEARNER, plan, "done", beat_id=beat)

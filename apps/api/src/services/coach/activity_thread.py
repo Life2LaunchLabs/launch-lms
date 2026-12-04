@@ -120,7 +120,9 @@ def clean_answer(card: dict, value):
         slots = len(card.get("pairs", [])) if kind == "match" else max(0, card.get("sentence", "").count("___"))
         if not isinstance(value, dict) or len(value) > slots:
             _fail("That answer doesn't fit this card")
-        return {_short(key): _allowed({"choices": options}, item) for key, item in value.items() if item}
+        # A blank also takes a word the learner types (CH-18); a pair only matches the card's own.
+        allowed = {"choices": options, "own_options": kind == "blanks"}
+        return {_short(key): _allowed(allowed, item) for key, item in value.items() if item}
     if kind == "picture":
         if not isinstance(value, str) or not value.startswith(("/", "https://")) or len(value) > 2000:
             _fail("Add a picture")

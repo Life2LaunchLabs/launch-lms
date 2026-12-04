@@ -1,9 +1,9 @@
-import type { CoachScript, MomentFace, ScriptBeat } from '@services/coach/activityScript'
-import type { ThreadEntry, ThreadState } from '@services/coach/activityThread'
+import type { CoachScript, ScriptBeat } from '@services/coach/activityScript'
+import type { ThreadEntry, ThreadFace, ThreadState } from '@services/coach/activityThread'
 import { tr } from '@/lib/tr'
 
 /** A card in the gallery: the picture or question card, where it last came down, and what Coach said with it. */
-export type GalleryEntry = { beatId: string; kind: 'media' | 'card'; entryId: string; coachLine: string; face?: MomentFace }
+export type GalleryEntry = { beatId: string; kind: 'media' | 'card'; entryId: string; coachLine: string; face?: ThreadFace }
 
 /**
  * The gallery's cards, newest first (CH-82, CH-88). Its order is the thread's, so a card that comes down again
@@ -11,7 +11,7 @@ export type GalleryEntry = { beatId: string; kind: 'media' | 'card'; entryId: st
  */
 export function galleryEntries(thread: ThreadEntry[]): GalleryEntry[] {
   const latest = new Map<string, GalleryEntry>()
-  let said: { text: string; face?: MomentFace } | null = null
+  let said: { text: string; face?: ThreadFace } | null = null
   for (const entry of thread) {
     if (entry.kind === 'coach') said = { text: entry.text, face: entry.face }
     if (entry.kind !== 'media' && entry.kind !== 'card') continue
@@ -32,7 +32,7 @@ export function liveCardEntry(script: CoachScript, state: ThreadState | null): s
 }
 
 /** Coach's face at the top: the one from its latest message (CH-74). */
-export function latestFace(thread: ThreadEntry[]): MomentFace {
+export function latestFace(thread: ThreadEntry[]): ThreadFace {
   for (let index = thread.length - 1; index >= 0; index -= 1) {
     const entry = thread[index]
     if (entry.kind === 'coach' && entry.face) return entry.face

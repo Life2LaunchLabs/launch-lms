@@ -17,6 +17,7 @@ import { MomentScreen } from '../builder/BeatCanvas'
 import PreviewCard from '../builder/PreviewCard'
 import ResultCard from '../result/ResultCard'
 import ResultMoment from '../result/ResultMoment'
+import { LineActions, LookCard } from './ThreadExtras'
 import ThreadGallery from './ThreadGallery'
 import { chatPlaceholder, currentBeat, galleryEntries, latestFace, liveCardEntry } from './threadModel'
 
@@ -41,6 +42,8 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
   const end = useRef<HTMLDivElement>(null)
   const { script, state, result, can_play: canPlay } = view
   const goalHref = getUriWithOrg(orgslug, `/plans/${encodeURIComponent(view.goal.goal_uuid)}`)
+  // CH-11: the activity's name and the goal it belongs to, always in view.
+  const eyebrow = `${view.activity.title} · ${view.goal.title}`
 
   const act = async (body: ThreadAction) => {
     if (!token || busy) return null
@@ -111,10 +114,11 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
         {gallerySheet}
       </div>
     }
-    return <MomentScreen beat={beat} onButton={moveOn} className="h-[100dvh]" />
+    return <MomentScreen beat={beat} onButton={moveOn} eyebrow={eyebrow} className="h-[100dvh]" />
   }
 
   const live = liveCardEntry(script, state)
+  const last = state.thread[state.thread.length - 1]
   const beatsById = Object.fromEntries(script.beats.map((item) => [item.id, item]))
   return <div className="mx-auto flex h-[100dvh] max-w-[640px] flex-col bg-background" data-coach-thread>
     <header className="px-4 pt-4 md:px-6">
@@ -124,12 +128,14 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
           <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${state.progress * 100}%` }} />
         </div>
       </div>
+      <p className="mt-3 truncate text-[12px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground" data-activity-eyebrow>{eyebrow}</p>
       <div className="mt-2 flex items-center justify-between"><CoachFace emote={latestFace(state.thread)} size={56} />{galleryButton}</div>
     </header>
     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
       {state.thread.map((item) => {
         if (item.kind === 'coach') return <CoachLine key={item.id} className="mr-10 w-fit max-w-[85%] text-[17px] leading-[23px]">{item.text}</CoachLine>
         if (item.kind === 'learner') return <p key={item.id} className="ml-auto w-fit max-w-[80%] rounded-[18px] bg-brand px-3.5 py-2.5 text-[15px] leading-5 text-white [word-break:break-word]">{item.text}</p>
+        if (item.kind === 'look') return <LookCard key={item.id} orgslug={orgslug} resource={item.resource} />
         const owner = beatsById[item.beat_id]
         if (item.kind === 'media') return owner?.kind === 'teach' && owner.media ? <div key={item.id} className="overflow-hidden rounded-[20px] border-2 border-border bg-card p-2.5">
           {owner.media.kind === 'picture' ? <img src={owner.media.url} alt={owner.media.alt || ''} className="w-full rounded-[14px] object-cover" /> : <video src={owner.media.url} controls className="w-full rounded-[14px]" />}</div> : null
@@ -141,6 +147,8 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
           onAnswer={(value) => keep(owner.id, { value })} onComment={(text) => keep(owner.id, { comment: text })}
           onDone={() => void finishCard(owner.id, drafts[owner.id])} doneLabel={item.mark && owner.card.type !== 'own_words' ? tr('coach.activity.continue', 'Continue') : undefined} />
       })}
+      {canPlay && last?.kind === 'coach' ? <LineActions failed={!!last.failed} more={!!last.more} busy={busy} onRetry={() => void act({ action: 'retry' })} onSkip={() => void act({ action: 'skip' })}
+        onMore={() => void act({ action: 'say', text: tr('coach.activity.tell_me_more', 'Tell me more') })} onBack={() => void act({ action: 'back' })} /> : null}
       {busy ? <p className="text-[13px] text-muted-foreground" role="status">{tr('coach.activity.coach_is_thinking', 'Coach is thinking…')}</p> : null}
       <div ref={end} />
     </div>
