@@ -15,6 +15,8 @@ from src.services.goals.types.base import Config, StepState, StepType
 
 class ActivityConfig(Config):
     activity_uuid: str = Field(min_length=1)
+    # What the move to one step kind changed, until a builder confirms it (C-1, PB-40; types/step.Moved).
+    moved: dict | None = None
 
 
 class Activity(StepType):

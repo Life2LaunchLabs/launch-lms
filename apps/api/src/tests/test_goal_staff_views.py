@@ -14,15 +14,16 @@ from src.services.goals.sharing_roles import _role
 from src.tests.test_goal_review import _assigned, _goal
 from src.tests.test_goals import ADMIN, LEARNER, NOW, OTHER, _session, _status, _step, _user
 
-ESSAY = {"key": "essay", "type": "write", "title": "Essay", "review_required": True, "reviewer_guidance": "Look for a thesis", "config": {"prompt": "Why?"},
+ESSAY = {"key": "essay", "type": "step", "title": "Essay", "review_required": True, "reviewer_guidance": "Look for a thesis",
+         "config": {"parts": [{"key": "answer", "kind": "text", "label": "Why?"}]},
          "staff_guide": "Period 4: model a thesis, then 20 minutes drafting", "staff_materials": [{"kind": "link", "title": "Lesson packet", "url": "https://example.com/packet.pdf"}]}
-FAIR = {"key": "fair", "type": "task", "title": "Career Fair", "completed_by": "staff"}
+FAIR = {"key": "fair", "type": "step", "title": "Career Fair", "completed_by": "staff"}
 
 
 def _submit_essay(db, user_id: int) -> str:
     goal = _goal(db, user_id)
     essay = _step(goals.get_goal(db, _user(user_id), goal.goal_uuid), "Essay")
-    goals.save_submission(db, _user(user_id), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"text": "Draft"}))
+    goals.save_submission(db, _user(user_id), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"answers": {"answer": "Draft"}}))
     _status(db, user_id, goal, essay, StepStatus.COMPLETED)
     return essay["step_uuid"]
 
@@ -50,7 +51,7 @@ def test_assignments_list_and_matrix_show_each_learner_by_template_step():
         assert rows[LEARNER]["goal_uuid"] == _goal(db, LEARNER).goal_uuid and rows[LEARNER]["custom_steps"] == []
         assert [item["title"] for item in rows[OTHER]["custom_steps"]] == ["Extra"]
         # What staff prepare from, and who else is on each learner's plan.
-        assert essay_column["reviewer_guidance"] == "Look for a thesis" and essay_column["config"] == {"prompt": "Why?"} and essay_column["materials"] == []
+        assert essay_column["reviewer_guidance"] == "Look for a thesis" and essay_column["config"]["parts"] == [{"key": "answer", "kind": "text", "label": "Why?", "required": True}] and essay_column["materials"] == []
         assert rows[LEARNER]["people"] == []
         access.add_member(db, _goal(db, LEARNER), OTHER, _role(db, _goal(db, LEARNER), "commenter"))
         db.commit()
@@ -97,7 +98,7 @@ def test_reviews_cohorts_and_managed_learners():
         essay = _submit_essay(db, LEARNER)
         reviews = staff_views.assignment_reviews(db, _user(ADMIN), 1, assignment["assignment_uuid"])
         assert [item["step_uuid"] for item in reviews["step_reviews"]] == [essay] and reviews["activity_reviews"] == []
-        assert reviews["step_reviews"][0]["submission"] == {"text": "Draft"} and reviews["step_reviews"][0]["step"]["title"] == "Essay"
+        assert reviews["step_reviews"][0]["submission"] == {"answers": {"answer": "Draft"}} and reviews["step_reviews"][0]["step"]["title"] == "Essay"
         assert staff_views.assignment_reviews(db, _user(OTHER), 1, assignment["assignment_uuid"])["step_reviews"] == []
 
         goal_uuid = _goal(db, LEARNER).goal_uuid
@@ -136,7 +137,7 @@ def test_a_finished_step_still_shows_each_learners_answer():
         work = staff_views.assignment_step_work(db, _user(ADMIN), 1, assignment["assignment_uuid"], "essay")
         # Approved, so no longer in the review queue, but the answer is still there to read.
         assert staff_views.assignment_reviews(db, _user(ADMIN), 1, assignment["assignment_uuid"])["step_reviews"] == []
-        assert [(item["user"]["id"], item["status"], item["submission"]) for item in work["items"]] == [(LEARNER, "completed", {"text": "Draft"})]
+        assert [(item["user"]["id"], item["status"], item["submission"]) for item in work["items"]] == [(LEARNER, "completed", {"answers": {"answer": "Draft"}})]
         # Learners with nothing on the step aren't listed, and nobody sees work they can't review.
         assert staff_views.assignment_step_work(db, _user(ADMIN), 1, assignment["assignment_uuid"], "fair")["items"] == []
         assert staff_views.assignment_step_work(db, _user(OTHER), 1, assignment["assignment_uuid"], "essay")["items"] == []

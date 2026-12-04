@@ -60,3 +60,18 @@ def set_access(db: Session, template_id: int, org_id: int, access: str, user_id:
     row.access, row.updated_by_user_id, row.update_date = access, user_id, now
     db.add(row)
     db.flush()
+
+
+def findable_in_discover(db: Session, template) -> bool:
+    """Learners can find and start the plan in Discover: it's published and some organization runs it open
+    or by request, or it's listed for other organizations (PB-34). Plans only staff see, or invite only, aren't."""
+    from src.db.template_marketplace import GoalTemplateListing
+
+    if not template or not template.published_version_id:
+        return False
+    if any(access in OFFERED for access in accesses(db, [int(template.id)]).values()):
+        return True
+    if not inspect(db.connection()).has_table(GoalTemplateListing.__tablename__):
+        return False
+    listed = db.exec(select(GoalTemplateListing.id).where(GoalTemplateListing.template_id == template.id, GoalTemplateListing.listed == True)).first()  # noqa: E712
+    return listed is not None
