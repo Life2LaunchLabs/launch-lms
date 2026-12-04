@@ -1,4 +1,4 @@
-"""The coach activity builder (CO-6, CH-70 to CH-85): read and save an activity's script of beats."""
+"""Coach activities: the builder reads and saves a script of beats (CO-6); learners play it as one thread (CO-8)."""
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -7,7 +7,7 @@ from sqlmodel import Session
 from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
-from src.services.coach import activity_builder
+from src.services.coach import activity_builder, activity_runs
 
 router = APIRouter()
 
@@ -27,3 +27,15 @@ def get_coach_activity_script(activity_uuid: str, org_id: int, current_user: Pub
 def save_coach_activity_script(activity_uuid: str, org_id: int, body: ScriptSave, current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)) -> dict:
     """Save the draft script; learners get it when the plan is published."""
     return activity_builder.save_script(db_session, current_user, org_id, activity_uuid, body.script, body.title)
+
+
+@router.get("/plans/{goal_uuid}/steps/{step_uuid}/thread")
+def get_coach_activity_thread(goal_uuid: str, step_uuid: str, current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)) -> dict:
+    """A coach activity step's thread and result (CO-8, CH-89): the learner, or staff who can view the plan."""
+    return activity_runs.view(db_session, current_user, goal_uuid, step_uuid)
+
+
+@router.post("/plans/{goal_uuid}/steps/{step_uuid}/thread")
+async def act_in_coach_activity_thread(goal_uuid: str, step_uuid: str, body: activity_runs.ThreadAction, current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)) -> dict:
+    """One thing the learner does in the thread: start, move on, answer, Done, show a card again or say something."""
+    return await activity_runs.act(db_session, current_user, goal_uuid, step_uuid, body)

@@ -55,7 +55,8 @@ function Media({ beat, onChange, onPick }: { beat: TeachBeat; onChange: (beat: T
 export function MomentScreen({ beat, onButton, className = '' }: { beat: MomentBeat; onButton?: () => void; className?: string }) {
   const coach = beat.style === 'coach'
   return <div data-moment={beat.style} className={`flex flex-col items-center justify-center gap-4 px-8 text-center ${coach ? 'bg-brand text-white' : 'bg-background text-foreground'} ${className}`}>
-    <CoachFace emote={beat.face} size={120} />
+    {/* On the brand color, Coach sits on a light disc so its face stays visible. */}
+    <span className={coach ? 'rounded-full bg-white/95 p-3' : ''}><CoachFace emote={beat.face} size={coach ? 104 : 120} /></span>
     <h2 className="text-[22px] font-extrabold leading-7 tracking-[-0.02em] [word-break:break-word]">{beat.heading || tr('coach.builder.moment_title_hint', 'Title')}</h2>
     {beat.says ? <p className={`max-w-[34ch] text-[15px] leading-[22px] [word-break:break-word] ${coach ? 'text-white/90' : 'text-muted-foreground'}`}>{beat.says}</p> : null}
     <button type="button" onClick={onButton} className={`h-12 rounded-[14px] border-2 border-b-[5px] px-6 text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 ${coach ? 'border-white/80 bg-white text-foreground focus-visible:outline-white' : 'border-brand bg-brand text-white focus-visible:outline-brand'}`}>

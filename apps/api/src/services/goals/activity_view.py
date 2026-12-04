@@ -25,9 +25,16 @@ def step_activity(db: Session, current_user: PublicUser, goal_uuid: str, step_uu
         raise HTTPException(status_code=404, detail="This step's activity is no longer available")
     pages = db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id).order_by(LearningPage.order)).all()  # type: ignore[arg-type]
     run = db.exec(select(LearningRun).where(LearningRun.goal_step_id == step.id, LearningRun.user_id == goal.subject_user_id)).first() if goal.subject_user_id else None
+    served = lookups._serialize_activity(activity, list(pages)).model_dump()
+    from src.services.coach.activity_script import SCRIPT_KEY, script_of
+    from src.services.coach.activity_thread import learner_script
+
+    if script_of(served.get("settings")) is not None:
+        # A coach activity: learners never get the brief or the beats' backgrounds (CH-84).
+        served["settings"] = {**served["settings"], SCRIPT_KEY: learner_script(served["settings"][SCRIPT_KEY])}
     return {
         "goal": {"goal_uuid": goal.goal_uuid, "title": goal.title},
         "step": {"step_uuid": step.step_uuid, "title": step.title, "description": step.description},
-        "activity": lookups._serialize_activity(activity, list(pages)).model_dump(),
+        "activity": served,
         "run": run_navigation._serialize_run(db, run).model_dump() if run else None,
     }
