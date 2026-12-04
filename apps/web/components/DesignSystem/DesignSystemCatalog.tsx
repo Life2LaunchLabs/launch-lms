@@ -26,6 +26,7 @@ import { planVars } from '@components/Goals/planColors'
 import { inOrgWords } from '@/lib/people'
 import { ContextThreadRow } from '@components/Threads/library/ContextThreadRow'
 import CoachLibrarySpecimens from '@components/Hub/library/CoachLibrarySpecimens'
+import CoachActivitySpecimens from '@components/Hub/library/CoachActivitySpecimens'
 import PlanPartsSpecimens from '@components/Plans/parts/PlanPartsSpecimens'
 import BuilderPartsSpecimens from '@components/Plans/builder-parts/BuilderPartsSpecimens'
 import { ProgressLine, StatusDot, StepActivity, SystemLine } from '@components/Threads/library/StepItem'
@@ -92,7 +93,7 @@ function Layouts() {
   return <section><SectionHeading eyebrow="Layouts" title="Recurring product compositions" body="These specimens use the actual shared wrapper and product primitives. The inventory beneath them identifies established headers and the legacy overlaps that still need deliberate migration." />
     <div className="space-y-4">
       <Specimen title="Demo bar" source="apps/web/components/Demo/DemoToolbar.tsx"><div className="space-y-4"><DemoToolbar><div className="flex items-center gap-1.5"><DemoTag tone="unstable">Unstable</DemoTag><DemoTag tone="demo">Demo</DemoTag><span className="text-sm font-semibold">Maya Chen</span></div><div className="flex gap-1"><Button variant="ghost" size="sm">Guide</Button><Button variant="ghost" size="sm">Feedback</Button></div></DemoToolbar><DemoToolbar variant="setup"><div className="flex items-center gap-1.5"><DemoTag tone="live">Live</DemoTag><span className="text-sm font-semibold">Setting up Maya Chen</span></div><div className="flex gap-1"><Button variant="ghost" size="sm">Publish</Button><Button variant="ghost" size="sm">Back to Studio</Button></div></DemoToolbar></div></Specimen>
-      <CoachLibrarySpecimens Specimen={Specimen} />
+      <CoachLibrarySpecimens Specimen={Specimen} /><CoachActivitySpecimens Specimen={Specimen} />
       <PlanPartsSpecimens Specimen={Specimen} />
       <BuilderPartsSpecimens Specimen={Specimen} />
       <Specimen title="Context thread row (D-2)" source="apps/web/components/Threads/library/ContextThreadRow.tsx"><div className="max-w-md divide-y divide-border rounded-2xl border border-border bg-background p-1"><ContextThreadRow kind="plan" title="Senior portfolio" context="Lincoln High · Resume draft" latest={{ who: 'Ms. Rivera', text: 'Nice start! Add one more project.' }} time="20m" unread onOpen={() => {}} /><ContextThreadRow kind="portfolio" title="My portfolio" context="With Mom and Coach Dee · Projects" latest={{ who: 'Coach Dee', text: 'Love the robotics write-up!' }} time="1h" onOpen={() => {}} /><ContextThreadRow kind="announcements" title="Class of 2027" context="Lincoln High · Announcements" latest={{ who: 'Mr. Okafor', text: 'Career fair sign-ups close Thursday.' }} time="3h" onOpen={() => {}} /><ContextThreadRow kind="inbox" title="Internship question" context="Life2Launch · Inbox" onOpen={() => {}} /></div></Specimen>
