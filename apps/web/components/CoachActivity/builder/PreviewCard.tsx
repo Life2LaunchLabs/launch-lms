@@ -5,14 +5,17 @@ import { QuestionCard, QuestionChip } from '@components/Hub/library'
 import type { AskBeat } from '@services/coach/activityScript'
 import { tr } from '@/lib/tr'
 import type { Answer } from './previewPlayer'
+import { blankSlots } from '../result/ResultCard'
 import { cardHeading } from './script'
 
 const select = 'h-10 min-w-0 flex-1 rounded-xl border-[1.5px] border-border bg-card px-2 text-[15px] font-semibold outline-none focus:border-brand'
 
 /** A question card as the sample learner answers it in Preview. Done only on the live card moves on (CH-79). */
-export default function PreviewCard({ beat, value, live, filled, onAnswer, onDone }: {
+export default function PreviewCard({ beat, value, comment, live, filled, onAnswer, onComment, onDone }: {
   beat: AskBeat
   value: Answer | undefined
+  comment?: string
+  onComment?: (text: string) => void // eslint-disable-line no-unused-vars
   live: boolean
   filled?: boolean
   onAnswer: (value: Answer) => void // eslint-disable-line no-unused-vars
@@ -43,9 +46,11 @@ export default function PreviewCard({ beat, value, live, filled, onAnswer, onDon
     const scale = card.scale || { steps: 5, low: '', high: '' }
     body = <div><div className="flex gap-1.5" role="radiogroup" aria-label={cardHeading(card)}>{Array.from({ length: scale.steps }, (_, index) => <button key={index} type="button" role="radio" aria-checked={value === index + 1} disabled={!live}
       onClick={() => onAnswer(index + 1)} className={`h-11 flex-1 rounded-xl border-[1.5px] text-[15px] font-semibold ${value === index + 1 ? 'border-brand bg-brand-soft text-brand-ink' : 'border-border'}`}>{index + 1}</button>)}</div>
-      <div className="mt-2 flex justify-between text-[13px] text-muted-foreground"><span>{scale.low}</span><span>{scale.high}</span></div></div>
+      <div className="mt-2 flex justify-between text-[13px] text-muted-foreground"><span>{scale.low}</span><span>{scale.high}</span></div>
+      {card.comment?.trim() ? <label className="mt-3 flex flex-col gap-1 text-[13px] font-semibold">{card.comment}
+        <input value={comment || ''} disabled={!live} maxLength={300} onChange={(event) => onComment?.(event.target.value)} className="h-10 rounded-xl border-[1.5px] border-border bg-card px-3 text-[15px] font-normal outline-none focus:border-brand" /></label> : null}</div>
   } else if (card.type === 'match' || card.type === 'blanks') {
-    const slots = card.type === 'match' ? card.pairs.map((pair) => pair.left) : card.sentence.split('___').slice(0, -1).map((_, index) => tr('coach.preview.blank_n', 'Blank {{n}}', { n: index + 1 }))
+    const slots = card.type === 'match' ? card.pairs.map((pair) => pair.left) : blankSlots(card)
     const options = card.type === 'match' ? card.pairs.map((pair) => pair.right) : card.words
     const picked = (value && typeof value === 'object' && !Array.isArray(value) ? value : {}) as Record<string, string>
     answered = slots.every((slot) => picked[slot])

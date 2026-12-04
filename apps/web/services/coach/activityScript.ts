@@ -25,6 +25,8 @@ export type QuestionCardSpec = {
   coach_can_fill: boolean
   own_options: boolean
   reacts: boolean
+  /** Scale: what Coach asks after the rating; empty asks nothing. Its answer is an answer of its own. */
+  comment: string
 }
 
 type BeatBase = { id: string; title: string }
@@ -41,9 +43,19 @@ export type CoachStyle = {
   draws_on: { name_school: boolean; plan_answers: boolean; told_before: boolean }
 }
 
-export type CoachScript = { beats: ScriptBeat[]; coach: CoachStyle; result: Record<string, unknown> }
-/** An answer the script asks for, named by its question (CH-83). */
-export type ScriptAnswer = { beat_id: string; question: string; type: CardType }
+/** The looks a result section can take (CH-87). */
+export type ResultLook = 'chips' | 'words' | 'gauge' | 'number' | 'bars'
+/** What kind of answer: a card type, or a scale's comment. */
+export type AnswerType = CardType | 'comment'
+/** A section of the result card (CH-86): one answer, by its id, in a look, with an optional quote of another answer. */
+export type ResultSection = { id: string; label: string; answer: string; look: ResultLook; quote: string | null }
+export type ResultCardSpec = { title: string; sections: ResultSection[] }
+/** A learner's answer to a card: picks, an order, a rating, matches or blanks by slot, or their words. */
+export type AnswerValue = string | string[] | number | Record<string, string>
+
+export type CoachScript = { beats: ScriptBeat[]; coach: CoachStyle; result: ResultCardSpec }
+/** An answer the script asks for, named by its question (CH-83). A scale's comment is `<beat id>:comment`. */
+export type ScriptAnswer = { beat_id: string; question: string; type: AnswerType }
 
 export type CoachActivityDraft = {
   activity_uuid: string

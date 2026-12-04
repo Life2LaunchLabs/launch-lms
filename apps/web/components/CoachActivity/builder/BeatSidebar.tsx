@@ -90,6 +90,8 @@ function AskSettings({ beat, onChange }: { beat: AskBeat; onChange: Change<AskBe
         options={[3, 4, 5, 6, 7, 10].map((steps) => ({ value: String(steps), label: String(steps) }))} />
       <TextField label={tr('coach.builder.scale_low', 'Low end says')} value={card.scale?.low || ''} maxLength={60} onChange={(low) => set({ scale: { ...(card.scale || { steps: 5, high: '' }), low } as QuestionCardSpec['scale'] })} />
       <TextField label={tr('coach.builder.scale_high', 'High end says')} value={card.scale?.high || ''} maxLength={60} onChange={(high) => set({ scale: { ...(card.scale || { steps: 5, low: '' }), high } as QuestionCardSpec['scale'] })} />
+      <TextField label={tr('coach.builder.scale_comment', 'Then ask why')} value={card.comment || ''} maxLength={120} placeholder={tr('coach.builder.scale_comment_placeholder', 'Why it feels that way')}
+        hint={tr('coach.builder.scale_comment_hint', 'Optional. Their answer can be quoted on the result card.')} onChange={(comment) => set({ comment })} />
     </> : null}
     {card.type === 'own_words' ? <>
       <SelectField label={tr('coach.builder.length', 'Length')} value={card.length} onChange={(length) => set({ length })}
