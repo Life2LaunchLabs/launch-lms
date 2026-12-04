@@ -5,7 +5,10 @@ API tests try the forbidden thing: making a goal without the learner's Add, and 
 else's draft as the wrong person.
 """
 
+import json
 from datetime import datetime
+
+import httpx
 
 import pytest
 from fastapi import HTTPException
@@ -18,7 +21,7 @@ from src.db.hub import (
 from src.db.life_plans import LifePlan
 from src.services.coach import goal_drafts
 from src.services.coach.goal_drafts import (
-    ASKING, DRAFT_GOAL_TOOL, DRAFTING, GOAL_QUESTION_TOOL, MAX_QUESTIONS, drafting, parse_goal_draft_call, record_goal_draft,
+    ASKING, DRAFT_GOAL_TOOL, DRAFTING, DUE, GOAL_QUESTION_TOOL, MAX_QUESTIONS, drafting, parse_goal_draft_call, record_goal_draft,
 )
 from src.services.goals.coach_tools import goal_edit_tools, parse_goal_tool_call
 from src.services.hub_advisor_fixture import _car_goal
@@ -125,8 +128,8 @@ def test_CH61_coach_asks_at_most_three_questions_one_at_a_time_with_choices():
             assert asked["kind"] == "question" and asked["choices"] == ["About $1,000", "About $2,000", "Not sure"]
         assert _reply(db, _question()) is None  # a fourth question is left out
         state = drafting(db, "conversation_2", ORG, LEARNER)
-        assert state["scope"] == DRAFTING and "Ask no more questions" in state["context"]
-        assert [tool["name"] for tool in goal_edit_tools("openai", DRAFTING)] == [DRAFT_GOAL_TOOL]
+        assert state["scope"] == DUE and "Ask no more questions" in state["context"]
+        assert [tool["name"] for tool in goal_edit_tools("openai", DUE)] == [DRAFT_GOAL_TOOL]
 
 
 def test_CH61_a_question_needs_two_to_four_choices_and_none_come_once_a_draft_shows():
@@ -247,3 +250,77 @@ def test_CH64_the_chat_history_shows_each_reply_with_its_question_or_draft():
 ])
 def test_CH62_an_incomplete_draft_is_never_shown(arguments):
     assert parse_goal_draft_call(DRAFT_GOAL_TOOL, {"why": "", "change_note": "", **arguments}) is None
+
+
+# CH-62, UT-59 run 2: after the third answer the draft turn failed every time ("The advisor did not return a response")
+# and Coach then asked a fourth question. The provider is called the way it is in the app, with the provider's API
+# stood in for by a transport that answers the way the models did: a tool call with no words around it.
+
+
+def _three_questions_asked(db):
+    for _ in range(MAX_QUESTIONS):
+        _reply(db, _question())
+    return drafting(db, "conversation_2", ORG, LEARNER)["scope"]
+
+
+async def _respond(provider_cls, scope, answer):
+    from src.services.hub_advisor import AdvisorMessage
+
+    captured = {}
+
+    def handler(request):
+        captured.update(json.loads(request.content))
+        return httpx.Response(200, json=answer)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await provider_cls("test-key", "model-test", client, edit_scope=scope).respond([AdvisorMessage(role="user", content="About $2,000")], "safe-user")
+    return result, captured
+
+
+@pytest.mark.asyncio
+async def test_CH62_after_the_third_answer_the_next_reply_must_be_the_draft_not_a_fourth_question():
+    from src.services.hub_advisor import AnthropicMessagesProvider, OpenAIResponsesProvider
+
+    with _session() as db:
+        scope = _three_questions_asked(db)
+    draft_call = {"type": "tool_use", "id": "t1", "name": DRAFT_GOAL_TOOL, "input": _car_goal(False)}
+    _, sent = await _respond(AnthropicMessagesProvider, scope, {"model": "m", "content": [draft_call], "stop_reason": "tool_use", "usage": {}})
+    assert sent["tool_choice"] == {"type": "tool", "name": DRAFT_GOAL_TOOL}
+    assert [tool["name"] for tool in sent["tools"] if tool["name"].endswith("goal_question")] == []
+    openai_call = {"type": "function_call", "name": DRAFT_GOAL_TOOL, "arguments": json.dumps(_car_goal(False))}
+    _, sent = await _respond(OpenAIResponsesProvider, scope, {"model": "m", "output": [openai_call], "usage": {}})
+    assert sent["tool_choice"] == {"type": "function", "name": DRAFT_GOAL_TOOL}
+    # While questions are still allowed, Coach chooses.
+    _, sent = await _respond(OpenAIResponsesProvider, ASKING, {"model": "m", "output": [openai_call], "usage": {}})
+    assert sent["tool_choice"] == "auto"
+
+
+@pytest.mark.asyncio
+async def test_CH62_a_draft_with_no_words_around_it_still_reaches_the_learner():
+    from src.services.hub_advisor import AnthropicMessagesProvider, OpenAIResponsesProvider
+
+    draft_call = {"type": "tool_use", "id": "t1", "name": DRAFT_GOAL_TOOL, "input": _car_goal(False)}
+    result, _ = await _respond(AnthropicMessagesProvider, DUE, {"model": "m", "content": [draft_call], "stop_reason": "tool_use", "usage": {}})
+    assert result.text.startswith("Here's a draft of your goal") and result.goal_operations[0]["type"] == "goal_draft"
+    openai_call = {"type": "function_call", "name": DRAFT_GOAL_TOOL, "arguments": json.dumps(_car_goal(False))}
+    result, _ = await _respond(OpenAIResponsesProvider, DUE, {"model": "m", "output": [openai_call], "usage": {}})
+    assert result.goal_operations[0]["title"] == "Save $2,000 for a car" and "Nothing is made until you add it" in result.text
+
+
+@pytest.mark.asyncio
+async def test_CH62_a_reply_with_no_words_and_no_draft_still_fails_plainly():
+    from src.services.hub_advisor import AdvisorUnavailable, AnthropicMessagesProvider
+
+    with pytest.raises(AdvisorUnavailable):
+        await _respond(AnthropicMessagesProvider, DUE, {"model": "m", "content": [], "stop_reason": "end_turn", "usage": {}})
+
+
+@pytest.mark.asyncio
+async def test_CH62_a_whole_draft_has_room_to_be_written():
+    from src.services.hub_advisor import MAX_OUTPUT_TOKENS, AnthropicMessagesProvider
+
+    reply = {"model": "m", "content": [{"type": "text", "text": "Sure."}], "stop_reason": "end_turn", "usage": {}}
+    _, sent = await _respond(AnthropicMessagesProvider, DUE, reply)
+    assert sent["max_tokens"] >= goal_drafts.DRAFT_OUTPUT_TOKENS
+    _, sent = await _respond(AnthropicMessagesProvider, None, reply)
+    assert sent["max_tokens"] == MAX_OUTPUT_TOKENS
