@@ -92,7 +92,7 @@ def test_learner_requirements_show_gaps_and_staff_plan_a_makeup_or_credit_it(wor
 
     report = service.coverage(db, admin, 1, framework["framework_uuid"])
     covered = {node["title"]: [(item["title"], item["step_key"], item["step_types"]) for item in node["covered_by"]] for node in report["nodes"]}
-    assert covered == {"Experiences": [], "Resume": [("Your first resume", "resume", ["upload"])], "Workplace experience": []}
+    assert covered == {"Experiences": [], "Resume": [("Your first resume", "resume", ["step"])], "Workplace experience": []}
     assert [{key: item[key] for key in ("template_uuid", "title", "mapped")} for item in report["templates"]] == [{"template_uuid": template_uuid, "title": "College ready", "mapped": True}]
     assert {"icon", "color", "thumbnail_image"} <= set(report["templates"][0])  # each plan's own mark, for the tree
     assert report["templates"][0]["collections"] == []
@@ -119,7 +119,7 @@ def test_learner_requirements_show_gaps_and_staff_plan_a_makeup_or_credit_it(wor
     assert unnamed.value.status_code == 422
     added = service.add_makeup_step(db, admin, 1, LEARNER, MakeupStep(goal_uuid=goal_uuid, node_uuid=nodes["Workplace experience"], title="Job shadow"))
     step = db.exec(select(GoalStep).where(GoalStep.step_uuid == added["step_uuid"])).one()
-    assert step.requirement_links[0]["node_uuid"] == nodes["Workplace experience"] and step.completed_by == "staff" and step.type == "task"
+    assert step.requirement_links[0]["node_uuid"] == nodes["Workplace experience"] and step.completed_by == "staff" and step.type == "step"
     assert step.position == 2
     states = {node["title"]: node["state"] for node in service.learner_requirements(db, admin, 1, LEARNER)["frameworks"][0]["nodes"]}
     assert states["Workplace experience"] == "planned"
@@ -176,7 +176,7 @@ def test_makeup_from_a_template_step_goes_into_the_stage_with_open_work(world):
     added = service.add_makeup_step(db, _user(TEACHER), 1, LEARNER, MakeupStep(goal_uuid=goal.goal_uuid, node_uuid=nodes["Resume"], step_key="resume", template_uuid=template_uuid))
     step = db.exec(select(GoalStep).where(GoalStep.step_uuid == added["step_uuid"])).one()
     stage = db.exec(select(GoalStage).where(GoalStage.goal_id == goal.id)).one()
-    assert step.stage_id == stage.id and step.type == "upload" and step.review_required and step.title == "Your first resume"
+    assert step.stage_id == stage.id and step.type == "step" and step.review_required and step.title == "Your first resume"
     assert [link["node_uuid"] for link in step.requirement_links] == [nodes["Resume"]]
     with pytest.raises(HTTPException) as unknown:
         service.add_makeup_step(db, _user(ADMIN), 1, LEARNER, MakeupStep(goal_uuid=goal.goal_uuid, node_uuid=nodes["Workplace experience"], step_key="resume"))

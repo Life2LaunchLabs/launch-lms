@@ -329,6 +329,7 @@ function BlockTools({ block, page, textEditor, patch, info, onDuplicate, onRemov
         </>
       )
     }
+    if (block.kind === 'assessment') return <><Name>{block.content?.assessment === 'picture_sort' ? 'Picture sort' : 'Interest quiz'}</Name><Sep />{motion}{actions}</>
     if (block.kind === 'image_upload') {
       return (
         <>

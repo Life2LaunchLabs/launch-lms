@@ -1,4 +1,4 @@
-"""What activity, badge and resources steps point at, for their cards: titles, images, page counts and links."""
+"""What activity, badge, resources and step (things to look at) steps point at, for their cards: titles, images, page counts and links."""
 
 from __future__ import annotations
 
@@ -18,11 +18,18 @@ def attach(db: Session, steps: list[GoalStep], views: dict[int, dict]) -> None:
     pages = dict(db.exec(select(LearningPage.activity_id, func.count()).where(LearningPage.activity_id.in_(activity_ids)).group_by(LearningPage.activity_id)).all()) if activity_ids else {}  # type: ignore[union-attr, arg-type]
     plans = {row.id: row for row in db.exec(select(GoalTemplate).where(GoalTemplate.id.in_(template_ids))).all()} if template_ids else {}  # type: ignore[union-attr]
     resource_uuids = {item.get("resource_uuid") for step in steps if step.type == "resources" for item in (step.config or {}).get("resources") or []}
+    resource_uuids |= {item.get("resource_uuid") for step in steps if step.type == "step" for item in (step.config or {}).get("look_at") or [] if item.get("kind") == "resource"}
     resources = {row.resource_uuid: row for row in db.exec(select(Resource).where(Resource.resource_uuid.in_(resource_uuids))).all()} if resource_uuids else {}  # type: ignore[attr-defined]
     for step in steps:
         view = views[int(step.id)]  # type: ignore[arg-type]
         if step.type == "resources":
             view["reference"] = {"resources": [_resource_card(resources.get(item.get("resource_uuid")), item) for item in (step.config or {}).get("resources") or []]}
+            continue
+        if step.type == "step":
+            # Things to look at (PB-08): links as saved, library resources as their cards.
+            view["reference"] = {"look_at": [_resource_card(resources.get(item.get("resource_uuid")), item) if item.get("kind") == "resource"
+                                             else {"title": item.get("title") or item.get("url") or "Link", "url": item.get("url") or "", "missing": False}
+                                             for item in (step.config or {}).get("look_at") or []]}
             continue
         activity, plan = activities.get(step.activity_id), plans.get(step.badge_template_id)
         if activity:

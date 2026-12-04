@@ -1,4 +1,7 @@
-"""Portfolio steps that count: "have at least N of these in your portfolio" (DEV-115)."""
+"""Portfolio steps that count: "have at least N of these in your portfolio" (DEV-115).
+
+Since the move to one step kind (C-1) they are Complete… steps on the portfolio (PB-39); the old type
+sent here is converted on save."""
 
 import pytest
 from fastapi import HTTPException
@@ -71,25 +74,6 @@ def test_the_step_fills_as_items_are_added_and_the_learner_picks_which_count():
             goals.hide_portfolio_items(db, _user(ADMIN), goal.goal_uuid, step["step_uuid"], PortfolioItemsHidden(hidden=[]))
 
 
-def test_a_step_can_count_a_kind_of_result_like_a_strengths_test():
-    with _session() as db:
-        portfolio = _portfolio(db)
-        db.add(PortfolioResult(result_uuid="res_1", portfolio_id=portfolio.id, kind="interests", name="Holland code"))
-        db.commit()
-        strengths = {"type": "portfolio", "title": "Take a strengths test", "config": {"part": "results", "filter": "strengths"}}
-        goal = _issue(db, _published(db, strengths, {"type": "task", "title": "Tidy up"}))
-        assert _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Take a strengths test")["status"] != "completed"
-        db.add(PortfolioResult(result_uuid="res_2", portfolio_id=portfolio.id, kind="strengths", name="CliftonStrengths", summary="Learner, Achiever"))
-        db.commit()
-        step = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Take a strengths test")
-        assert step["status"] == "completed" and [item["title"] for item in step["reference"]["items"]] == ["CliftonStrengths"]
-
-
-def test_a_filter_has_to_fit_the_part():
-    with _session() as db, pytest.raises(HTTPException, match="doesn't narrow"):
-        _published(db, {"type": "portfolio", "title": "Bad", "config": {"part": "projects", "filter": "strengths"}})
-
-
 def test_staff_reviewing_the_step_see_the_counted_items_and_the_name_the_learner_goes_by():
     """DEV-134, DEV-136: the answer window and review page list what counts (hidden left out) under the learner's chosen name."""
     from src.db.users import User
@@ -133,7 +117,8 @@ def test_skills_and_values_tapped_in_the_portfolio_finish_show_your_strengths():
         assert _step(view, "Show your skills and values")["status"] == "completed"
         skills = _step(view, "Pick three skills")
         assert skills["status"] == "completed"
-        assert [item["title"] for item in skills["reference"]["items"]] == ["Coding", "Listening", "Welding"]
+        # The move to one step kind retired filters (C-1): values count too.
+        assert [item["title"] for item in skills["reference"]["items"]] == ["Coding", "Listening", "Welding", "Honesty"]
 
 
 def test_items_kept_private_in_the_portfolio_never_count():
