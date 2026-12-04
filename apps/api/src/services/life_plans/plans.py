@@ -301,7 +301,15 @@ def save_plan(db: Session, user: PublicUser, body: SavePlan) -> dict:
     db.add(plan)
     db.commit()
     db.refresh(plan)
+    _check_phase_steps(db, user.id)
     return _view(plan)
+
+
+def _check_phase_steps(db: Session, user_id: int) -> None:
+    """A budget set up or a next phase added finishes the Complete… steps waiting on it (PN-74)."""
+    from src.services.goals import phase_steps
+
+    phase_steps.check_learner(db, user_id)
 
 
 class PlaceGoal(BaseModel):
@@ -334,6 +342,7 @@ def place_goal(db: Session, user: PublicUser, body: PlaceGoal) -> dict:
     db.add(plan)
     db.commit()
     db.refresh(plan)
+    _check_phase_steps(db, user.id)
     return _view(plan)
 
 
