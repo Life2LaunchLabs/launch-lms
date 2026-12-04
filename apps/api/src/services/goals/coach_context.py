@@ -83,6 +83,10 @@ def _step_fact(db: Session, step: GoalStep, stage: GoalStage | None, goal: Goal,
         "status": status, "due_date": str(step.due_date or stage_end or goal.target_date or ""),
         "stage": stage.title[:200] if stage else None,
     }
+    # What the builder asked Coach to help with on a Complete… step (PB-44).
+    coach_note = str((step.config or {}).get("coach_note") or "").strip() if step.type == "complete" else ""
+    if coach_note:
+        fact["coach_note"] = coach_note[:600]
     if progress:
         entries = list(db.exec(select(StepEntry).where(StepEntry.step_id == step.id).order_by(StepEntry.position, StepEntry.id)).all())  # type: ignore[arg-type]
         result = safe_result(step_type(step.type).result(StepState(step, progress, entries)))

@@ -109,7 +109,8 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
 
   const goTo = (stepUuid: string) => { onSelect(stepUuid); document.getElementById(`step-${stepUuid}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
   const openActivity = onOpenActivity || ((step: Step) => router.push(getUriWithOrg(viewer.orgslug, `/plans/${encodeURIComponent(goal.goal_uuid)}/steps/${encodeURIComponent(step.step_uuid)}/activity`)))
-  const ask = hub && learner ? (step: Step) => hub.open({ prompt: tr('goals.goal_path.help_me_with_title_in', 'Help me with “{{title}}” in my goal “{{title2}}”.', { title: step.title, title2: goal.title }), from: planContext(goal.goal_uuid) }) : undefined
+  const ask = hub && learner ? (step: Step) => hub.open({ prompt: step.type === 'complete' ? tr('goals.goal_path.how_do_i_start', 'How do I start “{{title}}” in my goal “{{title2}}”?', { title: step.title, title2: goal.title })
+    : tr('goals.goal_path.help_me_with_title_in', 'Help me with “{{title}}” in my goal “{{title2}}”.', { title: step.title, title2: goal.title }), from: planContext(goal.goal_uuid) }) : undefined
   const looseSuggestions = proposals.steps.filter((item) => !item.stageUuid)
 
   const currentIndex = goal.stages.findIndex((stage) => stage.stage_uuid === current)

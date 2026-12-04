@@ -80,6 +80,17 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
   const set = (patch: Partial<StepDraft>) => onChange({ ...value, draft: { ...draft, ...patch } })
   // A new step's mark follows its title until the builder picks one (PB-02).
   const picked = React.useRef(!value.isNew || Boolean((draft.config as StepKindConfig).icon))
+  // A Complete… step's title follows what it asks for (PB-33) until the builder writes their own.
+  const suggested = React.useRef<string | null>(null)
+  const pendingTitle = React.useRef<string | null>(null)
+  const suggestTitle = (title: string) => { if (!draft.title.trim() || draft.title === suggested.current) pendingTitle.current = title }
+  const configChange = (config: StepDraft['config']) => {
+    const title = pendingTitle.current
+    pendingTitle.current = null
+    if (title === null) return set({ config })
+    suggested.current = title
+    set({ config, title })
+  }
   const titled = (title: string): Partial<StepDraft> => draft.type === 'step' && !picked.current ? { title, config: { ...(draft.config as StepKindConfig), icon: guessStepIcon(title) } } : { title }
   const [shown, setShown] = React.useState(() => ({ materials: !!draft.materials?.length, settings: false }))
   const [folds, setFolds] = React.useState({ staff: false, timing: false, counts: false })
@@ -135,7 +146,7 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
         {!value.activityUuid && ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
         {(draft.config as { builtin?: string | null }).builtin ? null : <ActivityPages orgId={orgId} token={token} templateUuid={templateUuid} activityUuid={value.activityUuid} href={activityHref} onOpen={onOpenActivity} saving={saving} coach={Boolean((draft.config as { coach?: boolean | null }).coach)} />}
       </>
-        : ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
+        : ConfigPanel ? <ConfigPanel config={draft.config} onChange={configChange} orgId={orgId} token={token} personal={false} templateUuid={templateUuid} suggestTitle={suggestTitle} /> : null}
       {shown.materials ? <Section title="Materials" detail={inOrgWords("Files and links learners open")}>
         <MaterialsEditor id={`step-materials-${value.key}`} value={draft.materials || []} onChange={(materials) => set({ materials })} orgId={orgId} token={token} addLabel="Add a file or link" />
       </Section> : null}
@@ -146,7 +157,7 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
     </div>
 
     <div className="border-t border-border">
-      <Fold id={`${value.key}-staff`} icon={<Lock />} title="For staff" detail="Learners never see this" summary={staffLine(draft)} open={folds.staff} onToggle={() => toggle('staff')}>
+      <Fold id={`${value.key}-staff`} icon={<Lock />} title="For staff" detail="Learners never see this" summary={definition.finishesItself ? 'Finishes on its own' : staffLine(draft)} open={folds.staff} onToggle={() => toggle('staff')}>
         {definition.finishesItself ? null : <Field label="Who marks it done">
           <Segmented value={draft.completed_by} onChange={(person) => set({ completed_by: person, review_required: person === 'staff' ? false : draft.review_required })}
             options={[['learner', inOrgWords('The learner')], ['staff', 'Staff']]} />

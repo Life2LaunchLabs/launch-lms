@@ -39,6 +39,7 @@ from src.db.media import MediaAsset
 from src.db.organization_config import OrganizationConfig
 from src.db.organizations import Organization
 from src.db.portfolio import Portfolio
+from src.db.life_plans import LifePlan
 from src.db.goal_sharing import OrganizationPlanRole, PlanActivity, PlanCollaborator, PlanRole
 from src.db.roles import Role
 from src.db.notifications import NotificationEvent
@@ -67,6 +68,8 @@ def _session() -> Session:
         PlanRole.__table__, PlanCollaborator.__table__, PlanActivity.__table__, OrganizationPlanRole.__table__,
         GoalTemplate.__table__, GoalTemplateVersion.__table__, GoalAssignment.__table__, Goal.__table__, GoalStage.__table__,
         GoalStep.__table__, StepProgress.__table__, StepEntry.__table__, GoalStory.__table__, CoachNote.__table__, Portfolio.__table__,
+        # Complete… steps on another plan say which phase it goes in (services/goals/complete_steps.py).
+        LifePlan.__table__,
         CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, UserGroupStaff.__table__, OrganizationConfig.__table__,
         # Goals keep their chats in step (services/connect/workspace.py).
         Conversation.__table__, ConversationMember.__table__, ConversationMessage.__table__, ConversationMessageRef.__table__, ConversationReaction.__table__, ConversationTopic.__table__, ConversationTopicMember.__table__,

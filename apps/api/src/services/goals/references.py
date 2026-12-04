@@ -10,8 +10,9 @@ from src.db.resources import Resource
 from src.services.badges.definition import badge_summary
 
 
-def attach(db: Session, steps: list[GoalStep], views: dict[int, dict]) -> None:
-    """Add ``reference`` to each step view that points at an activity or a plan with a badge (one query per kind)."""
+def attach(db: Session, steps: list[GoalStep], views: dict[int, dict], goal=None) -> None:
+    """Add ``reference`` to each step view that points at an activity or a plan with a badge (one query per kind).
+    With the goal, Complete… plan steps also get what the other plan takes and the learner's progress on it (PL-12)."""
     activity_ids = {step.activity_id for step in steps if step.activity_id}
     template_ids = {step.badge_template_id for step in steps if step.badge_template_id}
     activities = {row.id: row for row in db.exec(select(LearningActivity).where(LearningActivity.id.in_(activity_ids))).all()} if activity_ids else {}  # type: ignore[union-attr]
@@ -41,6 +42,10 @@ def attach(db: Session, steps: list[GoalStep], views: dict[int, dict]) -> None:
                                  "badge": badge_summary(db, plan)}
         else:
             view["reference"] = None
+    if goal is not None:
+        from src.services.goals import complete_steps
+
+        complete_steps.attach(db, goal, steps, views)
 
 
 def _run_results(db: Session, steps: list[GoalStep]) -> dict[int, dict]:

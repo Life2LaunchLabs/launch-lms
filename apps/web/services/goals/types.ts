@@ -165,7 +165,10 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
     /** A counting portfolio step: what it needs and the items that count. */
     part?: PortfolioPart; filter?: string | null; needed?: number; have?: number; items?: PortfolioStepItem[]
     /** A Complete… step on the phase: what of the phase it waits on and which phase that is. */
-    target?: PhaseTarget | null; phase_id?: string | null; phase_title?: string } | null
+    target?: PhaseTarget | null; phase_id?: string | null; phase_title?: string
+    /** A Complete… step on another plan (PB-35, PB-37): who offers it, what it takes, and the learner's own goal for it once started. */
+    offered_by?: string; can_start?: boolean; stages?: Array<{ title: string; steps: number }>; weeks?: number
+    goal?: { goal_uuid: string; done: number; total: number; stage_index: number; stage_count: number; stage_title: string } | null } | null
   // Staff only.
   reviewer_guidance?: string
   staff_notes?: FeedbackItem[]

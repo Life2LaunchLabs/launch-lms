@@ -30,11 +30,15 @@ export function afterChoices(document: TemplateDocument, stepKey: string | undef
 
 export type StepTag = { key: string; label: string; tone?: 'warn' | 'brand' }
 
-/** What a closed step row shows beside its line (PB-20): its staff settings, outcome, requirements and checks. */
-export function stepTags(step: TemplateStep): StepTag[] {
-  const config = (step.config || {}) as { outcome?: unknown; moved?: unknown }
+/**
+ * What a closed step row shows beside its line (PB-20): its staff settings, outcome, requirements and checks. A
+ * Complete… step whose plan learners can no longer find in Discover is marked to check (PB-34).
+ */
+export function stepTags(step: TemplateStep, findablePlans?: Set<string> | null): StepTag[] {
+  const config = (step.config || {}) as { outcome?: unknown; moved?: unknown; kind?: string; template_uuid?: string | null }
+  const planLeft = step.type === 'complete' && config.kind === 'plan' && !!config.template_uuid && !!findablePlans && !findablePlans.has(config.template_uuid)
   return [
-    step.type === 'step' && config.moved ? { key: 'check', label: 'Check', tone: 'warn' as const } : null,
+    (step.type === 'step' && config.moved) || planLeft ? { key: 'check', label: 'Check', tone: 'warn' as const } : null,
     step.completed_by === 'staff' ? { key: 'staff', label: 'Staff marks done' } : null,
     step.review_required ? { key: 'review', label: 'Reviewed', tone: 'brand' as const } : null,
     step.type === 'step' && config.outcome ? { key: 'portfolio', label: 'Portfolio', tone: 'brand' as const } : null,
