@@ -9,7 +9,7 @@ import math
 import os
 import re
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Literal, Protocol
 
 import httpx
@@ -18,6 +18,7 @@ from sqlmodel import Session
 
 from src.security.org_auth import require_org_membership
 from src.services.coach.app_notes import app_notes_for
+from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
 from src.services.coach.output_limits import bound_advisor_text, finish_reply, output_budget
 from src.services.coach.policy import DEFAULT_METHOD, runtime as coach_runtime
 from src.services.demo.providers import reserve_ai as _reserve_demo_ai
@@ -114,14 +115,11 @@ class AdvisorResult:
     action_destinations: tuple[str, ...] = ()
     goal_operations: tuple[dict, ...] = ()
     questions: tuple[dict, ...] = ()
+    emote: str | None = None  # the face Coach picked for this reply (CH-52)
 
 
 def _grounding_terms(value: str) -> set[str]:
-    return {
-        term
-        for term in re.findall(r"[a-z0-9]+", value.casefold())
-        if len(term) > 2 and term not in _GROUNDING_STOP_WORDS
-    }
+    return {term for term in re.findall(r"[a-z0-9]+", value.casefold()) if len(term) > 2 and term not in _GROUNDING_STOP_WORDS}
 
 
 def _public_advisor_resource(resource: dict) -> dict | None:
@@ -619,7 +617,7 @@ async def ask_hub_advisor(
     if policy.can("ask_questions"):
         capability_context += question_context(db_session, org_id, user_id, edit_run, session_target)
     from src.services.coach.career_facts import career_card_notes
-    capability_context += app_notes_for(messages[-1].content) + career_card_notes(db_session, " ".join(item.content for item in messages[-5:] if item.role == "user"), grounding_resources) + "\n\n" + REPLY_RULES
+    capability_context += app_notes_for(messages[-1].content) + career_card_notes(db_session, " ".join(item.content for item in messages[-5:] if item.role == "user"), grounding_resources) + "\n\n" + REPLY_RULES + " " + EMOTE_RULES
     if edit_run:
         from src.services.goals.coach_sessions import session_prompt
         waiting, outline = session_prompt(db_session, edit_run, user_id)
@@ -643,7 +641,7 @@ async def ask_hub_advisor(
     query = " ".join([messages[-1].content, *(str(item.get("title") or "") for item in ((page_context or {}).get("receipt") or {}).get("sources", []))])
     from src.services.coach.providers import configured_advisor_provider
     result = await (provider or configured_advisor_provider(db_session, edit_run["scope"]["kind"] if edit_run else None, query=query)).respond(provider_messages, safety_identifier)
-    result = replace(result, text=bound_advisor_text(result.text))
+    result = with_reply_emote(result, bound_advisor_text)
     logger.info(
         "hub_advisor_usage org_id=%s user_id=%s model=%s input_tokens=%s output_tokens=%s",
         org_id, user_id, result.model, result.input_tokens, result.output_tokens,

@@ -31,7 +31,7 @@ import useHubEditRun from './useHubEditRun'
 import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
 import useCoachRoom from '../coach/useCoachRoom'; import { planContext } from '@services/hub/coachRooms'
 
-import { tr } from '@/lib/tr'
+import { tr } from '@/lib/tr'; import { coachFace } from '../library/coachFaces'
 type HubConversationProps = {
   orgslug: string
   /** True while the coach is out; sending is only allowed then (continuations aside). */
@@ -128,7 +128,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       if (!alive.current || load !== loadSequence.current) return
       const restored = conversation.messages.map((message) => ({
         id: message.id, role: message.role, content: message.content, resources: message.resources, resourceLabel: message.resource_label,
-        searchQuery: message.search_query, createdAt: message.created_at, memories: message.memories, page_context: message.page_context, suggestedActions: message.suggested_actions, questions: message.questions,
+        searchQuery: message.search_query, createdAt: message.created_at, memories: message.memories, page_context: message.page_context, suggestedActions: message.suggested_actions, questions: message.questions, emote: message.emote,
       }))
       setMessages(restored)
       setConversationUuid(conversation.conversation_uuid)
@@ -342,7 +342,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         transcriptResources.forEach((resource) => introducedResourceUuidsRef.current.add(resource.resource_uuid))
         setMessages([...previousMessages,
           userMessage(response.user_message_uuid, response.user_message_created_at, { memories: response.memory_changes, page_context: response.page_context }),
-          { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions },
+          { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions, emote: response.emote },
         ])
         setContextResources((current) => addHubContextResources(current, response.resources))
         hub?.setEditOperations((current) => mergePendingHubEditOperations(current, response.edit_operations || [], response.edit_run || hub.editRun))
@@ -451,7 +451,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       loading={historyLoading} disabled={busy} onHistoryOpen={refreshHistory} onNew={() => endingSession(resetChat)} onSelect={openConversation}
       onOpenResources={(uuid) => void openConversation(uuid, true)}
       onRename={(title) => conversationUuid ? renameConversation(conversationUuid, title) : Promise.resolve()}
-      onArchive={archiveConversation} editRun={hub?.editRun}
+      onArchive={archiveConversation} face={coachFace(sending, error, messages)} editRun={hub?.editRun}
       onOpenMemories={() => {
         // Settings scrolls itself to the memory section; Next's scroll-to-top undid that on a phone.
         router.push(getUriWithOrg(orgslug, routePaths.owner.account.memory()), { scroll: false })

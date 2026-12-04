@@ -13,6 +13,8 @@ import {
 import { Input } from '@components/ui/input'
 import type { HubConversationSummary, HubEditRun } from '@services/hub/advisor'
 import HubConversationHistory from './HubConversationHistory'
+import { CoachFace } from '../library/CoachFace'
+import type { CoachEmote } from '../library/coachFaces'
 
 import { tr } from '@/lib/tr'
 type Panel = 'history' | 'session' | null
@@ -30,6 +32,7 @@ export default function HubHeader({
   onOpenResources,
   onRename,
   onArchive,
+  face = 'idle',
   onOpenMemories,
   editRun,
   onStopEditing,
@@ -53,6 +56,8 @@ export default function HubHeader({
   // eslint-disable-next-line no-unused-vars
   onRename: (_title: string) => Promise<void>
   onArchive: () => Promise<void>
+  /** Coach's face right now (CH-52): thinking while replying, oops on a failed reply, else the face of the latest reply. */
+  face?: CoachEmote
   /** Opens Coach memories, where the learner can see and delete what Coach remembers. */
   onOpenMemories?: () => void
   editRun?: HubEditRun | null
@@ -119,6 +124,7 @@ export default function HubHeader({
           <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={onTuck} aria-label={tr('coach.hub_header.show_the_page', 'Show the page')}>
             <ChevronRight className="h-4 w-4" />
           </Button>
+          <CoachFace emote={face} size={36} className="mx-0.5 shrink-0" label={face === 'thinking' ? tr('coach.hub_header.coach_is_thinking', 'Coach is thinking') : undefined} />
           {renaming && conversationUuid ? (
             <form className="flex min-w-0 flex-1 items-center gap-1.5" onSubmit={submitRename}>
               <Input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} maxLength={120} autoFocus aria-label={tr('coach.hub_header.conversation_title', 'Conversation title')} className="h-8 min-w-0 border-0 bg-muted/70 shadow-none focus-visible:ring-1" />

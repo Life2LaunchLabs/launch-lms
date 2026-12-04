@@ -1,15 +1,15 @@
 """Platform › Coach: the coaching policy, its releases, tests, provider keys, playbooks, routines and conversation starters."""
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
 from sqlmodel import Session
 
 from src.core.events.database import get_db_session
-from src.db.coach import CoachKeyCreate, CoachKeyUpdate, CoachOrder, CoachPlaybookWrite, CoachPolicyUpdate, CoachReleaseCreate, CoachTestWrite
+from src.db.coach import CoachAvatarSetCreate, CoachKeyCreate, CoachKeyUpdate, CoachOrder, CoachPlaybookWrite, CoachPolicyUpdate, CoachReleaseCreate, CoachTestWrite
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.security.superadmin import require_superadmin
 from src.services import hub_launch
-from src.services.coach import keys, policy, releases, reports, scenarios
+from src.services.coach import avatars, keys, policy, releases, reports, scenarios
 from src.services.hub_launch import Audience, HubLaunchCardsUpdate
 
 router = APIRouter(dependencies=[Depends(require_superadmin)])
@@ -142,3 +142,43 @@ def get_coach_launch_cards(audience: Audience = "learner", db_session: Session =
 def update_coach_launch_cards(payload: HubLaunchCardsUpdate, audience: Audience = "learner", current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)):
     """Save one audience's cards (learner or staff), or send cards: null to restore its defaults."""
     return hub_launch.save_launch_cards(db_session, current_user, payload.cards, audience)
+
+
+@router.get("/avatar-sets")
+def list_coach_avatar_sets(db_session: Session = Depends(get_db_session)):
+    return avatars.list_sets(db_session)
+
+
+@router.post("/avatar-sets")
+def create_coach_avatar_set(payload: CoachAvatarSetCreate, current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)):
+    return avatars.create_set(db_session, current_user, payload.name)
+
+
+@router.patch("/avatar-sets/{set_uuid}")
+def rename_coach_avatar_set(set_uuid: str, payload: CoachAvatarSetCreate, db_session: Session = Depends(get_db_session)):
+    return avatars.rename_set(db_session, set_uuid, payload.name)
+
+
+@router.put("/avatar-sets/{set_uuid}/images/{emote}")
+async def upload_coach_avatar_image(set_uuid: str, emote: str, image: UploadFile = File(...), db_session: Session = Depends(get_db_session)):
+    return await avatars.upload_image(db_session, set_uuid, emote, image)
+
+
+@router.delete("/avatar-sets/{set_uuid}/images/{emote}")
+def remove_coach_avatar_image(set_uuid: str, emote: str, db_session: Session = Depends(get_db_session)):
+    return avatars.remove_image(db_session, set_uuid, emote)
+
+
+@router.post("/avatar-sets/{set_uuid}/turn-on")
+def turn_on_coach_avatar_set(set_uuid: str, db_session: Session = Depends(get_db_session)):
+    return avatars.set_active(db_session, set_uuid, True)
+
+
+@router.post("/avatar-sets/{set_uuid}/turn-off")
+def turn_off_coach_avatar_set(set_uuid: str, db_session: Session = Depends(get_db_session)):
+    return avatars.set_active(db_session, set_uuid, False)
+
+
+@router.delete("/avatar-sets/{set_uuid}", status_code=204)
+def delete_coach_avatar_set(set_uuid: str, db_session: Session = Depends(get_db_session)):
+    avatars.delete_set(db_session, set_uuid)

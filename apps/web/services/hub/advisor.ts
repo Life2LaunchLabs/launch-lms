@@ -43,6 +43,8 @@ export type HubAdvisorMessage = {
   resources?: HubAdvisorResource[]
   suggested_actions?: HubSuggestedAction[]
   questions?: HubQuestion[]
+  /** The face Coach picked for this reply (CH-52): idle, talk, curious or cheer. */
+  emote?: string | null
 }
 
 export type HubSuggestedAction = {
@@ -253,6 +255,7 @@ export async function askHubAdvisor(
   startedFrom?: string,
 ): Promise<{
   answer: string
+  emote?: string | null
   page_context?: HubPageReceipt
   usage: { input_tokens: number; output_tokens: number }
   resources: HubAdvisorResource[]

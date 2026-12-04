@@ -52,6 +52,8 @@ class HubConversationMessage(SQLModel, table=True):
     model: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    # The face Coach picked for this reply (CH-52); NULL on learner messages and older replies.
+    emote: str | None = Field(default=None, sa_column=Column(String(16), nullable=True))
     created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
 
 

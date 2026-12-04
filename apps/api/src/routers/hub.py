@@ -83,6 +83,7 @@ class HubAdvisorResource(BaseModel):
 class HubAdvisorResponse(BaseModel):
     page_context: dict | None = None
     answer: str
+    emote: str | None = None
     usage: dict[str, int]
     resources: list[HubAdvisorResource]
     conversation_uuid: str
@@ -347,11 +348,7 @@ async def create_hub_advice(
     grounding_resources = advisor_resources_for_request(user_content, accessible_resources, body.resource_uuids) if policy.can("read_resources") else []
     try:
         result = await ask_hub_advisor(
-            request,
-            org_id,
-            current_user.id,
-            model_messages,
-            db_session,
+            request, org_id, current_user.id, model_messages, db_session,
             grounding_resources=grounding_resources,
             grounding_memories=used_memories,
             page_context=context,
@@ -387,7 +384,7 @@ async def create_hub_advice(
         suggested_resource_uuids=[item["resource_uuid"] for item in grounding_resources],
         model=result.model, input_tokens=result.input_tokens, output_tokens=result.output_tokens,
         page_receipt=context["receipt"],
-        suggested_actions=suggested_actions, starter=starter, contexts=tags,
+        suggested_actions=suggested_actions, starter=starter, contexts=tags, emote=None if plan_creation_request else result.emote,
     )
     record_used_memories(db_session, persisted["assistant_message_uuid"], used_memories, org_id, current_user.id)
     questions = record_questions(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], questions=list(result.questions), edit_run=edit_run, target=target)
@@ -413,7 +410,7 @@ async def create_hub_advice(
             )
     return HubAdvisorResponse(
         page_context=context["receipt"],
-        answer=assistant_text,
+        answer=assistant_text, emote=None if plan_creation_request else result.emote,
         usage={"input_tokens": result.input_tokens, "output_tokens": result.output_tokens},
         resources=grounding_resources,
         conversation_uuid=persisted["conversation_uuid"],

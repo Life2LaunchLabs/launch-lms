@@ -279,3 +279,23 @@ class CoachDeparture(SQLModel, table=True):
     org_id: int = Field(sa_column=Column(Integer, ForeignKey("organization.id", ondelete="CASCADE"), nullable=False, index=True))
     user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True))
     left_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class CoachAvatarSet(SQLModel, table=True):
+    """An uploaded set of Coach faces (CH-50, CH-51). At most one is on; with none on, learners see the default art pack."""
+
+    __tablename__ = "coach_avatar_set"
+
+    id: int | None = Field(default=None, primary_key=True)
+    set_uuid: str = Field(sa_column=Column(String, nullable=False, unique=True, index=True))
+    name: str = Field(sa_column=Column(String(120), nullable=False))
+    # {emote: "/content/orgs/<owner org>/coach_avatars/<file>"} for the emotes the set has.
+    images: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
+    active: bool = Field(default=False, sa_column=Column(Boolean, nullable=False, server_default="false"))
+    created_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class CoachAvatarSetCreate(BaseModel):
+    name: str = PydanticField(min_length=1, max_length=120)
