@@ -4,7 +4,7 @@ import React from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { DragDropContext, Draggable, Droppable, type DraggableProvidedDragHandleProps, type DropResult } from '@hello-pangea/dnd'
-import { ArrowDown, ArrowUp, Clock3, GripVertical, Layers3, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Clock3, Flag, GripVertical, Layers3, MoreHorizontal, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { draftProblem, savedConfig } from '@components/Goals/edit/StepEditor'
 import { stepDefinition } from '@components/Goals/steps'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
@@ -17,7 +17,8 @@ import { templatesApi } from '@services/goals/templates'
 import type { ActivityConfig, StepTypeKey, TemplateDocument, TemplateStage, TemplateStep } from '@services/goals/types'
 import { cn } from '@/lib/utils'
 import PlanDialog from './PlanDialog'
-import InlineStep, { freshStep, StepTypeRow, type OpenStep } from './InlineStep'
+import InlineStep, { freshStep, type OpenStep } from './InlineStep'
+import { builderStepIcon, builderStepLine } from './stepLine'
 import StepModal, { templateActivityHref, type StepTarget } from './StepModal'
 import { plural } from './planVersions'
 
@@ -57,7 +58,6 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
   const frameworks = useRequirementFrameworks(orgId, token)
   const [target, setTarget] = React.useState<StepTarget>(null)
   const [open, setOpenState] = React.useState<OpenStep | null>(null)
-  const [adding, setAdding] = React.useState<Spot | null>(null)
   const openRef = React.useRef<OpenStep | null>(null)
   const spot = React.useRef<Spot | null>(null)
   const dirty = React.useRef(false)
@@ -109,31 +109,28 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
   }
   const openStep = (stageKey: string, step: TemplateStep) => {
     if (openRef.current?.key === step.key || !close()) return
-    setAdding(null)
     spot.current = null
     dirty.current = false
     setOpen({ ...stepToOpen(step), key: step.key as string })
     void stageKey
   }
-  const startAdding = (where: Spot) => { if (close()) setAdding(where) }
-  const pick = (type: StepTypeKey) => {
-    if (!adding) return
-    spot.current = adding
+  // A step is added by typing its title: there's no type to pick (PB-01). Activities and Complete… steps have their own buttons.
+  const startAdding = (where: Spot, type: StepTypeKey = 'step') => {
+    if (!close()) return
+    spot.current = where
     dirty.current = false
-    setAdding(null)
     setOpen(freshStep(newKey('step'), type))
   }
   const change = (next: OpenStep) => { dirty.current = true; setOpen(next) }
 
   // Clicking away closes the step (or the type row).
   React.useEffect(() => {
-    if (!open && !adding) return
+    if (!open) return
     const away = (event: MouseEvent) => {
       const element = event.target as Element | null
       // A control that swapped itself out on click (a chip turning into its input) is gone by now. While a menu
       // or dialog is up the page ignores the pointer, so its clicks land on the page itself.
       if (!element?.closest || !element.isConnected || element.closest(KEEP_OPEN) || window.document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return
-      setAdding(null)
       close()
     }
     window.document.addEventListener('click', away)
@@ -190,8 +187,6 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
   }
   // Splitting names the first stage too, unless it already has a name of its own (older plans call it "Steps").
   const split = () => save((current) => addStage(['', 'steps'].includes(current.stages[0].title.trim().toLowerCase()) ? mapStage(current, current.stages[0].key as string, (stage) => ({ ...stage, title: defaultStageTitle(0) })) : current, defaultStageTitle(current.stages.length), null))
-  const isAdding = (stageKey: string, index: number) => adding?.stageKey === stageKey && adding.index === index
-  const typeRow = <StepTypeRow onPick={pick} onClose={() => setAdding(null)} />
 
   const inlineStep = (step: TemplateStep, drag?: DraggableProvidedDragHandleProps | null) => {
     const current = open!
@@ -213,11 +208,11 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
     </div>) : <p className="text-sm text-muted-foreground">No steps yet.</p>
   } else if (!count && !staged) {
     const first = { stageKey: stages[0].key as string, index: 0 }
-    body = adding ? typeRow : <button type="button" data-step-action="" onClick={() => startAdding(first)} disabled={editing.stale}
+    body = <button type="button" data-step-action="" onClick={() => startAdding(first)} disabled={editing.stale}
       className="flex w-full flex-col items-center gap-3 rounded-[22px] border-2 border-dashed border-brand/45 bg-brand-soft/60 px-6 py-[38px] transition-colors hover:border-brand hover:bg-brand-soft">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-brand text-white shadow-[0_10px_24px_hsl(var(--brand)/.4)]"><Plus size={26} aria-hidden="true" /></span>
       <b className="text-lg">Add your first step</b>
-      <span className="text-sm text-muted-foreground">Tasks, write-ups, uploads, events, decisions and more</span>
+      <span className="text-sm text-muted-foreground">Type what to do. Then add what it asks for: files, photos, a written answer, a checkbox or a due date</span>
     </button>
   } else {
     body = <DragDropContext onDragEnd={onDragEnd}>
@@ -225,7 +220,7 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
         {staged ? <StageHeading stage={stage} index={index} editing={editing} count={stages.length} /> : null}
         <Droppable droppableId={stageKey}>{(list, over) => <ol ref={list.innerRef} {...list.droppableProps} className={cn('flex min-h-2 flex-col rounded-2xl transition-colors', over.isDraggingOver && 'bg-brand-soft/50')}>
           {stage.steps.map((step, stepIndex) => <React.Fragment key={step.key}>
-            {isAdding(stageKey, stepIndex) ? <li className="py-1">{typeRow}</li> : <Gap first={stepIndex === 0} disabled={editing.stale} onClick={() => startAdding({ stageKey, index: stepIndex })} />}
+            <Gap first={stepIndex === 0} disabled={editing.stale} onClick={() => startAdding({ stageKey, index: stepIndex })} />
             <Draggable draggableId={step.key as string} index={stepIndex} isDragDisabled={editing.saving || open?.key === step.key}>{(drag, snapshot) =>
               <li ref={drag.innerRef} {...drag.draggableProps} style={drag.draggableProps.style}>
                 {open?.key === step.key ? inlineStep(step, drag.dragHandleProps)
@@ -235,10 +230,7 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
           {list.placeholder}
         </ol>}</Droppable>
         <div className="mt-2.5 flex flex-col gap-1.5">
-          {isAdding(stageKey, stage.steps.length) ? typeRow : <button type="button" data-step-action="" onClick={() => startAdding({ stageKey, index: stage.steps.length })} disabled={editing.stale}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-border p-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-brand hover:text-brand-ink">
-            <Plus size={18} aria-hidden="true" />{staged ? `Add step to ${stage.title}` : 'Add step'}
-          </button>}
+          <AddButtons disabled={editing.stale} onAdd={(type) => startAdding({ stageKey, index: stage.steps.length }, type)} />
           {staged ? null : <StageDivider onClick={() => void split()} icon={<Layers3 size={15} aria-hidden="true" />}>Split into stages</StageDivider>}
         </div>
       </div> })}
@@ -271,21 +263,31 @@ function Gap({ first, disabled, onClick }: { first: boolean; disabled: boolean; 
   </li>
 }
 
-/** One step: its type's colored tile, title, and a line with the type and how it's finished. */
+/** One step: its mark on its kind's colour, title, and a line with what it asks for and when it's due. */
 function StepRow({ step, onOpen, dragHandle, dragging }: { step: TemplateStep; onOpen: () => void; dragHandle?: DraggableProvidedDragHandleProps | null; dragging?: boolean }) {
   const definition = stepDefinition(step.type)
-  const Icon = definition.icon
-  const line = [definition.label, step.completed_by === 'staff' ? 'Done by staff' : null, step.due_week ? `Due week ${step.due_week}` : null, step.after?.length ? `After ${plural(step.after.length, 'step')}` : null].filter(Boolean).join(' · ')
-  const tags = [step.review_required ? 'Needs review' : null, step.requirement_node_uuids?.length ? plural(step.requirement_node_uuids.length, 'requirement') : null, step.staff_guide || step.staff_materials?.length ? 'Staff guide' : null].filter(Boolean)
+  const line = builderStepLine(step)
+  const tags = [step.review_required ? 'Needs review' : null, step.type === 'step' && (step.config as { outcome?: unknown }).outcome ? 'Portfolio' : null, step.requirement_node_uuids?.length ? plural(step.requirement_node_uuids.length, 'requirement') : null, step.staff_guide || step.staff_materials?.length ? 'Staff guide' : null].filter(Boolean)
   return <div className={cn('group relative grid grid-cols-[18px_40px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-2 pr-3.5 transition hover:border-foreground/20 hover:shadow-[0_1px_2px_hsl(200_30%_10%/.06),0_8px_28px_hsl(200_30%_10%/.08)] motion-safe:animate-[plan-rise_.3s_both]',
     dragging && 'shadow-xl ring-2 ring-brand/40')}>
     {dragHandle ? <span {...dragHandle} aria-label={`Move ${step.title}`} className="relative z-10 grid cursor-grab place-items-center text-muted-foreground opacity-40 hover:opacity-100 active:cursor-grabbing"><GripVertical size={14} /></span> : <span aria-hidden="true" />}
-    <span className="grid h-10 w-10 place-items-center rounded-xl text-white" style={{ background: definition.color }}><Icon size={20} aria-hidden="true" /></span>
+    <span className="grid h-10 w-10 place-items-center rounded-xl text-white" style={{ background: definition.color }}>{React.createElement(builderStepIcon(step), { size: 20, 'aria-hidden': true })}</span>
     <button type="button" data-step-action="" onClick={onOpen} className="min-w-0 text-left after:absolute after:inset-0 after:rounded-2xl">
       <b className="block truncate text-[14.5px]">{step.title || 'Untitled step'}</b>
       <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{line}</span>
     </button>
     <span className="flex gap-1.5">{tags.map((tag) => <span key={tag} className="hidden whitespace-nowrap rounded-full bg-muted px-2 py-[3px] text-[11.5px] font-bold text-muted-foreground sm:inline-flex">{tag}</span>)}</span>
+  </div>
+}
+
+const addClass = 'flex flex-1 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-border p-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-brand hover:text-brand-ink disabled:opacity-50'
+
+/** Under each stage: add a step (type its title), add an activity, or a Complete… step (PB-01). */
+function AddButtons({ disabled, onAdd }: { disabled: boolean; onAdd: (type: StepTypeKey) => void }) { // eslint-disable-line no-unused-vars
+  return <div className="flex flex-wrap gap-2">
+    <button type="button" data-step-action="" onClick={() => onAdd('step')} disabled={disabled} className={addClass}><Plus size={18} aria-hidden="true" />Add a step</button>
+    <button type="button" data-step-action="" onClick={() => onAdd('activity')} disabled={disabled} className={addClass}><Sparkles size={17} aria-hidden="true" />Add an activity</button>
+    <button type="button" data-step-action="" onClick={() => onAdd('complete')} disabled={disabled} title="Send learners to finish something elsewhere in the app" className={cn(addClass, 'flex-none px-4')}><Flag size={16} aria-hidden="true" />Complete…</button>
   </div>
 }
 
