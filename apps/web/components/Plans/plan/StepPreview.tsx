@@ -6,6 +6,7 @@ import { planVars } from '@components/Goals/planColors'
 import { stepDefinition, type StepActions, type StepCardProps } from '@components/Goals/steps'
 import { PlanCover, coverPalette, type CoverSource } from '@components/Plans/shared/PlanCover'
 import type { Goal, Step } from '@services/goals/types'
+import { cn } from '@/lib/utils'
 
 const nothing = async () => false
 const ACTIONS: StepActions = { busy: false, setStatus: nothing, saveSubmission: nothing, saveNote: nothing, addEntry: nothing, updateEntry: nothing, deleteEntry: nothing, openActivity: () => {} }
@@ -31,16 +32,17 @@ function previewGoal(plan: CoverSource, orgId: number, step: Step): Goal {
 
 /**
  * What learners see: the learner app's own card for the step, filled from the editor as it changes,
- * on a phone. Buttons in it can be pressed but nothing is saved.
+ * on a phone or a computer (PB-21). Buttons in it can be pressed but nothing is saved.
  */
-export default function StepPreview({ draft, plan, orgId, orgslug, token }: { draft: StepDraft; plan: CoverSource; orgId: number; orgslug: string; token?: string }) {
+export default function StepPreview({ draft, plan, orgId, orgslug, token, device = 'phone' }: { draft: StepDraft; plan: CoverSource; orgId: number; orgslug: string; token?: string; device?: 'phone' | 'computer' }) {
   const definition = stepDefinition(draft.type)
   const Icon = definition.icon
   const CardBody = definition.CardBody as React.ComponentType<StepCardProps>
   const step = previewStep(draft)
   const goal = previewGoal(plan, orgId, step)
-  return <div className="dark theme-island w-full max-w-[360px]" data-plan="" style={planVars(coverPalette(plan).key)}>
-    <div className="rounded-[30px] border-[6px] border-[hsl(200_20%_18%)] bg-background p-3.5 text-foreground shadow-[0_30px_60px_hsl(200_40%_5%/.3)]">
+  const computer = device === 'computer'
+  return <div data-preview-device={device} className={cn('dark theme-island w-full', computer ? 'max-w-[720px]' : 'max-w-[360px]')} data-plan="" style={planVars(coverPalette(plan).key)}>
+    <div className={cn('border-[hsl(200_20%_18%)] bg-background text-foreground shadow-[0_30px_60px_hsl(200_40%_5%/.3)]', computer ? 'rounded-[14px] border-[4px] border-t-[18px] p-6' : 'rounded-[30px] border-[6px] p-3.5')}>
       <div className="flex items-center gap-2 px-1 pb-3 pt-1 text-xs font-semibold text-muted-foreground">
         <PlanCover plan={plan} iconSize={12} className="h-[22px] w-[22px] rounded-[7px]" /><span className="truncate">{plan.title || 'Your plan'}</span>
       </div>

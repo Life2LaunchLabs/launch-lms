@@ -9,7 +9,7 @@ import { draftProblem, savedConfig } from '@components/Goals/edit/StepEditor'
 import { stepDefinition } from '@components/Goals/steps'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { Input } from '@components/ui/input'
-import { addStage, addStep, documentSteps, draftToStep, insertStep, mapStage, mapStep, moveStage, moveStep, newKey, removeStage, removeStep, stepChoices, stepToDraft } from '@components/Plans/editor/documentOps'
+import { addStage, addStep, documentSteps, draftToStep, insertStep, mapStage, mapStep, moveStage, moveStep, newKey, removeStage, removeStep, stepToDraft } from '@components/Plans/editor/documentOps'
 import { useRequirementFrameworks } from '@components/Plans/editor/StepRequirementLinks'
 import type { TemplateEditing } from '@components/Plans/editor/useTemplate'
 import { smallGhostClass, smallPrimaryClass } from '@components/Plans/shared/actions'
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import PlanDialog from './PlanDialog'
 import InlineStep, { freshStep, type OpenStep } from './InlineStep'
 import { builderStepIcon, builderStepLine } from './stepLine'
+import { afterChoices, stepTags } from './stepStaff'
 import StepModal, { templateActivityHref, type StepTarget } from './StepModal'
 import { plural } from './planVersions'
 
@@ -195,7 +196,7 @@ export default function PlanSteps({ orgslug, orgId, token, editing, document, ed
     return <InlineStep value={{ ...current, activityUuid, isNew: !stored }} onChange={change} onClose={() => void close()} onDuplicate={() => void duplicate()} onDelete={() => void remove()} onOpenActivity={() => void openActivity()}
       activityHref={activityUuid ? templateActivityHref(orgslug, template.template_uuid, activityUuid) : ''} orgId={orgId} token={token} templateUuid={template.template_uuid}
       frameworks={frameworks} planLinked={new Set(documentSteps(document).filter((item) => item.step.key !== step.key).flatMap((item) => item.step.requirement_node_uuids || []))}
-      others={stepChoices(document, step.key)} saving={editing.saving} autoFocus={!stored} dragHandle={drag}
+      others={afterChoices(document, step.key, spot.current?.stageKey)} plan={{ ...template, title: document.template.title || template.title }} orgslug={orgslug} saving={editing.saving} autoFocus={!stored} dragHandle={drag}
       problem={current.draft.title.trim() ? problemOf(current) : null} stageWeeks={stageWeeksOf(step.key as string) ?? null}
       onStageWeeks={(weeks) => { const stageKey = (documentSteps(document).find((item) => item.step.key === step.key)?.stage.key || spot.current?.stageKey) as string; void save((doc) => mapStage(doc, stageKey, (stage) => ({ ...stage, duration_weeks: weeks }))) }} />
   }
@@ -267,7 +268,7 @@ function Gap({ first, disabled, onClick }: { first: boolean; disabled: boolean; 
 function StepRow({ step, onOpen, dragHandle, dragging }: { step: TemplateStep; onOpen: () => void; dragHandle?: DraggableProvidedDragHandleProps | null; dragging?: boolean }) {
   const definition = stepDefinition(step.type)
   const line = builderStepLine(step)
-  const tags = [step.review_required ? 'Needs review' : null, step.type === 'step' && (step.config as { outcome?: unknown }).outcome ? 'Portfolio' : null, step.requirement_node_uuids?.length ? plural(step.requirement_node_uuids.length, 'requirement') : null, step.staff_guide || step.staff_materials?.length ? 'Staff guide' : null].filter(Boolean)
+  const tags = stepTags(step)
   return <div className={cn('group relative grid grid-cols-[18px_40px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-2 pr-3.5 transition hover:border-foreground/20 hover:shadow-[0_1px_2px_hsl(200_30%_10%/.06),0_8px_28px_hsl(200_30%_10%/.08)] motion-safe:animate-[plan-rise_.3s_both]',
     dragging && 'shadow-xl ring-2 ring-brand/40')}>
     {dragHandle ? <span {...dragHandle} aria-label={`Move ${step.title}`} className="relative z-10 grid cursor-grab place-items-center text-muted-foreground opacity-40 hover:opacity-100 active:cursor-grabbing"><GripVertical size={14} /></span> : <span aria-hidden="true" />}
@@ -276,7 +277,7 @@ function StepRow({ step, onOpen, dragHandle, dragging }: { step: TemplateStep; o
       <b className="block truncate text-[14.5px]">{step.title || 'Untitled step'}</b>
       <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{line}</span>
     </button>
-    <span className="flex gap-1.5">{tags.map((tag) => <span key={tag} className="hidden whitespace-nowrap rounded-full bg-muted px-2 py-[3px] text-[11.5px] font-bold text-muted-foreground sm:inline-flex">{tag}</span>)}</span>
+    <span className="flex max-w-[45vw] flex-wrap justify-end gap-1 sm:max-w-none sm:flex-nowrap sm:gap-1.5">{tags.map((tag) => <span key={tag.key} data-step-tag={tag.key} className={cn('whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-bold sm:text-[11.5px]', tag.tone === 'warn' ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : tag.tone === 'brand' ? 'bg-brand-soft text-brand-ink' : 'bg-muted text-muted-foreground')}>{tag.label}</span>)}</span>
   </div>
 }
 

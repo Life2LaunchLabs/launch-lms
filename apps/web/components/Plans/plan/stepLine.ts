@@ -34,7 +34,6 @@ export function builderStepLine(step: Pick<TemplateStep, 'type' | 'config' | 'co
   } else {
     bits.push(stepDefinition(step.type).label)
   }
-  if (step.completed_by === 'staff') bits.push('Done by staff')
   if (step.due_week) bits.push(`due week ${step.due_week}`)
   if (step.after?.length) bits.push(`after ${plural(step.after.length, 'step')}`)
   return bits.join(' · ')

@@ -14,7 +14,7 @@ describe('one kind of step in the builder (PL-9)', () => {
 
   test('PN-10 a step with no parts is done from the path, and says so', () => {
     expect(builderStepLine(step({}))).toBe('Done from the path')
-    expect(builderStepLine(step({}, { completed_by: 'staff' }))).toBe('Nothing to hand in · Done by staff')
+    expect(builderStepLine(step({}, { completed_by: 'staff' }))).toBe('Nothing to hand in')
   })
 
   test('PB-08 a step with things to look at counts them', () => {

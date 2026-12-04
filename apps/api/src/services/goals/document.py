@@ -192,8 +192,9 @@ def validate_document(db: Session, raw: dict, org_id: int | None, *, requirement
 
     stage_keys: set[str] = set()
     step_keys: set[str] = set()
+    stage_of: dict[str, int] = {}
     count = 0
-    for stage in document["stages"]:
+    for stage_index, stage in enumerate(document["stages"]):
         stage["key"] = stage.get("key") or _key("stage")
         if stage["key"] in stage_keys:
             raise HTTPException(status_code=422, detail=f"Two stages share the key {stage['key']}")
@@ -204,6 +205,7 @@ def validate_document(db: Session, raw: dict, org_id: int | None, *, requirement
             if step["key"] in step_keys:
                 raise HTTPException(status_code=422, detail=f"Two steps share the key {step['key']}")
             step_keys.add(step["key"])
+            stage_of[step["key"]] = stage_index
     if count > MAX_STEPS:
         raise HTTPException(status_code=422, detail=f"A template can have at most {MAX_STEPS} steps")
 
@@ -219,6 +221,9 @@ def validate_document(db: Session, raw: dict, org_id: int | None, *, requirement
         unknown = [key for key in step["after"] if key not in step_keys]
         if unknown:
             raise HTTPException(status_code=422, detail=f"{step['title']}: waits on a step that isn't in this template")
+        # A step opens with its stage, or after steps in the same or an earlier stage (PB-15).
+        if any(stage_of[key] > stage_of[step["key"]] for key in step["after"]):
+            raise HTTPException(status_code=422, detail=f"{step['title']}: can only wait on steps in its own stage or an earlier one")
         if step["due_week"] and not stage.get("duration_weeks"):
             raise HTTPException(status_code=422, detail=f"{step['title']}: due_week needs the stage's duration_weeks")
         if step["due_week"] and stage.get("duration_weeks") and step["due_week"] > stage["duration_weeks"]:
