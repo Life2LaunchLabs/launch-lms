@@ -171,6 +171,21 @@ def required_tool(scope_kind: str | None) -> str | None:
     return DRAFT_GOAL_TOOL if scope_kind == DUE else None
 
 
+def _names(tools: list[dict]) -> set[str]:
+    return {str(tool.get("name") or "") for tool in tools}
+
+
+def answer_budget(configured: int, tools: list[dict]) -> int:
+    """The answer budget, raised while Coach can write a whole goal in one tool call (CH-62)."""
+    return max(int(configured), DRAFT_OUTPUT_TOKENS) if DRAFT_GOAL_TOOL in _names(tools) else int(configured)
+
+
+def forced_tool(tools: list[dict], scope_kind: str | None) -> str | None:
+    """The tool this reply must call, when it is on offer."""
+    name = required_tool(scope_kind)
+    return name if name and name in _names(tools) else None
+
+
 def fallback_reply(operations) -> str:
     """What Coach says when it only called a tool and wrote nothing: the card speaks for itself, so a line introducing
     it is enough. Without this a draft with no words around it failed the whole turn (CH-62)."""

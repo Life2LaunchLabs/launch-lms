@@ -19,6 +19,7 @@ from sqlmodel import Session
 from src.security.org_auth import require_org_membership
 from src.services.coach.app_notes import app_notes_for
 from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
+from src.services.coach.goal_drafts import answer_budget, fallback_reply, forced_tool
 from src.services.coach.output_limits import bound_advisor_text, finish_reply, output_budget
 from src.services.coach.policy import DEFAULT_METHOD, runtime as coach_runtime
 from src.services.demo.providers import reserve_ai as _reserve_demo_ai
@@ -266,38 +267,6 @@ def _tools(provider: str, allowed: frozenset[str], edit_scope: str | None) -> li
     ]
 
 
-def _tool_names(tools: list[dict]) -> set[str]:
-    return {str(tool.get("name") or "") for tool in tools}
-
-
-def _answer_budget(advanced: dict, edit_scope: str | None, tools: list[dict]) -> int:
-    """The configured answer budget, raised while Coach can write a whole goal in one tool call (CH-62)."""
-    from src.services.coach.goal_drafts import DRAFT_GOAL_TOOL, DRAFT_OUTPUT_TOKENS
-
-    budget = int(advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS))
-    return max(budget, DRAFT_OUTPUT_TOKENS) if DRAFT_GOAL_TOOL in _tool_names(tools) else budget
-
-
-def _required_tool(tools: list[dict], edit_scope: str | None) -> str | None:
-    from src.services.coach.goal_drafts import required_tool
-
-    name = required_tool(edit_scope)
-    return name if name and name in _tool_names(tools) else None
-
-
-def _openai_tool_choice(tools: list[dict], edit_scope: str | None):
-    if not tools:
-        return "none"
-    forced = _required_tool(tools, edit_scope)
-    return {"type": "function", "name": forced} if forced else "auto"
-
-
-def _tool_only_reply(goal_operations) -> str:
-    from src.services.coach.goal_drafts import fallback_reply
-
-    return fallback_reply(goal_operations)
-
-
 class OpenAIResponsesProvider:
     def __init__(
         self,
@@ -330,10 +299,9 @@ class OpenAIResponsesProvider:
             "model": self.model,
             "instructions": self.instructions,
             "input": [{"role": item.role, "content": item.content} for item in messages],
-            "max_output_tokens": output_budget(_answer_budget(self.advanced, self.edit_scope, tools), self.advanced.get("reasoning_effort") != "none"),
-            "store": False,
-            "tools": tools,
-            "tool_choice": _openai_tool_choice(tools, self.edit_scope),
+            "max_output_tokens": output_budget(answer_budget(self.advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS), tools), self.advanced.get("reasoning_effort") != "none"),
+            "store": False, "tools": tools,
+            "tool_choice": ({"type": "function", "name": forced_tool(tools, self.edit_scope)} if forced_tool(tools, self.edit_scope) else "auto") if tools else "none",
             "safety_identifier": safety_identifier,
         }
         if self.advanced.get("reasoning_effort") not in (None, "default"):
@@ -409,8 +377,7 @@ class OpenAIResponsesProvider:
                 if operation:
                     goal_operations.append(operation)
                 questions.extend(parse_question_call(str(output.get("name") or ""), arguments))
-        text = text or _tool_only_reply(goal_operations)
-        if not text:
+        if not (text := text or fallback_reply(goal_operations)):
             raise AdvisorUnavailable("The advisor did not return a response. Please try again.")
         usage = data.get("usage") or {}
         return AdvisorResult(
@@ -458,13 +425,10 @@ class AnthropicMessagesProvider:
             "metadata": {"user_id": safety_identifier},
         }
         tools = _tools("anthropic", self.tools, self.edit_scope) if self.allow_actions else []
-        thinks = self.advanced.get("thinking_effort") not in (None, "default")
-        payload["max_tokens"] = output_budget(_answer_budget(self.advanced, self.edit_scope, tools), thinks)
-        if tools:
-            payload["tools"] = tools
-            forced = _required_tool(tools, self.edit_scope)
-            # A forced tool can't be combined with extended thinking; then the prompt alone asks for the draft.
-            payload["tool_choice"] = {"type": "tool", "name": forced} if forced and not thinks else {"type": "auto"}
+        thinks, forced = self.advanced.get("thinking_effort") not in (None, "default"), forced_tool(tools, self.edit_scope)
+        payload["max_tokens"] = output_budget(answer_budget(self.advanced.get("max_output_tokens", MAX_OUTPUT_TOKENS), tools), thinks)
+        if tools:  # A forced tool can't be combined with extended thinking; then the prompt alone asks for the draft.
+            payload["tools"], payload["tool_choice"] = tools, {"type": "tool", "name": forced} if forced and not thinks else {"type": "auto"}
         if self.advanced.get("thinking_effort") not in (None, "default"):
             payload["thinking"] = {"type": "adaptive"}
             payload["output_config"] = {"effort": self.advanced["thinking_effort"]}
@@ -527,8 +491,7 @@ class AnthropicMessagesProvider:
         ] if self.allow_actions else []
         questions = [question for item in data.get("content", []) if item.get("type") == "tool_use" for question in parse_question_call(str(item.get("name") or ""), item.get("input") or {})] if self.allow_actions else []
         goal_operations = [operation for item in data.get("content", []) if item.get("type") == "tool_use" for operation in [parse_goal_tool_call(str(item.get("name") or ""), item.get("input") or {})] if operation] if self.allow_actions else []
-        text = text or _tool_only_reply(goal_operations)
-        if not text:
+        if not (text := text or fallback_reply(goal_operations)):
             raise AdvisorUnavailable("The advisor did not return a response. Please try again.")
         usage = data.get("usage") or {}
         return AdvisorResult(
