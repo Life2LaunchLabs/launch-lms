@@ -3,19 +3,42 @@ and the learner's answers for staff (CH-19)."""
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import pytest
 from fastapi import HTTPException
-from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import select
 
-from src.db.goals import GoalStep
+from src.db.goals import GoalStep, GoalTemplate, TemplateSave
 from src.db.portfolio import Portfolio, ProjectItem
 from src.db.portfolio_records import PortfolioResult
+from src.routers import goal_templates as template_routes
 from src.services.coach import activity_runs
 from src.services.coach.activity_turns import Turn
-from src.tests.test_coach_activity_thread import _coach, _do, _get, _plan, _to_card
-from src.tests.test_coach_activity_script import OUTSIDER, _session
-from src.tests.test_goals import ADMIN, LEARNER, OTHER
+from src.services.goals import templates
+from src.tests.test_coach_activity_thread import SCRIPT, _coach, _do, _get, _plan, _to_card
+from src.tests.test_coach_activity_script import BUILDER, OUTSIDER, _coach_step, _save, _session
+from src.tests.test_goals import ADMIN, LEARNER, OTHER, _issue, _user
+
+
+def _save_step_config(db, user, change: dict):
+    """The builder saves the plan with this added to its one step's config, through the plan's save route."""
+    template = db.exec(select(GoalTemplate)).one()
+    view = template_routes.api_template(template.template_uuid, 1, db, _user(user))
+    document = deepcopy(view["document"])  # as a request would send it, not the stored dict itself
+    step = document["stages"][0]["steps"][0]
+    step["config"] = {**step["config"], **change}
+    return template_routes.api_save_template(template.template_uuid, 1, TemplateSave(document=document), db, _user(user))
+
+
+def _plan_that_goes_into(db, outcome: dict):
+    uuid = _coach_step(db)
+    _save_step_config(db, BUILDER, {"outcome": outcome})
+    _save(db, BUILDER, uuid, SCRIPT)
+    template = db.exec(select(GoalTemplate)).one()
+    templates.publish(db, _user(ADMIN), 1, template.template_uuid, "First")
+    goal = _issue(db, templates.template_or_404(db, 1, template.template_uuid))
+    return goal.goal_uuid, db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id)).one().step_uuid
 
 
 @pytest.fixture(autouse=True)
@@ -59,19 +82,26 @@ async def test_ch16_doing_it_again_updates_the_same_result_instead_of_adding_ano
         assert "Family" in result.summary
 
 
-async def test_ch16_a_step_that_names_a_portfolio_project_gets_one_made_from_the_answers(monkeypatch):
+@pytest.mark.parametrize("kind", ["project", "experience"])
+async def test_ch16_a_coach_activity_step_saved_naming_a_portfolio_outcome_gets_one_made_from_the_answers(kind, monkeypatch):
     _coach(monkeypatch)
     with _session() as db:
-        plan = _plan(db)
-        step = db.exec(select(GoalStep).where(GoalStep.step_uuid == plan[1])).one()
-        step.config = {**(step.config or {}), "outcome": {"kind": "project"}}
-        flag_modified(step, "config")
-        db.add(step)
-        db.commit()
+        plan = _plan_that_goes_into(db, {"kind": kind})
+        assert db.exec(select(GoalStep).where(GoalStep.step_uuid == plan[1])).one().config["outcome"] == {"kind": kind}
         view = await _finish(db, plan)
-        assert [item["where"] for item in view["result"]["went"]] == ["what_im_like", "project"]
-        [project] = db.exec(select(ProjectItem)).all()
-        assert project.title == "My inner world"
+        assert [item["where"] for item in view["result"]["went"]] == ["what_im_like", kind]
+        if kind == "project":
+            [project] = db.exec(select(ProjectItem)).all()
+            assert project.title == "My inner world"
+
+
+async def test_ch16_only_a_coach_activity_can_name_a_portfolio_outcome():
+    with _session() as db:
+        _coach_step(db)
+        _save_step_config(db, BUILDER, {"coach": None})
+        with pytest.raises(HTTPException) as error:
+            _save_step_config(db, BUILDER, {"outcome": {"kind": "project"}})
+        assert error.value.status_code == 422
 
 
 async def test_ch16_what_it_made_goes_only_into_the_learners_own_portfolio(monkeypatch):

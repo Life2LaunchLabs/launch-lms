@@ -16,7 +16,7 @@ import { Switch } from '@components/ui/switch'
 import StepRequirementLinks, { type RequirementFramework } from '@components/Plans/editor/StepRequirementLinks'
 import { smallPrimaryClass } from '@components/Plans/shared/actions'
 import { templatesApi } from '@services/goals/templates'
-import type { StepKindConfig, StepTypeKey } from '@services/goals/types'
+import type { ActivityConfig, StepKindConfig, StepTypeKey } from '@services/goals/types'
 import { cn } from '@/lib/utils'
 import PlanDialog from './PlanDialog'
 import StepPreview from './StepPreview'
@@ -149,6 +149,7 @@ export default function InlineStep({ value, onChange, onClose, onDuplicate, onDe
       {isActivity ? <>
         {!value.activityUuid && ConfigPanel ? <ConfigPanel config={draft.config} onChange={(config: StepDraft['config']) => set({ config })} orgId={orgId} token={token} personal={false} /> : null}
         {(draft.config as { builtin?: string | null }).builtin ? null : <ActivityPages orgId={orgId} token={token} templateUuid={templateUuid} activityUuid={value.activityUuid} href={activityHref} onOpen={onOpenActivity} saving={saving} coach={Boolean((draft.config as { coach?: boolean | null }).coach)} />}
+        {(draft.config as ActivityConfig).coach ? <CoachOutcome config={draft.config as ActivityConfig} onChange={(config) => set({ config: config as StepDraft['config'] })} /> : null}
       </>
         : ConfigPanel ? <ConfigPanel config={draft.config} onChange={configChange} orgId={orgId} token={token} personal={false} templateUuid={templateUuid} suggestTitle={suggestTitle} /> : null}
       {shown.materials ? <Section title="Materials" detail={inOrgWords("Files and links learners open")}>
@@ -287,6 +288,19 @@ type ActivityPage = { page_uuid: string; page_type?: string; title?: string; con
 function pageKind(page: ActivityPage): 'video' | 'question' | 'text' {
   if (page.page_type === 'video') return 'video'
   return JSON.stringify(page.content || {}).includes('"type":"question"') ? 'question' : 'text'
+}
+
+/** What a coach activity's answers go into when it's finished, besides What I'm like (CH-16), like a plain step's (PN-30). */
+export function CoachOutcome({ config, onChange }: { config: ActivityConfig; onChange: (config: ActivityConfig) => void }) { // eslint-disable-line no-unused-vars
+  return <label className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+    <span className="text-[12.5px] font-semibold text-muted-foreground">When it’s done</span>
+    <select value={config.outcome?.kind || ''} onChange={(event) => onChange({ ...config, outcome: event.target.value ? { kind: event.target.value as 'project' | 'experience' } : null })}
+      aria-label="When it’s done" data-coach-outcome className="h-9 rounded-lg border-2 border-border bg-background px-2 text-sm font-bold">
+      <option value="">Add the answers to What I’m like</option>
+      <option value="project">Also add to the portfolio as a project</option>
+      <option value="experience">Also add to the portfolio as an experience</option>
+    </select>
+  </label>
 }
 
 /** An activity step's pages as a strip, with Edit pages above it. A new activity opens the editor once it's saved. */

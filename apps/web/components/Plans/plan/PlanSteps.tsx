@@ -33,9 +33,15 @@ const defaultStageTitle = (index: number) => `Stage ${index + 1}`
 const KEEP_OPEN = '[data-inline-step], [data-step-action], [data-step-types], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [data-step-toast]'
 
 /** The step as it saves: the typed draft over what the document has (an activity keeps the activity it made). */
-function stepFrom(open: OpenStep, previous?: TemplateStep): TemplateStep {
+export function stepFrom(open: OpenStep, previous?: TemplateStep): TemplateStep {
   const step: TemplateStep = { ...draftToStep({ ...open.draft, config: savedConfig(open.draft) }, previous || ({ key: open.key, materials: [], requirement_node_uuids: [] } as unknown as TemplateStep)), requirement_node_uuids: open.links }
-  if (previous?.type === 'activity' && step.type === 'activity') step.config = previous.config
+  if (previous?.type === 'activity' && step.type === 'activity') {
+    // The activity it made stays; what a coach activity goes into when it's done is the builder's to change (CH-16).
+    const kept: ActivityConfig = { ...(previous.config as ActivityConfig) }
+    delete kept.outcome
+    const outcome = (open.draft.config as ActivityConfig).outcome
+    step.config = (outcome ? { ...kept, outcome } : kept) as TemplateStep['config']
+  }
   return step
 }
 
