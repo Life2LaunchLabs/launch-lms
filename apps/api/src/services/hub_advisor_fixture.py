@@ -32,6 +32,11 @@ class DeterministicUiTestProvider:
             ]})
             return AdvisorResult(text="A few quick questions so I can tailor this.", model="ui-test-advisor", questions=tuple(questions))
         edit_scope = scope(self.edit_scope)
+        if (edit_scope or "").startswith("goal_page+") and "suggest one new step" in prompt:  # CH-34: a change card, not prose
+            blank = {"prompt": "", "max_words": 0, "list_label": "", "list_target": 0, "slot_labels": [], "options": [], "multiple": False, "event_date": "", "place": ""}
+            operation = parse_goal_tool_call("propose_goal_steps", {"steps": [{"type": "task", "title": "Choose three places to apply", "description": "", "due_date": "",
+                                                                            "stage_title": "", "resource_uuid": "", "settings": blank}]})
+            return AdvisorResult(text="Here's one to look at. Nothing changes until you add it.", model="ui-test-advisor", goal_operations=(operation,) if operation else ())
         if edit_scope in {"goal_draft", "goal_draft_ready", "goal_draft_due"}:
             drafted = goal_draft_fixture(prompt, edit_scope)
             if drafted:
