@@ -168,6 +168,8 @@ export const routePaths = {
     discover: (params?: { q?: string; type?: string; resource_types?: string; saved?: string }) => withQuery('/discover', params),
     resources: () => '/resources',
     plans: () => '/plans',
+    /** The learner's map, where phases are added; with a phase, open at that phase. Plain /plans opens the current phase instead. */
+    planMap: (phaseId?: string) => phaseId ? withQuery('/plans', { phase: phaseId }) : '/plans?map',
     plan: (planSlug: string) => `/plans/${encodeURIComponent(planSlug)}`,
     /** One phase of the learner's plan, and its budget. */
     phase: (phaseId: string) => `/plans/phase/${encodeURIComponent(phaseId)}`,
