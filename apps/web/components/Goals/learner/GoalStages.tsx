@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useSWRConfig } from 'swr'
-import { AlertTriangle, ArrowRight, BookOpen, CalendarDays, Flag, Loader2, Lock, LockOpen, MoreVertical, PartyPopper, Sparkles, Trophy } from 'lucide-react'
+import { AlertTriangle, BookOpen, CalendarDays, Flag, Loader2, Lock, LockOpen, MoreVertical, PartyPopper, Sparkles, Trophy } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Button } from '@components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
@@ -41,15 +41,6 @@ export function useMoveToStage(goal: Goal, token?: string, color = '') {
     footer={<><Button type="button" variant="ghost" disabled={busy} onClick={() => setStage(null)}>{tr('goals.goal_stages.not_yet', 'Not yet')}</Button>
       <Button type="button" variant="plan" disabled={busy} onClick={() => void move()}>{busy ? <Loader2 size={14} className="animate-spin" /> : null}{back ? tr('goals.goal_stages.go_back', 'Go back') : tr('goals.goal_stages.move_on', 'Move on')}</Button></>} /> : null
   return { ask: setStage, sheet }
-}
-
-/** Under the stage the goal is on, once its steps are done: the way on to the next one. */
-export function MoveOnLine({ stage, next, onMove }: { stage: Stage; next?: Stage; onMove: () => void }) {
-  if (!next || !stage.steps.length || unfinished(stage)) return null
-  return <div className="ml-[72px] flex flex-wrap items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--plan-face)_12%,hsl(var(--card)))] px-4 py-3">
-    <p className="min-w-0 flex-1 text-sm font-bold">{tr('goals.goal_stages.title_is_done', '{{title}} is done.', { title: stage.title })}</p>
-    <Button type="button" variant="plan" size="sm" onClick={onMove}>{tr('goals.goal_stages.move_on_to_title_2', 'Move on to {{title}}', { title: next.title })}<ArrowRight size={14} aria-hidden="true" /></Button>
-  </div>
 }
 
 /** A quiet note where the plan's dates can't all come true, on the stage or step it's about. */

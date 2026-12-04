@@ -1,6 +1,6 @@
 import { getAPIUrl } from '@services/config/config'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
-import type { EntryKind, Goal, GoalIcon, GoalSummary, StepCompleter, StepPortfolioDraft, StepPortfolioSend, StepSent, StepStatus, StepTypeKey } from './types'
+import type { EntryKind, Goal, GoalIcon, GoalSummary, StageSummary, StepCompleter, StepPortfolioDraft, StepPortfolioSend, StepSent, StepStatus, StepTypeKey } from './types'
 
 const q = encodeURIComponent
 
@@ -58,6 +58,8 @@ export const goalsApi = {
   setCurrentStage: (goalUuid: string, stageUuid: string, token?: string) => request<Goal>(goalUrl(goalUuid, '/stages/current'), token, 'PUT', { stage_uuid: stageUuid }),
   reorderStages: (goalUuid: string, stageUuids: string[], token?: string) => request<Goal>(goalUrl(goalUuid, '/stages/order'), token, 'PUT', { stage_uuids: stageUuids }),
   updateStage: (goalUuid: string, stageUuid: string, data: { title?: string; description?: string; timing?: string; milestone?: string; start_date?: string | null }, token?: string) => request<Goal>(goalUrl(goalUuid, `/stages/${q(stageUuid)}`), token, 'PATCH', data),
+  finishStage: (goalUuid: string, stageUuid: string, token?: string) => request<{ stage: StageSummary; goal: Goal }>(goalUrl(goalUuid, `/stages/${q(stageUuid)}/finish`), token, 'POST'),
+  finishedStage: (goalUuid: string, stageUuid: string, token?: string) => request<StageSummary>(goalUrl(goalUuid, `/stages/${q(stageUuid)}/finish`), token),
   deleteStage: (goalUuid: string, stageUuid: string, token?: string) => request<Goal>(goalUrl(goalUuid, `/stages/${q(stageUuid)}`), token, 'DELETE'),
 
   addStep: (goalUuid: string, data: StepInput, token?: string) => request<Goal>(goalUrl(goalUuid, '/steps'), token, 'POST', data),

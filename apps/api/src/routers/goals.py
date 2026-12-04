@@ -23,7 +23,7 @@ from src.db.users import PublicUser
 from src.services.goals.portfolio_steps import PortfolioItemsHidden
 from src.services.goals.types.resources import StepResourceVisit
 from src.security.auth import get_current_user
-from src.services.goals import entries, goals as service, schedule, step_portfolio, structure
+from src.services.goals import entries, goals as service, schedule, stage_finish, step_portfolio, structure
 
 router = APIRouter()
 
@@ -89,6 +89,18 @@ def api_update_stage(goal_uuid: str, stage_uuid: str, payload: StageUpdate, db: 
 @router.delete("/{goal_uuid}/stages/{stage_uuid}")
 def api_delete_stage(goal_uuid: str, stage_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     return structure.delete_stage(db, user, goal_uuid, stage_uuid)
+
+
+@router.post("/{goal_uuid}/stages/{stage_uuid}/finish")
+def api_finish_stage(goal_uuid: str, stage_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """Finishes a stage once every step in it is done, and returns its celebration (PN-40, PN-41)."""
+    return stage_finish.finish(db, user, goal_uuid, stage_uuid)
+
+
+@router.get("/{goal_uuid}/stages/{stage_uuid}/finish")
+def api_finished_stage(goal_uuid: str, stage_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """A finished stage's celebration again (PN-41)."""
+    return stage_finish.show(db, user, goal_uuid, stage_uuid)
 
 
 @router.post("/{goal_uuid}/steps")

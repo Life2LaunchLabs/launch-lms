@@ -98,6 +98,24 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -389,6 +407,24 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">4 steps to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -449,6 +485,24 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -622,6 +676,24 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -900,6 +972,24 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">4 steps to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -960,6 +1050,24 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -1133,6 +1241,24 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -1424,6 +1550,24 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">4 steps to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -1484,6 +1628,24 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -1657,6 +1819,24 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -1900,6 +2080,24 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">4 steps to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -1960,6 +2158,24 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -2160,6 +2376,24 @@ exports[`a done step, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -2392,6 +2626,24 @@ exports[`a done step, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">4 steps to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -2452,6 +2704,24 @@ exports[`a done step, opened 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -2655,6 +2925,24 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 <button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
@@ -3014,6 +3302,24 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">4 steps to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 <button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
@@ -3101,6 +3407,24 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 <button type="button" class="ml-[72px] flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 text-sm font-bold text-[var(--plan-accent)] transition hover:border-[var(--plan-face)] focus-visible:outline-2">
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
@@ -3317,6 +3641,24 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 1</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>
@@ -3480,15 +3822,23 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </li>
 </ol>
-<div class="ml-[72px] flex flex-wrap items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--plan-face)_12%,hsl(var(--card)))] px-4 py-3">
-<p class="min-w-0 flex-1 text-sm font-bold">Apply is done.</p>
-<button class="inline-flex items-center justify-center gap-2 whitespace-nowrap ring-offset-background focus-visible:outline-hidden focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none hover:cursor-pointer cursor-pointer [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 rounded-2xl bg-[var(--plan-face)] font-extrabold uppercase tracking-wide text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] transition-[transform,box-shadow] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--plan-face)] focus-visible:ring-0 active:translate-y-[3px] active:shadow-[0_1px_0_var(--plan-edge)] h-8 px-3 text-xs" data-variant="plan" type="button">Move on to Start<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true">
-<path d="M5 12h14">
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
 </path>
-<path d="m12 5 7 7-7 7">
+<path d="M11 12 5.12 2.2">
 </path>
-</svg>
-</button>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 2</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">Every step is done</p>
 </div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
@@ -3550,6 +3900,24 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </li>
 </ol>
+<div class="ml-[72px] flex flex-col items-stretch gap-1.5">
+<button type="button" disabled="" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-medal" aria-hidden="true">
+<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15">
+</path>
+<path d="M11 12 5.12 2.2">
+</path>
+<path d="m13 12 5.88-9.8">
+</path>
+<path d="M8 7h8">
+</path>
+<circle cx="12" cy="17" r="5">
+</circle>
+<path d="M12 18v-2h-.5">
+</path>
+</svg>Finish stage 3</button>
+<p class="text-center text-xs font-semibold text-muted-foreground">1 step to go</p>
+</div>
 <div class="flex flex-wrap items-center gap-1">
 </div>
 </section>

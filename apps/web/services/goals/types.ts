@@ -198,6 +198,19 @@ export interface Stage {
   /** The day before the next stage starts, else the goal's target date. */
   end_date: string | null
   steps: Step[]
+  /** Steps not done yet; the stage can be finished at 0 (PN-40). */
+  to_go?: number
+  /** When the learner finished the stage. */
+  finished_at?: string | null
+}
+
+/** One thing a finished stage made (PN-41): a portfolio item its steps went into, or a step's photos and files. */
+export interface StageMade { kind: 'project' | 'experience' | 'files'; title: string; item_uuid: string | null; step_uuid: string; line: string }
+/** A finished stage's celebration (PN-41). */
+export interface StageSummary {
+  stage_uuid: string; number: number; title: string; milestone: string; finished_at: string | null
+  steps: number; days: number; outcomes: number; made: StageMade[]
+  next: { stage_uuid: string; number: number; title: string } | null
 }
 
 /** The marks a learner can give their own goal (the API's GOAL_ICONS). */

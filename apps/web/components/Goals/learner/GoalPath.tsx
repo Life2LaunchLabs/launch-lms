@@ -17,7 +17,8 @@ import { cn } from '@/lib/utils'
 import { PlanStageHeader } from '@components/Plans/parts'
 import { nextStep } from './upNext'
 import { shortDate } from '../path/stepText'
-import { canMoveStages, FinishSection, MoveOnLine, ScheduleNotes, useMoveToStage } from './GoalStages'
+import { canMoveStages, FinishSection, ScheduleNotes, useMoveToStage } from './GoalStages'
+import { StageFinishLine } from './StageFinish'
 import type { GoalBadge } from './GoalHeader'
 import { GoalStepRow, stepAccess, type PathPerspective, type PathViewer } from './GoalStepRow'
 import { NeedsYouPill } from './NeedsYou'
@@ -90,6 +91,8 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   const cohort = perspective === 'cohort'
   // Staff over a learner's shoulder move stages when the goal lets them; a cohort has no stage it's on.
   const movable = canMoveStages(goal) && !cohort
+  // Only the learner working the goal finishes its stages; anyone else just sees which are finished (PN-40, PN-53).
+  const finisher = stepAccess(goal, perspective, viewer.viewerUserId).canWork && goal.status === 'active'
 
   // Open at the step asked for, else the one to do next, like a path that starts where you left off.
   React.useEffect(() => {
@@ -147,7 +150,7 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
             menu={<StepMenu step={step} />} aggregate={aggregates?.[step.step_uuid]} body={stepBody?.(step)} stageSaysWhy={waiting && titled}
             after={<>{!cohort ? <ScheduleNotes goal={goal} stepUuid={step.step_uuid} className="pb-1" /> : null}{proposals.stepChanges.filter((item) => item.change.step_uuid === step.step_uuid).map((item) => <StepChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}{rowExtra?.(step, { selected: step.step_uuid === selected })}</>} />)}
         </ol> : <p className="ml-[72px] text-sm text-muted-foreground">{tr('goals.goal_path.no_steps_here_yet', 'No steps here yet.')}</p>}
-        {active && movable ? <MoveOnLine stage={section.stage!} next={goal.stages[section.index + 1]} onMove={() => mover.ask(goal.stages[section.index + 1])} /> : null}
+        {section.stage && !cohort ? <StageFinishLine goal={goal} stage={section.stage} number={section.index + 1} canFinish={finisher} color={color} orgslug={viewer.orgslug} token={viewer.token} /> : null}
         {suggested.length ? <ul aria-label={tr('goals.goal_path.suggested_steps', 'Suggested steps')} className="flex flex-col">
           {suggested.map((item) => <SuggestedStepLine key={item.step.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
         </ul> : null}
