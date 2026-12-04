@@ -203,7 +203,8 @@ function CompleteConfigPanel({ config, onChange, orgId, token, templateUuid, sug
   // The title is offered before the change, so both land together.
   const change = (next: CompleteConfig, plan?: CompletePlanChoice | null) => {
     const title = completeTitle(next, plan ? { title: plan.title, badge: plan.badge } : null)
-    if (title) suggestTitle?.(title)
+    const before = completeTitle(config, chosenPlan ? { title: chosenPlan.title, badge: chosenPlan.badge } : null)
+    if (title) suggestTitle?.(title, before)
     onChange(next)
   }
   const pick = (next: CompleteConfig, plan?: CompletePlanChoice) => { change(next, plan); setStage('details') }

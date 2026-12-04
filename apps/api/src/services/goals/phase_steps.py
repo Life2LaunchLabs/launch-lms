@@ -9,6 +9,8 @@ does nothing on its own, and the learner can't mark it done (``Complete.learner_
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from sqlmodel import Session, select
 
 from src.db.goals import DONE_STEP_STATUSES, Goal, GoalStatus, GoalStep, StepProgress, StepStatus
@@ -66,7 +68,28 @@ def _saved(db: Session, user_id: int, phase_id: str, since: str | None) -> int:
                  .join(UserSavedResource, UserSavedResource.id == UserSavedResourceChannel.saved_resource_id)
                  .where(UserSavedResourceChannel.user_channel_id == channel.id, UserSavedResource.user_id == user_id))
     dates = db.exec(statement).all()
-    return sum(1 for date in dates if not since or str(date or "") >= since)
+    return sum(1 for date in dates if not since or added_since(date, since))
+
+
+def _moment(value) -> datetime | None:
+    """A stored time as a moment: dates are kept in more than one shape ("2026-12-04 15:17:34", "…T15:15:02+00:00")."""
+    if isinstance(value, datetime):
+        moment = value
+    else:
+        try:
+            moment = datetime.fromisoformat(str(value or "").strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def added_since(added, since) -> bool:
+    """Whether something was added at or after the step opened (PB-38). No opening time means everything counts."""
+    opened = _moment(since)
+    if opened is None:
+        return True
+    moment = _moment(added)
+    return moment is not None and moment >= opened
 
 
 def _opened(goal: Goal, progress: StepProgress | None) -> str:

@@ -81,7 +81,8 @@ export function completeBuilderLine(config: CompleteConfig): string {
   if (config.kind === 'portfolio') {
     const choice = PORTFOLIO_CHOICES.find((item) => item.key === config.part)
     if (!choice) return 'Portfolio'
-    return choice.counted ? `Portfolio · at least ${count} ${choice.label.toLowerCase()}${fresh}` : `Portfolio · ${choice.label}`
+    const counted = config.part === 'projects' ? some(count, 'project', 'projects') : some(count, 'experience', 'experiences')
+    return choice.counted ? `Portfolio · at least ${counted}${fresh}` : `Portfolio · ${choice.label}`
   }
   const choice = PHASE_CHOICES.find((item) => item.key === config.target)
   if (!choice) return 'This phase'
@@ -91,3 +92,12 @@ export function completeBuilderLine(config: CompleteConfig): string {
 /** What happens when a learner gets started on another plan (PB-36), as the confirm sheet says it. */
 export const startWords = (phase: string | null | undefined, badge: boolean) => (
   `It goes in ${phase ? `your phase, ${phase},` : 'your current phase'} as its own goal. Work on it there. This plan shows how it’s going and finishes this step when you ${badge ? 'earn the badge' : 'finish it'}.`)
+
+/**
+ * Whether a Complete… step's title should follow a new choice (PB-33): it does while the builder hasn't written their
+ * own, that is while it is empty or still the title the step's previous choice would get.
+ */
+export function followsChoice(current: string, ...suggested: Array<string | null | undefined>): boolean {
+  const title = current.trim()
+  return !title || suggested.some((item) => Boolean(item) && item === title)
+}
