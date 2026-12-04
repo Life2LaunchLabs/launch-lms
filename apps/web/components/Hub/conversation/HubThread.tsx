@@ -8,6 +8,7 @@ import HubResourceCarousel from '../resources/HubResourceContext'
 import HubQuickSearch from './HubQuickSearch'
 import HubMessageMicroBar from './HubMessageMicroBar'
 import HubMemoryChangeCard, { correctedMemories } from './HubMemoryChangeCard'
+import { CoachFollowUpChip } from '../library/CoachFollowUpChip'
 import QuestionSet from '@components/Questions/QuestionSet'
 import type { HubQuestionAnswer } from '@services/hub/questions'
 import { AssistantResponse, HubSuggestedActions } from './HubMessageParts'
@@ -21,6 +22,8 @@ export type HubConversationMessage = HubAdvisorMessage & {
   createdAt?: string
   memories?: HubMemory[]
   suggestedActions?: HubSuggestedAction[]
+  /** Up to three replies the learner can tap instead of typing, under Coach's latest answer (CH-32). */
+  followUps?: string[]
 }
 
 type HubThreadProps = {
@@ -43,13 +46,14 @@ type HubThreadProps = {
   onActivateAction: (messageId: string, action: HubSuggestedAction, mode: 'navigate' | 'edit') => Promise<void>
   onAnswer: (messageId: string, answers: HubQuestionAnswer[]) => Promise<void>
   onPoint: (targetId: string) => void
+  onFollowUp?: (content: string) => void
   /* eslint-enable no-unused-vars */
   onFinish: () => void
   onRestore: () => void
 }
 
 /** The conversation itself: messages, Coach's suggestions and resources, and the editing session woven in. */
-export default function HubThread({ messages, timelineSlots, editRun, editObjects, pendingReviewCount, pendingResources, inChat, orgId, orgUuid, accessToken, sending, narratedConclusionMessageId, restoreOfferMessageId, onOpenResource, onInspectSearchResource, onActivateAction, onAnswer, onPoint, onFinish, onRestore }: HubThreadProps) {
+export default function HubThread({ messages, timelineSlots, editRun, editObjects, pendingReviewCount, pendingResources, inChat, orgId, orgUuid, accessToken, sending, narratedConclusionMessageId, restoreOfferMessageId, onOpenResource, onInspectSearchResource, onActivateAction, onAnswer, onPoint, onFollowUp, onFinish, onRestore }: HubThreadProps) {
   const timeline = (slot: number) => (timelineSlots.get(slot) || []).map((entry) => entry.kind === 'agent'
     ? <HubEditActivity key={entry.id} events={entry.events} objects={editObjects} onPoint={onPoint} onFinish={onFinish} pendingReviewCount={pendingReviewCount} />
     : entry.kind === 'boundary'
@@ -77,6 +81,7 @@ export default function HubThread({ messages, timelineSlots, editRun, editObject
           {orgId && accessToken && messages[index - 1]?.role === 'user' ? correctedMemories(messages[index - 1].memories).map((memory) => <HubMemoryChangeCard key={`${memory.memory_uuid}:${memory.version}`} memory={memory} orgId={orgId} accessToken={accessToken} />) : null}
           <QuestionSet questions={message.questions || []} disabled={sending} onSubmit={(answers) => onAnswer(message.id, answers)} />
           <HubSuggestedActions actions={message.suggestedActions || []} disabled={sending} onActivate={(action, mode) => onActivateAction(message.id, action, mode)} />
+          {onFollowUp && !sending && index === messages.length - 1 && message.followUps?.length ? <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label={tr('coach.follow_ups', 'Things you could say next')}>{message.followUps.slice(0, 3).map((label) => <CoachFollowUpChip key={label} label={label} onClick={() => onFollowUp(label)} />)}</div> : null}
           {message.id === narratedConclusionMessageId ? <Button type="button" size="sm" className="mt-2 h-8 text-xs" onClick={onFinish}>{tr('coach.edit_run_timeline.finish_session', 'Finish session')}</Button> : null}
           {message.id === restoreOfferMessageId ? <Button type="button" size="sm" className="mt-2 h-8 gap-1.5 text-xs" onClick={onRestore}>{tr('coach.hub_thread.continue_focused_session', 'Continue focused session')}<ArrowRight size={13} /></Button> : null}
           {microBar(message)}

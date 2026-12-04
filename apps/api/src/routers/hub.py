@@ -84,6 +84,7 @@ class HubAdvisorResponse(BaseModel):
     page_context: dict | None = None
     answer: str
     emote: str | None = None
+    follow_ups: list[str] = Field(default_factory=list)
     usage: dict[str, int]
     resources: list[HubAdvisorResource]
     conversation_uuid: str
@@ -410,7 +411,7 @@ async def create_hub_advice(
             )
     return HubAdvisorResponse(
         page_context=context["receipt"],
-        answer=assistant_text, emote=None if plan_creation_request else result.emote,
+        answer=assistant_text, emote=None if plan_creation_request else result.emote, follow_ups=[] if plan_creation_request else list(result.follow_ups),
         usage={"input_tokens": result.input_tokens, "output_tokens": result.output_tokens},
         resources=grounding_resources,
         conversation_uuid=persisted["conversation_uuid"],

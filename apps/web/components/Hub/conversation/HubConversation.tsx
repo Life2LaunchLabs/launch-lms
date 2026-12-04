@@ -25,7 +25,7 @@ import HubResourceTray from '../resources/HubResourceTray'
 import { asAdvisorResource } from '../resources/HubResourceContext'
 import { addHubContextResource, addHubContextResources, hubAdvisorHistory, inferHubResponseKind, newHubTranscriptResources, removeHubContextResource, restoreSubmittedDraft } from '@services/hub/interaction'
 import { buildHubRunTimeline, mergePendingHubEditOperations, placeHubRunTimeline, recoverHubEditOperations, unreviewedSuggestions } from './editRunTimeline'
-import EndSessionDialog from './EndSessionDialog'; import { advisorErrorMessage } from './advisorError'
+import EndSessionDialog from './EndSessionDialog'; import { advisorErrorMessage, failedReplyContent } from './advisorError'; import HubReplyError from './HubReplyError'
 import useHubMemory from './useHubMemory'
 import useHubEditRun from './useHubEditRun'
 import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
@@ -342,7 +342,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         transcriptResources.forEach((resource) => introducedResourceUuidsRef.current.add(resource.resource_uuid))
         setMessages([...previousMessages,
           userMessage(response.user_message_uuid, response.user_message_created_at, { memories: response.memory_changes, page_context: response.page_context }),
-          { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions, emote: response.emote },
+          { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions, emote: response.emote, followUps: response.follow_ups },
         ])
         setContextResources((current) => addHubContextResources(current, response.resources))
         hub?.setEditOperations((current) => mergePendingHubEditOperations(current, response.edit_operations || [], response.edit_run || hub.editRun))
@@ -360,7 +360,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       if (!alive.current) return
       restore()
       continuationInFlightRef.current = null
-      if (requestError?.name !== 'AbortError') setError(inferHubResponseKind(content) === 'search' ? requestError?.message || tr('lit.hub_conversation.the_search_could_not_be', 'The search could not be saved. Your message has been restored.') : advisorErrorMessage(requestError))
+      if (requestError?.name !== 'AbortError') setError(inferHubResponseKind(content) === 'search' ? requestError?.message || tr('lit.hub_conversation.the_search_could_not_be', 'The search could not be saved. Your message has been restored.') : advisorErrorMessage(requestError, content))
     } finally {
       advisorAbortRef.current = null
       setSending(false)
@@ -477,12 +477,12 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
             orgId={org?.id} orgUuid={org?.org_uuid} accessToken={accessToken} sending={sending}
             narratedConclusionMessageId={editing.narratedConclusionMessageId} restoreOfferMessageId={editing.restoreOfferMessageId}
             onOpenResource={openTrayAt} onInspectSearchResource={inspectSearchResource} onActivateAction={activateSuggestedAction} onAnswer={answerQuestions}
-            onPoint={editing.pointTo} onFinish={() => void editing.finish()} onRestore={() => void editing.restore()}
+            onPoint={editing.pointTo} onFinish={() => void editing.finish()} onRestore={() => void editing.restore()} onFollowUp={(content) => { pendingSubmissionRef.current = { content, preserveDraft: true }; composerRef.current?.submit() }}
           />
           {sending ? <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><span className="inline-flex gap-1" aria-hidden="true"><span className="size-1.5 animate-pulse rounded-full bg-current" /><span className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:150ms]" /><span className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:300ms]" /></span>{sendingNote || tr('coach.hub_conversation.thinking', 'Thinking…')}</div> : null}
           {conversationStarted ? memoryNotice : null}
           {conversationStarted && !conversationLoading ? notes : null}
-          {error ? <div className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">{error}</div> : null}
+          {error ? <HubReplyError message={error} onRetry={() => { if (!draft.trim()) pendingSubmissionRef.current = { content: failedReplyContent(), preserveDraft: true }; composerRef.current?.submit() }} /> : null}
         </div>
       </div>
     </div>

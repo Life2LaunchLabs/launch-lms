@@ -116,6 +116,7 @@ class AdvisorResult:
     goal_operations: tuple[dict, ...] = ()
     questions: tuple[dict, ...] = ()
     emote: str | None = None  # the face Coach picked for this reply (CH-52)
+    follow_ups: tuple[str, ...] = ()  # up to three replies the learner can tap (CH-32)
 
 
 def _grounding_terms(value: str) -> set[str]:

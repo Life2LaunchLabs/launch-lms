@@ -258,6 +258,8 @@ export async function askHubAdvisor(
 ): Promise<{
   answer: string
   emote?: string | null
+  /** Up to three replies the learner can tap instead of typing (CH-32). */
+  follow_ups?: string[]
   page_context?: HubPageReceipt
   usage: { input_tokens: number; output_tokens: number }
   resources: HubAdvisorResource[]
