@@ -1,3 +1,4 @@
+import type { HubGoalDraft } from '@services/hub/goalDrafts'
 import { getAPIUrl } from '@services/config/config'
 import type { ResourceType } from '@services/resources/resources'
 import type { StepConfigs, StepTypeKey } from '@services/goals/types'
@@ -43,6 +44,8 @@ export type HubAdvisorMessage = {
   resources?: HubAdvisorResource[]
   suggested_actions?: HubSuggestedAction[]
   questions?: HubQuestion[]
+  /** A question or goal draft Coach showed in this reply, while making a goal with the learner (CH-61, CH-62). */
+  goal_draft?: HubGoalDraft | null
   /** The face Coach picked for this reply (CH-52): idle, talk, curious or cheer. */
   emote?: string | null
 }
@@ -269,6 +272,7 @@ export async function askHubAdvisor(
   edit_operations: HubEditOperation[]
   edit_run?: HubEditRun | null
   questions?: HubQuestion[]
+  goal_draft?: HubGoalDraft | null
 } & ConversationWriteResult> {
   // The API reconstructs established threads from its owned transcript. Sending only
   // the new turn prevents stale or oversized rendered history from poisoning a retry.

@@ -40,6 +40,7 @@ CONVERSATIONS = {
     "hubmemorydeletion": "user_id",
     "hubeditrun": "user_id",
     "hubquestion": "user_id",
+    "hubgoaldraft": "user_id",
 }
 CHILD_TABLES = frozenset(
     """
@@ -69,7 +70,7 @@ ORG_SCOPED = frozenset(
     """
 requirementenrollment userresourcechannel
 usergroupuser hubconversation hubmemory hubmemorypreference hubmemorydeletion hubeditrun
-eppcourse hubquestion
+eppcourse hubquestion hubgoaldraft
 """.split()
 )
 

@@ -8,6 +8,7 @@ import HubResourceCarousel from '../resources/HubResourceContext'
 import HubQuickSearch from './HubQuickSearch'
 import HubMessageMicroBar from './HubMessageMicroBar'
 import HubMemoryChangeCard, { correctedMemories } from './HubMemoryChangeCard'
+import HubGoalDraftCard from './HubGoalDraftCard'
 import { CoachFollowUpChip } from '../library/CoachFollowUpChip'
 import QuestionSet from '@components/Questions/QuestionSet'
 import type { HubQuestionAnswer } from '@services/hub/questions'
@@ -64,6 +65,10 @@ export default function HubThread({ messages, timelineSlots, editRun, editObject
     : null
   const carousel = (message: HubConversationMessage) => <HubResourceCarousel resources={message.resources || []} inChat={inChat} label={message.resourceLabel === 'Suggested' ? tr('coach.hub_thread.coach_suggested', 'Coach suggested') : message.resourceLabel ? tr('coach.hub_thread.you_added', 'You added') : undefined} onOpen={onOpenResource} />
 
+  // Only the latest goal draft in the chat can be added or changed (CH-62); a question's choices are tapped like follow-ups (CH-61).
+  const latestDraft = [...messages].reverse().find((message) => message.goal_draft?.kind === 'draft')?.id
+  const chips = (message: HubConversationMessage) => message.followUps?.length ? message.followUps : message.goal_draft?.kind === 'question' ? message.goal_draft.choices || [] : []
+
   return <>
     {messages.map((message, index) => <div key={`timeline:${message.id}`} className="contents">
       {timeline(index)}
@@ -80,8 +85,9 @@ export default function HubThread({ messages, timelineSlots, editRun, editObject
           {/* What the learner's message corrected in Coach's memory, under Coach's answer to it (CH-43). */}
           {orgId && accessToken && messages[index - 1]?.role === 'user' ? correctedMemories(messages[index - 1].memories).map((memory) => <HubMemoryChangeCard key={`${memory.memory_uuid}:${memory.version}`} memory={memory} orgId={orgId} accessToken={accessToken} />) : null}
           <QuestionSet questions={message.questions || []} disabled={sending} onSubmit={(answers) => onAnswer(message.id, answers)} />
+          {message.goal_draft?.kind === 'draft' && orgId && accessToken ? <HubGoalDraftCard key={message.goal_draft.draft_uuid} draft={message.goal_draft} orgId={orgId} accessToken={accessToken} current={message.id === latestDraft} disabled={sending} onSay={index === messages.length - 1 ? onFollowUp : undefined} /> : null}
           <HubSuggestedActions actions={message.suggestedActions || []} disabled={sending} onActivate={(action, mode) => onActivateAction(message.id, action, mode)} />
-          {onFollowUp && !sending && index === messages.length - 1 && message.followUps?.length ? <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label={tr('coach.follow_ups', 'Things you could say next')}>{message.followUps.slice(0, 3).map((label) => <CoachFollowUpChip key={label} label={label} onClick={() => onFollowUp(label)} />)}</div> : null}
+          {onFollowUp && !sending && index === messages.length - 1 && chips(message).length ? <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label={tr('coach.follow_ups', 'Things you could say next')}>{chips(message).slice(0, 4).map((label) => <CoachFollowUpChip key={label} label={label} onClick={() => onFollowUp(label)} />)}</div> : null}
           {message.id === narratedConclusionMessageId ? <Button type="button" size="sm" className="mt-2 h-8 text-xs" onClick={onFinish}>{tr('coach.edit_run_timeline.finish_session', 'Finish session')}</Button> : null}
           {message.id === restoreOfferMessageId ? <Button type="button" size="sm" className="mt-2 h-8 gap-1.5 text-xs" onClick={onRestore}>{tr('coach.hub_thread.continue_focused_session', 'Continue focused session')}<ArrowRight size={13} /></Button> : null}
           {microBar(message)}

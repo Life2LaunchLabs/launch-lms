@@ -272,3 +272,31 @@ class HubQuestion(SQLModel, table=True):
     answered_at: datetime | None = None
 
 
+
+
+class HubGoalDraft(SQLModel, table=True):
+    """A goal Coach is making with the learner in a chat (CH-60 to CH-64).
+
+    ``kind`` is ``question`` for one of the short questions Coach asks first (its choices in
+    ``document``), or ``draft`` for a whole goal shown as a draft. Nothing is made from a draft
+    until the learner adds it; ``goal_id`` is then the goal it became. A changed draft points to
+    the one it replaced, so Undo can put that one back.
+    """
+
+    __tablename__ = "hubgoaldraft"
+    __table_args__ = (Index("ix_hubgoaldraft_conversation_created", "conversation_id", "id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    draft_uuid: str = Field(index=True, unique=True)
+    org_id: int = Field(sa_column=Column(Integer, ForeignKey("organization.id", ondelete="CASCADE"), nullable=False, index=True))
+    user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True))
+    conversation_id: int = Field(sa_column=Column(Integer, ForeignKey("hubconversation.id", ondelete="CASCADE"), nullable=False, index=True))
+    message_id: int = Field(sa_column=Column(Integer, ForeignKey("hubconversationmessage.id", ondelete="CASCADE"), nullable=False, index=True))
+    kind: str = Field(sa_column=Column(String(16), nullable=False))
+    document: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    changes: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    previous_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("hubgoaldraft.id", ondelete="SET NULL"), nullable=True))
+    status: str = Field(default="open", sa_column=Column(String(16), nullable=False, index=True))
+    goal_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("goal.id", ondelete="SET NULL"), nullable=True, index=True))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)

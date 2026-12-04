@@ -423,6 +423,8 @@ def conversation_detail(
     )
     from src.services.hub_questions import questions_by_message
     questions = questions_by_message(db_session, [int(message.id) for message in messages])
+    from src.services.coach.goal_drafts import drafts_by_message
+    drafts = drafts_by_message(db_session, [int(message.id) for message in messages])
     available = learner_contexts(db_session, org_id, user_id)
     tags = chat_tags(db_session, [int(conversation.id)]).get(int(conversation.id), [])
     return {
@@ -444,6 +446,7 @@ def conversation_detail(
             "page_context": visible_receipt(db_session, message.page_context, org_id, user_id),
             "suggested_actions": [decorate_navigation_action(action) for action in (message.suggested_actions or [])],
             "questions": questions.get(int(message.id), []),
+            "goal_draft": drafts.get(int(message.id)),
         } for message in messages],
         "context_resources": [resources_by_uuid[row.resource_uuid] for row in context if row.resource_uuid in resources_by_uuid],
     }

@@ -32,6 +32,10 @@ class DeterministicUiTestProvider:
             ]})
             return AdvisorResult(text="A few quick questions so I can tailor this.", model="ui-test-advisor", questions=tuple(questions))
         edit_scope = scope(self.edit_scope)
+        if edit_scope in {"goal_draft", "goal_draft_ready"}:
+            drafted = goal_draft_fixture(prompt, edit_scope)
+            if drafted:
+                return drafted
         if edit_scope == "goal":
             if "suggested stage" in prompt:
                 if "all proposed stages have now been reviewed" not in prompt:
@@ -94,3 +98,31 @@ class DeterministicUiTestProvider:
             text="A plan can turn that direction into goals and next steps. You can start one and keep shaping it as you learn.",
             model="ui-test-advisor", action_destinations=("create_plan",),
         )
+
+
+def _car_goal(late: bool) -> dict:
+    earn = [{"title": title, "description": "", "asks": asks} for title, asks in (
+        ("Ask about weekend shifts", "nothing"), ("Babysit or mow for neighbors", "nothing"), ("Track what you earn", "words"), ("Move it to savings each payday", "check"),
+    )]
+    if late:
+        earn += [{"title": "Pick up one extra shift a week", "description": "", "asks": "nothing"}]
+    return {"title": "Save $2,000 for a car" + (" by June" if late else ""), "why": "", "change_note": "the date, and one new step in stage 2" if late else "", "stages": [
+        {"title": "Know the number", "steps": [{"title": title, "description": "", "asks": "words"} for title in ("Price three cars you'd want", "Add up insurance and gas", "Set your savings target")]},
+        {"title": "Earn it", "steps": earn},
+        {"title": "Buy smart", "steps": [{"title": title, "description": "", "asks": "nothing"} for title in ("Get a mechanic to check it", "Compare two sellers", "Buy it")]},
+    ]}
+
+
+def goal_draft_fixture(prompt: str, edit_scope: str) -> AdvisorResult | None:
+    """Making a goal in chat (CH-60 to CH-64): a question with choices, a draft, then a changed draft."""
+    from src.services.coach.goal_drafts import DRAFT_GOAL_TOOL, GOAL_QUESTION_TOOL, parse_goal_draft_call
+
+    if "make a goal" in prompt and edit_scope == "goal_draft":
+        question = parse_goal_draft_call(GOAL_QUESTION_TOOL, {"choices": ["About $1,000", "About $2,000", "More than that", "Not sure"]})
+        return AdvisorResult(text="Yes! Two quick questions first. How much are you hoping to save?", model="ui-test-advisor", goal_operations=(question,))
+    if prompt.startswith("about $") or "by june" in prompt:
+        late = "by june" in prompt
+        draft = parse_goal_draft_call(DRAFT_GOAL_TOOL, _car_goal(late))
+        text = "Got it, June. That means saving faster, so I added a step to stage 2." if late else "Here's a first try. Three stages, about ten small steps."
+        return AdvisorResult(text=text, model="ui-test-advisor", goal_operations=(draft,))
+    return None
