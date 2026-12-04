@@ -93,8 +93,10 @@ def added_since(added, since) -> bool:
 
 
 def _opened(goal: Goal, progress: StepProgress | None) -> str:
-    """When the step opened, for counting only new things: its progress row's start, else the goal's."""
-    return str((progress.creation_date if progress and progress.creation_date else None) or goal.creation_date or "")
+    """When the step opened, for counting only new things: its stored progress row's start, else the goal's. A row
+    made up for reading (not stored yet) is stamped now, so it doesn't count."""
+    stored = progress is not None and progress.id is not None and progress.creation_date
+    return str((progress.creation_date if stored else None) or goal.creation_date or "")
 
 
 def evaluate(db: Session, goal: Goal, step: GoalStep, progress: StepProgress | None) -> dict | None:
