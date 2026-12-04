@@ -26,6 +26,14 @@ BUILDER, OUTSIDER = 4, 5
 
 def _session():
     db = _goal_session()
+    # Finishing a coach activity writes to the learner's portfolio (CH-16).
+    from sqlmodel import SQLModel
+
+    from src.db import portfolio as portfolio_tables, portfolio_records as record_tables
+
+    tables = [value.__table__ for module in (portfolio_tables, record_tables) for value in vars(module).values()
+              if hasattr(value, "__table__") and getattr(value, "__module__", "") == module.__name__]
+    SQLModel.metadata.create_all(db.get_bind(), tables=tables)
     db.add(Organization(id=2, org_uuid="org_2", name="Elsewhere", slug="elsewhere", email="e@example.com", creation_date=NOW, update_date=NOW))
     db.add_all([
         User(id=BUILDER, user_uuid="user_4", username="bea", email="b@example.com", first_name="Bea", last_name="Builder", creation_date=NOW, update_date=NOW),

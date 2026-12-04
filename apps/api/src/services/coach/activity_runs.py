@@ -19,6 +19,7 @@ from sqlmodel import Session, select
 
 from src.db.learning import LearningActivity, LearningRun, LearningRunStatus
 from src.db.users import PublicUser, User
+from src.services.coach import activity_made
 from src.services.coach import activity_side as side
 from src.services.coach import activity_thread as thread
 from src.services.coach import activity_turns as turns
@@ -52,9 +53,10 @@ def _activity(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: 
     return goal, step, activity, script
 
 
-def _view(goal, step, activity, script: dict, run: LearningRun | None, user_id: int) -> dict:
+def _view(goal, step, activity, script: dict, run: LearningRun | None, user_id: int, name: str = "") -> dict:
     data = (run.data if run else None) or {}
     state = data.get(thread.STATE_KEY)
+    can_play = goal.subject_user_id == user_id
     return {
         "goal": {"goal_uuid": goal.goal_uuid, "title": goal.title},
         "step": {"step_uuid": step.step_uuid, "title": step.title},
@@ -62,7 +64,10 @@ def _view(goal, step, activity, script: dict, run: LearningRun | None, user_id: 
         "script": thread.learner_script(script),
         "state": {**state, "progress": thread.progress(script, state)} if state else None,
         "result": data.get(thread.RESULT_KEY),
-        "can_play": goal.subject_user_id == user_id,
+        "can_play": can_play,
+        "learner_name": name,
+        # Staff see the learner's answers, side questions and what it made (CH-19).
+        "answers": None if can_play else activity_made.answers_view(script, state, data.get(thread.RESULT_KEY)),
     }
 
 
@@ -70,7 +75,7 @@ def view(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: str) 
     """The thread and the result, for the learner or staff who can view the goal."""
     goal, step, activity, script = _activity(db, current_user, goal_uuid, step_uuid)
     run = db.exec(select(LearningRun).where(LearningRun.goal_step_id == step.id, LearningRun.user_id == goal.subject_user_id)).first() if goal.subject_user_id else None
-    return _view(goal, step, activity, script, run, current_user.id)
+    return _view(goal, step, activity, script, run, current_user.id, _first_name(db, goal.subject_user_id) if goal.subject_user_id else "")
 
 
 def _rate_limited(user_id: int) -> bool:
@@ -80,11 +85,13 @@ def _rate_limited(user_id: int) -> bool:
     return not allowed
 
 
-def _finish(db: Session, run: LearningRun, script: dict, state: dict) -> None:
-    """Keep the result on the plan and finish the step (CH-89)."""
+def _finish(db: Session, learner: PublicUser, run: LearningRun, step, activity, script: dict, state: dict) -> None:
+    """Keep the result on the plan, put what it made where it goes (CH-16) and finish the step (CH-89)."""
     now = datetime.utcnow()
+    answers = state.get("answers", {})
+    went = activity_made.keep(db, learner, step, activity, script, answers)
     run.data = {**(run.data or {}), thread.RESULT_KEY: {
-        "made_on": now.isoformat(), "answers": state.get("answers", {}), "result": script.get("result") or {"title": "", "sections": []},
+        "made_on": now.isoformat(), "answers": answers, "result": script.get("result") or {"title": "", "sections": []}, "went": went,
     }}
     run.status, run.completed_at = LearningRunStatus.COMPLETED, now
 
@@ -219,7 +226,7 @@ async def act(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: 
             raise HTTPException(status_code=422, detail="Write a message")
         state = await _say(db, current_user.id, script, state, body.text.strip())
     if state.get("finished") and not state.get("kept"):
-        _finish(db, run, script, state)
+        _finish(db, current_user, run, step, activity, script, state)
         state["kept"] = True
     run.data = {**(run.data or {}), thread.STATE_KEY: state}
     flag_modified(run, "data")
@@ -231,4 +238,4 @@ async def act(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: 
 
     completion.on_run_changed(db, run)
     db.commit()
-    return _view(goal, step, activity, script, run, current_user.id)
+    return _view(goal, step, activity, script, run, current_user.id, _first_name(db, goal.subject_user_id) if goal.subject_user_id else "")

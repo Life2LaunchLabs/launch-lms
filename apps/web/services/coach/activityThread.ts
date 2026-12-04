@@ -30,7 +30,16 @@ export type ThreadState = {
 }
 
 /** The result kept on the plan once the activity is finished (CH-89). */
-export type KeptResult = { made_on: string; answers: Record<string, AnswerValue>; result: ResultCardSpec }
+export type KeptResult = { made_on: string; answers: Record<string, AnswerValue>; result: ResultCardSpec; went?: Went[] }
+
+/** Where what the activity made went when it finished (CH-16). */
+export type Went = { where: 'what_im_like' | 'project' | 'experience'; title: string; items: string[] }
+
+/** The learner's answers as staff see them (CH-19): each question in order, side questions where they came up. */
+export type AnswerRow =
+  | { kind: 'answer'; number: number; answer_type: string; type: string; question: string; sentence: string | null; items: string[]; note: string | null; picks: number | null }
+  | { kind: 'side'; asked: string; reply: string }
+export type StaffAnswers = { rows: AnswerRow[]; went: Went[]; made_on: string | null }
 
 export type CoachThreadView = {
   goal: { goal_uuid: string; title: string }
@@ -42,6 +51,10 @@ export type CoachThreadView = {
   result: KeptResult | null
   /** Only the learner the plan is for plays it; staff who can see the plan see it read-only. */
   can_play: boolean
+  /** Staff only: the learner's answers, side questions and what it made (CH-19). */
+  answers?: StaffAnswers | null
+  /** The first name of the learner the plan is for. */
+  learner_name?: string
 }
 
 export type ThreadAction =
