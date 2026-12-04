@@ -7,6 +7,7 @@ import type { Resource } from '@services/resources/resources'
 import HubResourceCarousel from '../resources/HubResourceContext'
 import HubQuickSearch from './HubQuickSearch'
 import HubMessageMicroBar from './HubMessageMicroBar'
+import HubMemoryChangeCard, { correctedMemories } from './HubMemoryChangeCard'
 import QuestionSet from '@components/Questions/QuestionSet'
 import type { HubQuestionAnswer } from '@services/hub/questions'
 import { AssistantResponse, HubSuggestedActions } from './HubMessageParts'
@@ -72,6 +73,8 @@ export default function HubThread({ messages, timelineSlots, editRun, editObject
           {microBar(message, `Resource search results for ${message.searchQuery}`)}
         </div> : <>
           <AssistantResponse content={message.content} />
+          {/* What the learner's message corrected in Coach's memory, under Coach's answer to it (CH-43). */}
+          {orgId && accessToken && messages[index - 1]?.role === 'user' ? correctedMemories(messages[index - 1].memories).map((memory) => <HubMemoryChangeCard key={`${memory.memory_uuid}:${memory.version}`} memory={memory} orgId={orgId} accessToken={accessToken} />) : null}
           <QuestionSet questions={message.questions || []} disabled={sending} onSubmit={(answers) => onAnswer(message.id, answers)} />
           <HubSuggestedActions actions={message.suggestedActions || []} disabled={sending} onActivate={(action, mode) => onActivateAction(message.id, action, mode)} />
           {message.id === narratedConclusionMessageId ? <Button type="button" size="sm" className="mt-2 h-8 text-xs" onClick={onFinish}>{tr('coach.edit_run_timeline.finish_session', 'Finish session')}</Button> : null}

@@ -29,7 +29,7 @@ PERSONAL = frozenset(
 userorganization usergroupuser learningrun
 learningresponseattempt badge_award plan_join_request
 requirementenrollment usersavedresource userresourcechannel resourcenoteblock
-portfolio hubconversation hubmemorypreference hubmemory hubeditrun
+portfolio hubconversation hubmemorypreference hubmemory hubmemorydeletion hubeditrun
 inboxmessage mediaasset mediafolder
 lifeplan planweeklyfocus eppcourse epprecord learnersupport hubquestion careerskip
 phaseresourcelist

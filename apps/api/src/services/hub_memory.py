@@ -18,6 +18,7 @@ from src.db.hub import (
     HubMemorySource,
 )
 from src.security.org_auth import require_org_membership
+from src.services.coach.memory_deletions import forgotten_since, record_deletions
 
 
 MEMORY_CATEGORIES = {"goal", "preference", "constraint", "background"}
@@ -185,6 +186,7 @@ def erase_memories(db_session: Session, memories: list[HubMemory]) -> int:
 
 def delete_memory(db_session: Session, memory_uuid: str, org_id: int, user_id: int) -> None:
     memory = get_owned_memory(db_session, memory_uuid, org_id, user_id)
+    record_deletions(db_session, [memory], "learner")
     erase_memories(db_session, [memory])
     db_session.commit()
 
@@ -195,6 +197,7 @@ def clear_memories(db_session: Session, org_id: int, user_id: int) -> None:
         HubMemory.org_id == org_id,
         HubMemory.user_id == user_id,
     )).all()
+    record_deletions(db_session, list(rows), "clear")
     erase_memories(db_session, list(rows))
     db_session.commit()
 
@@ -326,7 +329,7 @@ def apply_memory_candidates(
     if not memory_settings(db_session, org_id, user_id)["enabled"]:
         return []
     message = _message(db_session, message_uuid, org_id, user_id)
-    changed: list[tuple[HubMemory, str]] = []
+    changed: list[tuple[HubMemory, str, str | None]] = []
     removed: list[dict] = []
     for raw in candidates[:4]:
         action = str(raw.get("action") or "create").casefold()
@@ -336,6 +339,8 @@ def apply_memory_candidates(
         explicit = bool(raw.get("explicit"))
         if category not in MEMORY_CATEGORIES or not content or memory_is_sensitive(content):
             continue
+        if action != "forget" and forgotten_since(db_session, org_id, user_id, _normalize(content), message.created_at):
+            continue  # CH-40: deleted after this message was written, so only telling Coach again brings it back
         target = None
         if target_uuid:
             try:
@@ -344,10 +349,13 @@ def apply_memory_candidates(
                 target = None
         if action == "forget" and target:
             removed.append(_removed_view(target, "deleted"))
+            record_deletions(db_session, [target], "chat")
             erase_memories(db_session, [target])
             _receipt(db_session, message, target, "deleted")
             continue
+        previous = None
         if target and action in {"update", "supersede"}:
+            previous = target.content  # shown once with the change so the learner can Undo it (CH-43)
             if action == "supersede":
                 replacement = _create_memory(
                     db_session, org_id, user_id, category, content, explicit, extraction_model,
@@ -388,9 +396,12 @@ def apply_memory_candidates(
                 memory_id=int(memory.id), message_id=int(message.id), message_uuid=message.message_uuid,
             ))
         _receipt(db_session, message, memory, relationship)
-        changed.append((memory, relationship))
+        changed.append((memory, relationship, previous))
     db_session.commit()
-    return removed + [{**_public(memory), "relationship": relationship} for memory, relationship in changed]
+    return removed + [
+        {**_public(memory), "relationship": relationship, **({"previous_content": previous} if previous else {})}
+        for memory, relationship, previous in changed
+    ]
 
 
 def _removed_view(memory: HubMemory, relationship: str) -> dict:

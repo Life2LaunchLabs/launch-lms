@@ -21,6 +21,7 @@ import { settingsCard, SettingsHeader } from '@components/Objects/Account/Accoun
 import { clearHubMemory, getHubMemory, HubMemory, setHubMemoryEnabled } from '@services/hub/advisor'
 import HubMemoryItems from '@components/Hub/conversation/HubMemoryItems'
 import { useTranslation } from 'react-i18next'
+import { tr } from '@/lib/tr'
 
 export default function AccountMemory() {
   const org = useOrg() as any
@@ -124,7 +125,7 @@ export default function AccountMemory() {
         {loading ? (
           <p className="py-8 text-center text-sm text-muted-foreground">{t('settings.memory.loading')}</p>
         ) : filtered.length > 0 && org?.id && accessToken ? (
-          <HubMemoryItems memories={filtered} orgId={org.id} accessToken={accessToken} onChange={(nextFiltered) => {
+          <HubMemoryItems grouped memories={filtered} orgId={org.id} accessToken={accessToken} onChange={(nextFiltered) => {
             const visible = new Map(nextFiltered.map((memory) => [memory.memory_uuid, memory]))
             setMemories((current) => current
               .filter((memory) => !filtered.some((item) => item.memory_uuid === memory.memory_uuid) || visible.has(memory.memory_uuid))
@@ -134,6 +135,7 @@ export default function AccountMemory() {
           <p className={query ? 'py-8 text-center text-sm text-muted-foreground' : 'rounded-xl border-2 border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground'}>{query ? t('settings.memory.no_match') : t('settings.memory.none')}</p>
         )}
       </div>
+      {memories.length > 0 ? <p className="mt-4 text-[13px] leading-[18px] text-muted-foreground">{tr('coach.memory.forget_footnote', 'Forget something and Coach won’t pick it up again from older chats. It only comes back if you tell Coach again.')}</p> : null}
     </section>
   )
 }

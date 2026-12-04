@@ -185,6 +185,8 @@ export type HubMemory = {
   last_used_at?: string | null
   relationship?: 'used' | 'created' | 'updated' | 'deleted'
   editable?: boolean
+  /** Only on a fact Coach just changed from a correction in chat: its words before, for Undo (CH-43). */
+  previous_content?: string
 }
 
 export type HubConversationMessage = HubAdvisorMessage & {
