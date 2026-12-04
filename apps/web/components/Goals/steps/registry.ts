@@ -57,7 +57,7 @@ export interface ConfigPanelProps<T extends StepTypeKey = StepTypeKey> {
   templateUuid?: string
   /** Offers the step a title written from what it asks for (PB-33); the builder's own title wins. */
   // eslint-disable-next-line no-unused-vars
-  suggestTitle?: (title: string) => void
+  suggestTitle?: (title: string, before?: string) => void
 }
 
 export interface StepDefinition<T extends StepTypeKey = StepTypeKey> {

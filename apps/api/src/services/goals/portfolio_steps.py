@@ -210,10 +210,10 @@ def evaluate(db: Session, step: GoalStep, user_id: int | None, progress: StepPro
     if (step.config or {}).get("only_new"):
         # Only what's added after the step opens counts, when the builder chose so (PB-38, PB-39).
         from src.db.goals import Goal as _Goal
-        from src.services.goals.phase_steps import _opened
+        from src.services.goals.phase_steps import _opened, added_since
 
         since = _opened(db.get(_Goal, step.goal_id), progress) if step.goal_id else ""
-        found = [item for item in found if item.added and item.added >= since]
+        found = [item for item in found if item.added and added_since(item.added, since)]
     shown = [item for item in found if item.key not in hidden]
     return {"part": part, "filter": kind, "needed": count, "have": len(shown), "met": len(shown) >= count, "found": found, "hidden": hidden}
 

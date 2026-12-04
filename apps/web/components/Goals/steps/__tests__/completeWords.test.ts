@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { completeBuilderLine, completeTitle, isCounted, planProgress, planTakes, startWords } from '@components/Goals/steps/completeWords'
+import { completeBuilderLine, completeTitle, followsChoice, isCounted, planProgress, planTakes, startWords } from '@components/Goals/steps/completeWords'
 import { stepTags } from '@components/Plans/plan/stepStaff'
 
 describe('Complete… steps (PL-12)', () => {
@@ -39,5 +39,18 @@ describe('Complete… steps (PL-12)', () => {
     expect(stepTags(step, new Set(['other'])).map((tag) => tag.label)).toEqual(['Check'])
     expect(stepTags(step, new Set(['cpr']))).toEqual([])
     expect(stepTags(step, null)).toEqual([])
+  })
+
+  test('PB-33 the title follows a changed target or count until the builder writes their own', () => {
+    const before = completeTitle({ kind: 'portfolio', part: 'timeline', count: 1 })
+    expect(followsChoice(before, null, before)).toBe(true)
+    expect(followsChoice('', null, before)).toBe(true)
+    expect(followsChoice('Earn the Resume basics badge', null, 'Earn the Resume basics badge')).toBe(true)
+    expect(followsChoice('Add your summer job', null, before)).toBe(false)
+  })
+
+  test('the builder line counts in the right number', () => {
+    expect(completeBuilderLine({ kind: 'portfolio', part: 'projects', count: 1 })).toBe('Portfolio · at least 1 project')
+    expect(completeBuilderLine({ kind: 'portfolio', part: 'timeline', count: 1 })).toBe('Portfolio · at least 1 experience')
   })
 })
