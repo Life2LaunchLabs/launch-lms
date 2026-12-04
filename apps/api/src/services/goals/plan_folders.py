@@ -40,6 +40,18 @@ def ensure_folder(db: Session, user_id: int, name: str) -> tuple[str, bool]:
     return name, True
 
 
+def file_into_plan(db: Session, goal: Goal, asset: MediaAsset) -> None:
+    """A file the learner just added to a step goes in the plan's folder (PN-15), unless they filed it somewhere
+    themselves or it isn't theirs. Doesn't commit."""
+    if _value(asset.owner_type) != MediaOwnerType.user.value or not goal.subject_user_id or asset.owner_user_id != goal.subject_user_id:
+        return
+    if asset.folder not in DEFAULT_FOLDERS:
+        return
+    asset.folder, _ = ensure_folder(db, int(goal.subject_user_id), folder_for(goal))
+    asset.update_date = str(datetime.now())
+    db.add(asset)
+
+
 def move_handed_in(db: Session, dry_run: bool = False) -> dict:
     """Puts already handed-in step files into their plan's folder. Changes nothing with dry_run; never commits."""
     rows = db.exec(

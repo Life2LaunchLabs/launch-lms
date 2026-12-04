@@ -79,3 +79,43 @@ def test_c3_only_the_learners_own_uploads_move_never_a_staff_members_or_someone_
         assert summary["files"] == 0 and summary["not_the_learners"] == 2
         assert _folder(db, "staff_handout") == "Uploads" and _folder(db, "someone_else") == "Uploads"
         assert db.exec(select(MediaFolder)).all() == []
+
+
+PHOTO_STEP = {"type": "step", "title": "Show your build", "config": {"parts": [{"key": "photo", "kind": "photo", "label": "A photo of it", "required": True}]}}
+
+
+def _uploaded(db, uuid: str, owner: int, folder: str | None = "Uploads") -> MediaAsset:
+    asset = MediaAsset(asset_uuid=uuid, owner_type="user", owner_user_id=owner, source_type="upload", media_type="image", title=uuid, url=f"/content/{uuid}.jpg", folder=folder)
+    db.add(asset)
+    db.commit()
+    return asset
+
+
+def _add_photo(db, goal, uuid: str, who: int):
+    from src.db.goals import StepEntryCreate
+    from src.services.goals import entries, goals
+    from src.tests.test_goals import _step, _user
+
+    step = _step(goals.get_goal(db, _user(who), goal.goal_uuid), PHOTO_STEP["title"])
+    entries.add_entry(db, _user(who), goal.goal_uuid, step["step_uuid"], StepEntryCreate(kind="file", slot="photo", asset_uuid=uuid))
+
+
+def test_pn15_a_photo_the_learner_adds_to_a_step_goes_into_the_plans_folder():
+    with _session() as db:
+        goal = _issue(db, _published(db, PHOTO_STEP))
+        _uploaded(db, "build_photo", LEARNER)
+        _add_photo(db, goal, "build_photo", LEARNER)
+        assert _folder(db, "build_photo") == goal.title
+        assert [(folder.owner_user_id, folder.name) for folder in db.exec(select(MediaFolder)).all()] == [(LEARNER, goal.title)]
+        # A second file reuses the folder.
+        _uploaded(db, "second_photo", LEARNER, folder=None)
+        _add_photo(db, goal, "second_photo", LEARNER)
+        assert _folder(db, "second_photo") == goal.title and len(db.exec(select(MediaFolder)).all()) == 1
+
+
+def test_pn15_a_photo_the_learner_filed_themselves_stays_in_their_folder():
+    with _session() as db:
+        goal = _issue(db, _published(db, PHOTO_STEP))
+        _uploaded(db, "build_photo", LEARNER, folder="Robotics")
+        _add_photo(db, goal, "build_photo", LEARNER)
+        assert _folder(db, "build_photo") == "Robotics"
