@@ -191,3 +191,21 @@ def test_gs1_finishing_onboarding_needs_the_signed_in_learner():
             assert client.post("/onboarding/coach/preview", json={"phase": "high"}).status_code == 401
             assert client.get("/onboarding/coach/choices").status_code == 200
         assert _phases(db, LEARNER) == [] and db.exec(select(Goal)).all() == []
+
+
+def test_gs1_onboarding_issues_the_real_starter_plans_once_published():
+    """C-6 seeds the 16 starter plans as drafts; onboarding picks each one up once it is published."""
+    from src.db.goals import GoalTemplate
+    from src.services.goals import starter_plans, templates
+
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        real = {plan["letter"]: plan["document"]["template"]["title"] for plan in starter_plans.plans()}
+        assert real == onboarding.PLANS  # the titles onboarding names are the plans C-6 ships
+        assert onboarding.plan_preview(db, "i") is None  # still a draft: the fallback applies
+        for letter in onboarding.PLANS:
+            templates.publish(db, _user(ADMIN), 1, starter_plans.template_uuid(letter), "First")
+        result = onboarding.finish(db, _user(LEARNER), OnboardingAnswers(phase="working", goal_text="I want to get a job"))
+        assert result["plan_preview"]["template_uuid"] == "starter_plan_i" and result["plan_preview"]["stage"]["steps"]
+        goal = db.exec(select(Goal).where(Goal.goal_uuid == result["goal_uuid"])).one()
+        assert goal.title == real["i"] and db.exec(select(GoalTemplate).where(GoalTemplate.id == goal.template_id)).one().template_uuid == "starter_plan_i"
