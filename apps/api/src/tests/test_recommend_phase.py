@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine, select
 
+from src.db.goals import Goal
 from src.db.life_plans import CareerEntry, EstimateSource, LifePlan, SchoolEntry
 from src.db.organization_config import OrganizationConfig
 from src.db.organizations import Organization
@@ -39,6 +40,8 @@ def _world() -> Session:
         Resource, ResourceChannel, ResourceChannelResource, ResourceTag, ResourceTagLink, UserSavedResource,
         UserResourceChannel, UserSavedResourceChannel, OrgSavedChannel, OrgSavedResource,
         LifePlan, EstimateSource, CareerEntry, SchoolEntry, RecommendationEvent, PhaseResourceList,
+        # Saving to a phase checks the learner's Complete… steps on it (services/goals/phase_steps.py).
+        Goal,
     )])
     db = Session(db_engine)
     for org_id in (PLATFORM, SCHOOL, OTHER):

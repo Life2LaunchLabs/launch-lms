@@ -24,7 +24,7 @@ export interface UploadSlot { key: string; label: string; kinds: Array<'image' |
 export interface UploadConfig { slots: UploadSlot[] }
 export interface WriteConfig { prompt?: string; max_words?: number }
 /** A built-in activity (C-7) names the assessment its one page asks. */
-export interface ActivityConfig { activity_uuid: string; builtin?: 'interest_quiz' | 'picture_sort' | 'pathway_profiler' | null }
+export interface ActivityConfig { activity_uuid: string; builtin?: 'interest_quiz' | 'picture_sort' | 'pathway_profiler' | null; /** A coach activity (CO-6): Coach runs a script of beats. */ coach?: boolean | null }
 export interface EventConfig { date?: string; start_time?: string; end_time?: string; place?: string; url?: string; rsvp?: boolean }
 /** A badge step: done when the learner holds the badge of this plan. */
 export interface BadgeConfig { template_uuid: string }
@@ -57,7 +57,8 @@ export interface StepMoved { from_type: string; changes: string[] }
 export interface StepKindConfig { icon?: string | null; parts: StepPart[]; outcome?: { kind: 'project' | 'experience' } | null; look_at?: StepLookAt[]; due_date?: string | null; moved?: StepMoved | null }
 export type CompleteKind = 'plan' | 'portfolio' | 'phase'
 /** Finished on its own when the app sees it done (PB-32): another plan, portfolio items or the phase. */
-export interface CompleteConfig { kind: CompleteKind; template_uuid?: string | null; part?: PortfolioPart | null; target?: 'budget' | 'resources' | 'next_phase' | null; count?: number; only_new?: boolean; coach_note?: string; moved?: StepMoved | null }
+export type PhaseTarget = 'budget' | 'resources' | 'next_phase'
+export interface CompleteConfig { kind: CompleteKind; template_uuid?: string | null; part?: PortfolioPart | null; target?: PhaseTarget | null; count?: number; only_new?: boolean; coach_note?: string; moved?: StepMoved | null }
 /** What the learner saved before their step moved to one step kind, kept read-only (PB-42). */
 export interface KeptAnswer { from_type: string; submission: Record<string, unknown>; answer: string }
 
@@ -150,7 +151,9 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   /** What an activity, badge or portfolio step points at, for its card. */
   reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string }>
     /** A counting portfolio step: what it needs and the items that count. */
-    part?: PortfolioPart; filter?: string | null; needed?: number; have?: number; items?: PortfolioStepItem[] } | null
+    part?: PortfolioPart; filter?: string | null; needed?: number; have?: number; items?: PortfolioStepItem[]
+    /** A Complete… step on the phase: what of the phase it waits on and which phase that is. */
+    target?: PhaseTarget | null; phase_id?: string | null; phase_title?: string } | null
   // Staff only.
   reviewer_guidance?: string
   staff_notes?: FeedbackItem[]

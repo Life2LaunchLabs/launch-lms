@@ -80,9 +80,28 @@ export interface GoalsHomePayload {
 
 export const homeUrl = (path = '') => goalsUrl(`/home${path}`)
 
+/** Why a step is under its goal on the phase page (PH-06). */
+export type PhaseStepReason = 'sent_back' | 'overdue' | 'due' | 'next'
+export interface PhaseGoalStep { step_uuid: string; type: StepTypeKey; title: string; reason: PhaseStepReason; due_date: string | null; note: string }
+/** One of the learner's open goals on the phase page, with the steps that need them (PH-03 to PH-08). */
+export interface PhaseGoalRow {
+  goal_uuid: string
+  title: string
+  icon?: string | null
+  progress: { done: number; total: number }
+  /** The organization that gave it, when one did. */
+  given_by: string | null
+  steps: PhaseGoalStep[]
+  /** How many more are due this week than the steps shown. */
+  more_due: number
+  attention: boolean
+}
+export const phaseGoalsKey = () => homeUrl('/phase')
+
 export const goalsHomeApi = {
   get: (token?: string) => request<GoalsHomePayload>(homeUrl(), token),
   readyForMore: (token?: string) => request<GoalsHomePayload>(homeUrl('/more'), token, 'POST'),
   setPace: (target: number, token?: string) => request<GoalsHomePayload>(homeUrl('/pace'), token, 'PUT', { target }),
+  phaseGoals: (token?: string) => request<PhaseGoalRow[]>(phaseGoalsKey(), token),
   pullInGoal: (goalUuid: string, token?: string) => request<GoalsHomePayload>(homeUrl(`/goals/${q(goalUuid)}/pull`), token, 'POST'),
 }

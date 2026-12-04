@@ -10,7 +10,7 @@ import { Label } from '@components/ui/label'
 import { BadgeMedal } from '@components/Badges/BadgeMedal'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { templateKeys, templatesApi } from '@services/goals/templates'
-import type { CompleteConfig, CompleteKind, PortfolioPart, Step } from '@services/goals/types'
+import type { CompleteConfig, CompleteKind, PhaseTarget, PortfolioPart, Step } from '@services/goals/types'
 import type { ConfigPanelProps, StepCardProps, StepDefinition } from './registry'
 import { CardNote, FinishControls, StepIntro } from './shared'
 import { PORTFOLIO_PARTS } from './portfolio'
@@ -42,10 +42,35 @@ export function completeLine(step: Step<'complete'>): string {
   return tr('goals.complete.when_phase', 'Done when you finish {{what}}', { what: TARGETS()[config.target || 'budget'] })
 }
 
+/** Where a phase step is done (PN-75): the phase's budget, its suggestions to save, or the roadmap for the next phase. */
+export function phaseHref(target: PhaseTarget, phaseId: string): string {
+  if (target === 'budget') return routePaths.org.phaseBudget(phaseId)
+  if (target === 'resources') return routePaths.org.phaseSuggestions(phaseId)
+  return routePaths.org.plans()
+}
+
+const GO_THERE = () => ({
+  budget: tr('goals.complete.go_budget', 'Set up the budget'),
+  resources: tr('goals.complete.go_resources', 'Find things to save'),
+  next_phase: tr('goals.complete.go_next_phase', 'Open your roadmap'),
+})
+
+/** How far along a phase step is (PB-37), such as "1 of 2 saved to Senior year". */
+export function phaseProgress(step: Step<'complete'>): string | null {
+  const ref = step.reference
+  if (step.config.kind !== 'phase' || !ref) return null
+  if (!ref.phase_id) return tr('goals.complete.no_phase', 'Start your roadmap first: this step counts what you add to a phase.')
+  if (ref.target !== 'resources') return null
+  return tr('goals.complete.saved_so_far', '{{have}} of {{needed}} saved to {{phase}}', { have: ref.have || 0, needed: ref.needed || 1, phase: ref.phase_title || tr('goals.complete.this_phase', 'this phase') })
+}
+
 function CompleteCard(props: StepCardProps<'complete'>) {
   const { step, orgslug } = props
   const plan = step.config.kind === 'plan' ? step.reference : null
   const done = step.status === 'completed'
+  const target = step.config.kind === 'phase' ? step.config.target : null
+  const phaseId = step.reference?.phase_id
+  const progress = done ? null : phaseProgress(step)
   return <div className="flex flex-col gap-3">
     <StepIntro step={step} />
     <div className="flex items-center gap-3">
@@ -53,8 +78,10 @@ function CompleteCard(props: StepCardProps<'complete'>) {
       <div className="min-w-0">
         {plan ? <p className="truncate font-bold">{plan.badge?.name || plan.title}</p> : null}
         <CardNote>{done ? tr('goals.complete.done', 'Done') : completeLine(step)}</CardNote>
+        {progress ? <CardNote>{progress}</CardNote> : null}
       </div>
     </div>
+    {target && !done ? <Button asChild variant="surface" className="self-start"><Link href={getUriWithOrg(orgslug, phaseId ? phaseHref(target, phaseId) : routePaths.org.plans())}>{phaseId ? GO_THERE()[target] : tr('goals.complete.go_roadmap', 'Open your roadmap')}</Link></Button> : null}
     {plan?.template_uuid && !done ? <Button asChild variant="surface" className="self-start"><Link href={getUriWithOrg(orgslug, routePaths.org.discoverPlan(plan.template_uuid))}>{tr('goals.linked.see_the_plan', 'See the plan')}</Link></Button> : null}
     <KeptFromBefore step={step} />
     <FinishControls {...props} finishesItself />
