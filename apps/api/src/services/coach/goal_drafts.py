@@ -29,6 +29,10 @@ DRAFT_GOAL_TOOL = "draft_goal"
 TOOLS = (GOAL_QUESTION_TOOL, DRAFT_GOAL_TOOL)
 # The chat scopes that offer the tools: asking (questions still allowed) or drafting (draft only).
 ASKING, DRAFTING = "goal_draft", "goal_draft_ready"
+# The questions are used up and nothing is drafted yet: this reply must be the draft (CH-62).
+DUE = "goal_draft_due"
+# A whole goal in one tool call needs more room than a chat reply (CH-62).
+DRAFT_OUTPUT_TOKENS = 2000
 MAX_QUESTIONS, MAX_CHOICES = 3, 4
 MAX_STAGES, MAX_STEPS = 5, 8
 # What a drafted step asks the learner for, as parts of the one step kind (PN-10).
@@ -73,7 +77,7 @@ def goal_draft_tools(provider: str, scope_kind: str | None) -> list[dict]:
             "Only while making a goal the learner asked you to make with them, before the draft: your reply is one short question, "
             "and this adds the choices under it. One question per reply."
         ), _QUESTION))
-    if scope_kind in (ASKING, DRAFTING):
+    if scope_kind in (ASKING, DRAFTING, DUE):
         definitions.append((DRAFT_GOAL_TOOL, (
             "Show the whole goal as a draft the learner can add, change or drop, only when they asked you to make a goal with them. "
             "Nothing is made until they add it. Call it again with the whole goal when they ask for changes."
@@ -157,7 +161,40 @@ def drafting(db: Session, conversation_uuid: str | None, org_id: int, user_id: i
         lines.append(f"The draft on screen now: {json.dumps(outline, ensure_ascii=False)}. When they ask for changes in their own "
                      f"words, call {DRAFT_GOAL_TOOL} again with the whole changed goal and a change_note. Ask no more questions.")
     lines.append("</goal_drafting>")
-    return {"scope": DRAFTING if draft or asked >= MAX_QUESTIONS else ASKING, "context": "\n".join(lines)}
+    scope = DRAFTING if draft else DUE if asked >= MAX_QUESTIONS else ASKING
+    return {"scope": scope, "context": "\n".join(lines)}
+
+
+def required_tool(scope_kind: str | None) -> str | None:
+    """The tool a reply must call: once the questions are used up, the next reply is the draft, never a fourth question
+    or the goal written out in prose (CH-61, CH-62)."""
+    return DRAFT_GOAL_TOOL if scope_kind == DUE else None
+
+
+def _names(tools: list[dict]) -> set[str]:
+    return {str(tool.get("name") or "") for tool in tools}
+
+
+def answer_budget(configured: int, tools: list[dict]) -> int:
+    """The answer budget, raised while Coach can write a whole goal in one tool call (CH-62)."""
+    return max(int(configured), DRAFT_OUTPUT_TOKENS) if DRAFT_GOAL_TOOL in _names(tools) else int(configured)
+
+
+def forced_tool(tools: list[dict], scope_kind: str | None) -> str | None:
+    """The tool this reply must call, when it is on offer."""
+    name = required_tool(scope_kind)
+    return name if name and name in _names(tools) else None
+
+
+def fallback_reply(operations) -> str:
+    """What Coach says when it only called a tool and wrote nothing: the card speaks for itself, so a line introducing
+    it is enough. Without this a draft with no words around it failed the whole turn (CH-62)."""
+    kinds = {operation.get("type") for operation in operations or () if isinstance(operation, dict)}
+    if "goal_draft" in kinds:
+        return "Here's a draft of your goal. Nothing is made until you add it, and you can change anything first."
+    if kinds - {"goal_question"}:
+        return "Here's what I'd suggest. Nothing changes until you add it."
+    return ""
 
 
 def _changes(before: dict | None, after: dict) -> dict:

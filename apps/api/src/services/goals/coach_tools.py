@@ -63,10 +63,10 @@ _SETTINGS = _schema({
 
 
 def goal_edit_tools(provider: str, scope_kind: str | None) -> list[dict]:
-    from src.services.coach.goal_drafts import ASKING, DRAFTING, goal_draft_tools
+    from src.services.coach.goal_drafts import ASKING, DRAFTING, DUE, goal_draft_tools
 
     kind = scope(scope_kind)
-    if kind in {ASKING, DRAFTING}:
+    if kind in {ASKING, DRAFTING, DUE}:
         return goal_draft_tools(provider, kind)
     if kind not in {"new_goal", "goal"}:
         return []
