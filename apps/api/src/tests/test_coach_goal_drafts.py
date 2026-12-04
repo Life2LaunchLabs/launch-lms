@@ -217,6 +217,19 @@ def test_CH63_the_learner_can_change_any_of_the_added_goal_afterwards():
         assert update_goal(db, _user(LEARNER), added["goal_uuid"], GoalUpdate(title="Save for a used car"))["title"] == "Save for a used car"
 
 
+def test_CH63_an_added_goal_shows_no_from_line_like_the_learners_other_own_goals():
+    from src.db.goals import GoalCreate
+    from src.services.goals.goals import list_my_goals, new_personal_goal
+
+    with _session() as db:
+        draft = _reply(db, _draft())
+        added = goal_drafts.add_draft(db, _user(LEARNER), ORG, draft["draft_uuid"])
+        new_personal_goal(db, _user(LEARNER), GoalCreate(title="Learn to cook"))
+        rows = {row["goal_uuid"]: row for row in list_my_goals(db, _user(LEARNER))}
+        assert rows[added["goal_uuid"]]["organization"] is None
+        assert all(row["organization"] is None for row in rows.values())
+
+
 # CH-64 ------------------------------------------------------------------------------------
 
 def test_CH64_a_changed_draft_marks_what_changed_and_undo_puts_the_earlier_one_back():
