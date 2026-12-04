@@ -10,8 +10,12 @@ import { completeLearningPage, submitLearningResponse } from '@services/learning
 import { goalActivityApi } from '@services/goals/activity'
 import { isGoalsKey } from '@services/goals/goals'
 import { getUriWithOrg } from '@services/config/config'
+import { newResultHref } from '@components/Pages/Portfolio/v2/pathway/PathwayProfilerPage'
 
 import { tr } from '@/lib/tr'
+/** Whether an activity asks the pathway profiler (a built-in assessment block, C-8). */
+const asksPathway = (activity: any) => (activity?.pages || []).some((page: any) => (page?.content?.blocks || []).some((block: any) => block?.kind === 'assessment' && block?.content?.assessment === 'pathway_profiler'))
+
 /** Plays an activity step; finishing it completes the step and returns to the goal. */
 export default function GoalActivityPlayer({ orgslug, goalUuid, stepUuid, activity, initialRun }: { orgslug: string; goalUuid: string; stepUuid: string; activity: any; initialRun: any }) {
   const router = useRouter()
@@ -44,6 +48,8 @@ export default function GoalActivityPlayer({ orgslug, goalUuid, stepUuid, activi
     else if (result?.status === 'failed') toast.error(grading.failure_message || tr('goals.goal_activity_player.activity_finished_review_your_answers', 'Activity finished. Review your answers and try again when you are ready.'))
     else toast.success(grading.success_message || tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.'))
     void mutate((key) => isGoalsKey(key))
+    // The pathway profiler opens the portfolio at its new result, with a way back to the plan (PN-80).
+    if (result?.status !== 'failed' && asksPathway(activity)) { router.replace(newResultHref(orgslug, goalHref.replace(/^https?:\/\/[^/]+/, ''))); router.refresh(); return }
     router.replace(goalHref)
     router.refresh()
   }

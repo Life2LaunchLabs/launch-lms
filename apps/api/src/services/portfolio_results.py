@@ -13,7 +13,7 @@ from src.db.portfolio_records import PortfolioResult, ResultWrite
 from src.db.users import PublicUser
 from src.services import portfolio as portfolio_service
 
-RESULT_KINDS = {"interests", "personality", "strengths", "values", "skills", "other"}
+RESULT_KINDS = {"interests", "personality", "strengths", "values", "skills", "pathway", "other"}
 PRIVATE_DATA = {"pdf", "answers"}
 
 

@@ -11,6 +11,7 @@ import { PortfolioResultsPage } from './PortfolioResultsPage'
 import { PortfolioImportPage } from './PortfolioImportPage'
 import { InterestQuizPage } from './InterestQuizPage'
 import { PictureSortPage } from './PictureSortPage'
+import { PathwayProfilerPage } from './pathway/PathwayProfilerPage'
 import { ResumeBuilder } from './ResumeBuilder'
 import { PageTitleRegistration } from '@components/Contexts/PageTitleContext'
 import { ExperiencePage } from './ExperiencePage'
@@ -50,13 +51,14 @@ export async function publicPortfolioPage(orgslug: string, username: string, vie
 
 const VISITOR_DETAIL: Partial<Record<View, string>> = { get timeline() { return tr('lit.portfolio_pages.experience', 'Experience') }, get projects() { return tr('lit.portfolio_pages.projects', 'Projects') }, get badges() { return tr('lit.portfolio_pages.badges', 'Badges') }, resume: 'Résumé' }
 
-/** My people, My documents, What I'm like, imports and the interest quiz. */
-export async function ownerRecordsPage(orgslug: string, page: 'people' | 'documents' | 'import' | 'interests' | 'picture-sort' | 'results') {
+/** My people, My documents, What I'm like, imports, the interest quiz and the pathway profiler. */
+export async function ownerRecordsPage(orgslug: string, page: 'people' | 'documents' | 'import' | 'interests' | 'picture-sort' | 'pathway' | 'results') {
   const token = await getServerAccessToken()
   if (!token) redirect(getUriWithOrg(orgslug, '/'))
   if (page === 'import') return <PortfolioImportPage orgslug={orgslug} />
   if (page === 'interests') return <><PageTitleRegistration section={tr('lit.portfolio_pages.what_i_m_like', 'What I’m like')} detail={tr('lit.portfolio_pages.interest_quiz', 'Interest quiz')} /><InterestQuizPage orgslug={orgslug} /></>
   if (page === 'picture-sort') return <><PageTitleRegistration section={tr('lit.portfolio_pages.what_i_m_like', 'What I’m like')} detail={tr('lit.portfolio_pages.picture_sort', 'Picture sort')} /><PictureSortPage orgslug={orgslug} /></>
+  if (page === 'pathway') return <><PageTitleRegistration section={tr('lit.portfolio_pages.what_i_m_like', 'What I’m like')} detail={tr('lit.portfolio_pages.pathway', 'Pathway')} /><PathwayProfilerPage orgslug={orgslug} /></>
   const shell = await getMyPortfolio(token)
   if (page === 'results') return <><PageTitleRegistration section={tr('lit.portfolio_pages.what_i_m_like', 'What I’m like')} /><PortfolioResultsPage initialShell={shell} orgslug={orgslug} /></>
   return page === 'people' ? <PortfolioPeoplePage initialShell={shell} orgslug={orgslug} /> : <PortfolioDocumentsPage initialShell={shell} orgslug={orgslug} />

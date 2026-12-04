@@ -1,6 +1,6 @@
 """Built-in assessments on the activity engine (C-7, DEV-315).
 
-A built-in activity (the interest quiz, the picture sort; the pathway profiler joins with C-8) is an
+A built-in activity (the interest quiz, the picture sort, the pathway profiler) is an
 ordinary activity whose page holds one question block of kind ``assessment``, naming which one in
 ``content.assessment``. So a plan can hold it as an activity step, and Coach and the builder treat it
 like any other activity.
@@ -23,7 +23,7 @@ from sqlmodel import Session, select
 
 from src.db.learning import LearningActivity, LearningPage, LearningResponseAttempt, LearningRun
 from src.db.users import PublicUser, User
-from src.services import interest_quiz, picture_sort
+from src.services import interest_quiz, pathway_profiler, picture_sort
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,8 @@ def _sort_answers(answers: Any) -> dict[str, int]:
 ASSESSMENTS: dict[str, Assessment] = {
     "interest_quiz": Assessment("Interest quiz", _quiz_answers, interest_quiz.take, lambda: {"quiz": interest_quiz.quiz()}),
     "picture_sort": Assessment("Picture sort", _sort_answers, picture_sort.take, lambda: {"sort": picture_sort.deck()}),
+    # C-8. Its answers never hold what's hard about planning: that's saved privately on its own (PN-81).
+    "pathway_profiler": Assessment("Pathway profiler", pathway_profiler.check, pathway_profiler.take, lambda: {"profiler": pathway_profiler.material()}),
 }
 KINDS = tuple(ASSESSMENTS)
 

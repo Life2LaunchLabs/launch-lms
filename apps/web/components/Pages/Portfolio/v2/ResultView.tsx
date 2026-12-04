@@ -2,6 +2,7 @@
 
 import type { PortfolioResult } from '../portfolioTypes'
 import { chipTexts, templateOf, type ResultTemplate } from './resultTemplates'
+import { PATHWAY_SCALE, PathwayBars } from './pathway/PathwayFlow'
 
 // A result drawn the way its assessment is usually shown: RIASEC as a six-point web, Big Five as bars,
 // a type as its letters or number, top strengths as a ranked list. Results without a template are a line.
@@ -33,6 +34,8 @@ function Bars({ template, scores }: { template: Extract<ResultTemplate, { input:
 export function ResultPicture({ result, compact = false }: { result: Pick<PortfolioResult, 'data'>; compact?: boolean }) {
   const template = templateOf(result)
   const data = result.data || {}
+  // The pathway profiler's result (C-8): the four pathways as bars, like the interest result's web.
+  if (data.template === 'pathway') return <PathwayBars profiler={PATHWAY_SCALE} scores={data.scores || {}} />
   if (!template) return null
   if (template.input === 'scores') {
     const scores = data.scores || {}

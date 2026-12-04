@@ -131,3 +131,25 @@ export const getPictureSort = async (token: string): Promise<{ sort: PictureSort
   return errorHandling(response)
 }
 export const takePictureSort = (answers: Record<string, number>, token: string): Promise<QuizTaken> => send('picture-sort', 'POST', { answers }, token)
+
+// The pathway profiler (C-8): 20 cards rated 1 to 5 find Care, Create, Build or Explore. What's hard about
+// planning is saved on its own, privately: only the learner and Coach read it (PN-81).
+export type PathwayKey = 'care' | 'create' | 'build' | 'explore'
+export type PathwayProfiler = {
+  pathways: Array<{ key: PathwayKey; label: string; meaning: string; saturday: string }>
+  cards: Array<{ key: string; pathway: PathwayKey; title: string; line: string }>
+  scale: Array<{ value: number; label: string }>
+  strengths: Array<{ key: string; label: string }>
+  causes: Array<{ key: string; title: string; label: string }>
+  worries: Array<{ key: string; label: string }>
+  max_strengths: number; max_causes: number; min: number; max: number; tie_gap: number; exploring_at: number
+}
+export type ProfilerAnswers = { ratings: Record<string, number>; tiebreak: PathwayKey | null; strengths: string[]; causes: string[] }
+export type PlanningWorries = { picked: string[]; other: string }
+export type ProfilerTaken = { result: any; pathway: PathwayKey | null; also: PathwayKey | null; summary: string; scores: Record<PathwayKey, number> }
+export const getPathwayProfiler = async (token: string): Promise<{ profiler: PathwayProfiler; taken: any | null }> => {
+  const response = await fetch(`${getAPIUrl()}portfolio/me/pathway-profiler`, RequestBodyWithAuthHeader('GET', null, null, token))
+  return errorHandling(response)
+}
+export const takePathwayProfiler = (answers: ProfilerAnswers, token: string): Promise<ProfilerTaken> => send('pathway-profiler', 'POST', { answers }, token)
+export const savePlanningWorries = (worries: PlanningWorries, token: string): Promise<PlanningWorries & { labels: string[] }> => send('planning-worries', 'PUT', worries, token)
