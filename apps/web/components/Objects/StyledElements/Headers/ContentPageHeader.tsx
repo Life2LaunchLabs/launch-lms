@@ -20,6 +20,7 @@ function ContentPageHeader({
   noBottomMargin = false,
   compactBottomMargin = false,
   noHorizontalBleed = false,
+  actions,
 }: {
   backIcon?: 'arrow' | 'x'
   backLabel?: string
@@ -38,6 +39,8 @@ function ContentPageHeader({
   noBottomMargin?: boolean
   compactBottomMargin?: boolean
   noHorizontalBleed?: boolean
+  /** Buttons at the right end, such as a goal switcher. */
+  actions?: React.ReactNode
 }) {
   const router = useRouter()
   const BackIcon = backIcon === 'x' ? X : ArrowLeft
@@ -107,6 +110,7 @@ function ContentPageHeader({
             {title}
           </h1>
         ) : null}
+        {!hasTabs && actions ? <div className="relative ml-auto flex items-center">{actions}</div> : null}
       </div>
     </div>
   )
