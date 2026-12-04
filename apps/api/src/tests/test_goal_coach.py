@@ -116,7 +116,7 @@ def test_step_resources_come_from_shown_catalog_entries_only():
 
 def test_recorder_stages_before_steps_and_waits_for_review():
     with _session() as db:
-        _, run = _run(db, scope_kind="plan")
+        _, run = _run(db, scope_kind="plan", target_uuid=_personal(db)[0])
         stage = parse_goal_tool_call(GOAL_STAGES_TOOL, {"stages": [{"title": "Explore", "description": "", "timing": ""}]})
         step = parse_goal_tool_call(GOAL_STEPS_TOOL, _steps({"title": "Compare", "stage_title": "Explore"}))
         assert [item["type"] for item in record_goal_proposals(db, run.run_uuid, [stage, step])] == ["add_goal_stages"]

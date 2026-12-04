@@ -5,6 +5,7 @@ from src.db.hub import (
     HubConversationMessage,
     HubConversationMessageMemory,
     HubMemory,
+    HubMemoryDeletion,
     HubMemoryPreference,
     HubMemorySource,
 )
@@ -24,6 +25,7 @@ def _session(monkeypatch):
         HubMemory.__table__,
         HubMemorySource.__table__,
         HubConversationMessageMemory.__table__,
+        HubMemoryDeletion.__table__,
     ])
     return Session(engine)
 

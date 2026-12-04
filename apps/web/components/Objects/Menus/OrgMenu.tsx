@@ -203,7 +203,8 @@ export const OrgMenu = (props: { orgslug: string; compact?: boolean }) => {
 
             <div className="mt-6 flex min-h-0 flex-1 flex-col justify-center">
               <nav className={cn('flex flex-col gap-1', isDesktopNavExpanded ? 'items-stretch' : 'items-center')}>
-                {primaryNavItems.map((item) => (
+                {/* Coach sits at the page's right edge on a computer (CH-20), so the sidebar leaves it out. */}
+                {primaryNavItems.filter((item) => item.action !== 'hub').map((item) => (
                   <SidebarItem
                     key={item.href || item.label}
                     item={item}

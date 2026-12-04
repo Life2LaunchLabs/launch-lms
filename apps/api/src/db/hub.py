@@ -52,6 +52,8 @@ class HubConversationMessage(SQLModel, table=True):
     model: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    # The face Coach picked for this reply (CH-52); NULL on learner messages and older replies.
+    emote: str | None = Field(default=None, sa_column=Column(String(16), nullable=True))
     created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
 
 
@@ -129,6 +131,24 @@ class HubMemorySource(SQLModel, table=True):
     message_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("hubconversationmessage.id", ondelete="SET NULL"), nullable=True, index=True))
     message_uuid: str = Field(index=True)
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class HubMemoryDeletion(SQLModel, table=True):
+    """A record that a learner deleted one fact from Coach's memory (C-4).
+
+    It keeps no words, only a one-way key of the fact and when it was deleted, so Coach never learns that fact
+    again from a message written before the delete (CH-40). Facts deleted before v0.13.0 have no record.
+    """
+
+    __tablename__ = "hubmemorydeletion"
+    __table_args__ = (Index("ix_hubmemorydeletion_owner_key", "org_id", "user_id", "key_hash"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    org_id: int = Field(sa_column=Column(Integer, ForeignKey("organization.id", ondelete="CASCADE"), nullable=False, index=True))
+    user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True))
+    key_hash: str = Field(sa_column=Column(String(64), nullable=False))
+    deleted_from: str = Field(sa_column=Column(String(16), nullable=False))
+    deleted_at: datetime = Field(default_factory=datetime.utcnow, index=True)
 
 
 class HubConversationMessageMemory(SQLModel, table=True):
