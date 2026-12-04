@@ -151,7 +151,7 @@ export default function CoachOnboarding() {
           : result ? planLine(name, result) : ''
 
   return <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
-    <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-5 px-5 pb-6 pt-5 sm:pt-12">
+    <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-5 px-5 pt-5 sm:pt-12">
       <div className="flex items-center gap-4">
         <button type="button" onClick={() => void finish()} disabled={busy} aria-label={tr('coach_onboarding.close', 'Skip the rest and finish')}
           className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted"><X size={22} aria-hidden="true" /></button>
@@ -202,7 +202,8 @@ export default function CoachOnboarding() {
         </div>}
       </> : null}
 
-      <div className="mt-auto pt-4">
+      {/* Stays in view on a short phone screen, so the answer box and Let’s go never sit below the fold. */}
+      <div className="sticky bottom-0 -mx-5 mt-auto bg-background px-5 pb-6 pt-4">
         {asking ? <form className="flex h-14 items-center gap-2 rounded-full border-2 border-border bg-card pl-5 pr-1.5 focus-within:border-[var(--org-primary-color)]"
           onSubmit={(event) => { event.preventDefault(); submitTyped() }}>
           <input key={beat} autoFocus={beat === 'name'} value={typed} onChange={(event) => setTyped(event.target.value)} maxLength={beat === 'goal' ? 200 : beat === 'name' ? 80 : 120}
