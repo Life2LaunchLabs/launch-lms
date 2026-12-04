@@ -46,7 +46,7 @@ export function FinishStageBar({ number, ready, onFinish, finishing = false, cla
 export function UpChip({ count, onClick, className }: { count: number; onClick?: () => void; className?: string }) {
   if (count < 1) return null
   return <button type="button" onClick={onClick}
-    className={cn('inline-flex items-center gap-1.5 rounded-full border border-border bg-card py-2 pl-2.5 pr-3.5 text-[13px] font-semibold leading-[18px] tracking-[-0.02em] text-late shadow-[0_3px_0_hsl(var(--border)/0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-late', className)}>
+    className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card py-2 pl-2.5 pr-3.5 text-[13px] font-semibold leading-[18px] tracking-[-0.02em] text-late shadow-[0_3px_0_hsl(var(--border)/0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-late', className)}>
     <CaretUp size={24} weight="bold" aria-hidden="true" />
     {count === 1 ? tr('plans.up_chip.one', '1 step needs you') : tr('plans.up_chip.many', '{{count}} steps need you', { count })}
   </button>
