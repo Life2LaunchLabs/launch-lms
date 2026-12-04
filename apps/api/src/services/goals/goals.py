@@ -37,7 +37,7 @@ from src.db.goal_sharing import PlanCollaborator
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services.users.names import shown_name
-from src.services.goals import access, check_ins, completion, own_steps, phase_steps, portfolio_steps, references, retired, schedule
+from src.services.goals import access, check_ins, completion, own_steps, phase_steps, portfolio_steps, references, retired, schedule, stage_finish
 from src.services.badges.definition import goal_badge
 from src.services.goals.coach_notes import note_counts
 from src.services.goals.availability import availability, node_state, ordered_steps
@@ -133,7 +133,7 @@ def goal_dict(db: Session, goal: Goal, user_id: int, granted: set[str] | None = 
     ordered = ordered_steps(stages, steps)
     ends = schedule.stage_ends(goal, stages)
     done = sum(1 for step in steps if statuses.get(int(step.id)) in DONE_STEP_STATUSES)  # type: ignore[arg-type]
-    return {
+    return stage_finish.attach(goal, {
         "goal_uuid": goal.goal_uuid, "title": goal.title, "description": goal.description,
         "ownership": _value(goal.ownership), "source": _value(goal.source), "status": _value(goal.status),
         "org_id": goal.org_id, "start_date": goal.start_date, "icon": (goal.details or {}).get("icon"),
@@ -150,7 +150,7 @@ def goal_dict(db: Session, goal: Goal, user_id: int, granted: set[str] | None = 
             for stage in stages
         ],
         "unstaged_steps": [views[int(step.id)] for step in ordered if step.stage_id not in stage_by_id],  # type: ignore[arg-type]
-    }
+    })
 
 
 def get_goal(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
