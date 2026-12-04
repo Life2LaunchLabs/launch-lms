@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowDown, ArrowUp, Camera } from '@phosphor-icons/react'
+import { useState } from 'react'
 import { QuestionCard, QuestionChip } from '@components/Hub/library'
 import type { AskBeat } from '@services/coach/activityScript'
 import { tr } from '@/lib/tr'
@@ -10,18 +11,26 @@ import { cardHeading } from './script'
 
 const select = 'h-10 min-w-0 flex-1 rounded-xl border-[1.5px] border-border bg-card px-2 text-[15px] font-semibold outline-none focus:border-brand'
 
-/** A question card as the sample learner answers it in Preview. Done only on the live card moves on (CH-79). */
-export default function PreviewCard({ beat, value, comment, live, filled, onAnswer, onComment, onDone }: {
+/**
+ * A question card as the learner answers it, in Preview and in the live thread. Done only on the live card moves on
+ * (CH-79). A card filled from the chat says so (CH-81), and an own-words answer can be edited before Done (CH-80).
+ */
+export default function PreviewCard({ beat, value, comment, live, filled, mark, onAnswer, onComment, onDone, onPicture, doneLabel }: {
   beat: AskBeat
   value: Answer | undefined
   comment?: string
   onComment?: (text: string) => void // eslint-disable-line no-unused-vars
   live: boolean
   filled?: boolean
+  mark?: 'filled' | 'updated'
   onAnswer: (value: Answer) => void // eslint-disable-line no-unused-vars
   onDone: () => void
+  /** The live thread keeps a picture: upload it and give back where it's kept. Preview shows it in the browser only. */
+  onPicture?: (file: File) => Promise<string> // eslint-disable-line no-unused-vars
+  doneLabel?: string
 }) {
   const card = beat.card
+  const [editing, setEditing] = useState<string | null>(null)
   const choices = card.choices.filter((choice) => choice.trim())
   let body: React.ReactNode = null
   let answered = value !== undefined && value !== '' && !(Array.isArray(value) && !value.length)
@@ -64,13 +73,19 @@ export default function PreviewCard({ beat, value, comment, live, filled, onAnsw
   } else if (card.type === 'picture') {
     body = <label className="grid h-28 cursor-pointer place-items-center rounded-xl border-[1.5px] border-dashed border-border text-[15px] text-muted-foreground">
       {typeof value === 'string' && value ? <img src={value} alt="" className="h-full rounded-lg object-cover" /> : <span className="inline-flex items-center gap-2"><Camera size={18} aria-hidden="true" />{tr('coach.preview.add_picture', 'Add a picture')}</span>}
-      <input type="file" accept="image/*" className="sr-only" disabled={!live} onChange={(event) => { const file = event.target.files?.[0]; if (file) onAnswer(URL.createObjectURL(file)) }} />
+      <input type="file" accept="image/*" className="sr-only" disabled={!live} onChange={(event) => { const file = event.target.files?.[0]; if (file) void (onPicture ? onPicture(file) : Promise.resolve(URL.createObjectURL(file))).then(onAnswer).catch(() => undefined) }} />
     </label>
   }
-  const quote = card.type === 'own_words' ? (typeof value === 'string' && value ? value : undefined) : undefined
+  const quote = card.type === 'own_words' && editing === null ? (typeof value === 'string' && value ? value : undefined) : undefined
+  if (card.type === 'own_words' && editing !== null) {
+    body = <textarea value={editing} autoFocus maxLength={1000} rows={3} onChange={(event) => setEditing(event.target.value)} aria-label={tr('coach.activity.edit_answer', 'Edit your answer')}
+      className="w-full rounded-xl border-[1.5px] border-border bg-card px-3 py-2 text-[17px] font-semibold leading-6 outline-none focus:border-brand" />
+  }
   const ownWordsSlot = card.type === 'own_words' && !quote
     ? <div className="grid min-h-14 place-items-center rounded-xl border-[1.5px] border-dashed border-border px-4 py-3 text-center text-[15px] text-muted-foreground">{tr('coach.builder.own_words_slot', 'Type below. Your answer shows up here.')}</div> : null
   const count = Array.isArray(value) && card.type === 'pick_some' && value.length ? tr('coach.preview.done_picked', 'Done · {{count}} picked', { count: value.length }) : undefined
-  return <QuestionCard label={cardHeading(card)} state={filled ? 'filled' : 'unanswered'} quote={quote} doneLabel={count}
-    onDone={live ? onDone : undefined} doneDisabled={!answered && card.type !== 'sort'}>{body || ownWordsSlot}</QuestionCard>
+  const keepEdit = () => { if (editing?.trim()) onAnswer(editing.trim()); setEditing(null) }
+  return <QuestionCard label={cardHeading(card)} state={mark || (filled ? 'filled' : 'unanswered')} quote={quote} doneLabel={editing !== null ? tr('coach.activity.keep', 'Keep') : count || doneLabel}
+    onEdit={live && quote && editing === null ? () => setEditing(quote) : undefined}
+    onDone={live ? (editing !== null ? keepEdit : onDone) : undefined} doneDisabled={editing !== null ? !editing.trim() : !answered && card.type !== 'sort'}>{body || ownWordsSlot}</QuestionCard>
 }
