@@ -7,9 +7,8 @@ import type { AskBeat } from '@services/coach/activityScript'
 import { tr } from '@/lib/tr'
 import type { Answer } from './previewPlayer'
 import { blankSlots } from '../result/ResultCard'
+import { BlanksBody, MatchBody } from './MatchBlanksBody'
 import { cardHeading } from './script'
-
-const select = 'h-10 min-w-0 flex-1 rounded-xl border-[1.5px] border-border bg-card px-2 text-[15px] font-semibold outline-none focus:border-brand'
 
 /**
  * A question card as the learner answers it, in Preview and in the live thread. Done only on the live card moves on
@@ -62,16 +61,9 @@ export default function PreviewCard({ beat, value, comment, live, filled, mark, 
         <input value={comment || ''} disabled={!live} maxLength={300} onChange={(event) => onComment?.(event.target.value)} className="h-10 rounded-xl border-[1.5px] border-border bg-card px-3 text-[15px] font-normal outline-none focus:border-brand" /></label> : null}</div>
   } else if (card.type === 'match' || card.type === 'blanks') {
     const slots = card.type === 'match' ? card.pairs.map((pair) => pair.left) : blankSlots(card)
-    const options = card.type === 'match' ? card.pairs.map((pair) => pair.right) : card.words
     const picked = (value && typeof value === 'object' && !Array.isArray(value) ? value : {}) as Record<string, string>
     answered = slots.every((slot) => picked[slot])
-    body = <div className="flex flex-col gap-2">
-      {card.type === 'blanks' ? <p className="text-[17px] font-semibold">{card.sentence.split('___').map((part, index, parts) => <span key={index}>{part}{index < parts.length - 1 ? <b className="text-brand">{picked[slots[index]] || '___'}</b> : null}</span>)}</p> : null}
-      {slots.map((slot) => <label key={slot} className="flex items-center gap-2 text-[15px] font-semibold"><span className="w-24 shrink-0 truncate">{slot}</span>
-        <select disabled={!live} value={picked[slot] || ''} onChange={(event) => onAnswer({ ...picked, [slot]: event.target.value })} className={select}>
-          <option value="">{tr('coach.preview.choose', 'Choose')}</option>{options.map((option) => <option key={option} value={option}>{option}</option>)}
-        </select></label>)}
-    </div>
+    body = card.type === 'match' ? <MatchBody card={card} picked={picked} live={live} onAnswer={onAnswer} /> : <BlanksBody card={card} slots={slots} picked={picked} live={live} onAnswer={onAnswer} />
   } else if (card.type === 'picture') {
     body = <label className="grid h-28 cursor-pointer place-items-center rounded-xl border-[1.5px] border-dashed border-border text-[15px] text-muted-foreground">
       {typeof value === 'string' && value ? <img src={value} alt="" className="h-full rounded-lg object-cover" /> : <span className="inline-flex items-center gap-2"><Camera size={18} aria-hidden="true" />{tr('coach.preview.add_picture', 'Add a picture')}</span>}

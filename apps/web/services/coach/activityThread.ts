@@ -6,11 +6,20 @@ import type { AnswerValue, CoachScript, MomentFace, ResultCardSpec } from '@serv
  * A learner's coach activity as one thread (CO-8). The server keeps the thread: each item is something Coach said,
  * something the learner said, or a picture or card that came down into it. A card that comes down again is a new item.
  */
+/** Coach's face on a line: a moment's faces, or oops when it couldn't answer. */
+export type ThreadFace = MomentFace | 'oops'
+
 export type ThreadEntry =
-  | { id: string; kind: 'coach'; text: string; face?: MomentFace }
+  /** more: a side question's answer, with Tell me more and Back to the activity (CH-14). failed: what the learner
+   *  said when Coach couldn't answer, for Try again (CH-17). */
+  | { id: string; kind: 'coach'; text: string; face?: ThreadFace; more?: boolean; failed?: string; skipped?: boolean }
   | { id: string; kind: 'learner'; text: string }
   | { id: string; kind: 'media'; beat_id: string }
   | { id: string; kind: 'card'; beat_id: string; mark?: 'filled' | 'updated' }
+  /** Something Coach showed to look at after an answer (CH-13): one of the organization's resources. */
+  | { id: string; kind: 'look'; after: string; resource: LookResource }
+
+export type LookResource = { resource_uuid: string; title: string; resource_type?: string | null; provider_name?: string | null; cover_image_url?: string | null; thumbnail_image?: string | null }
 
 export type ThreadState = {
   at: number
@@ -41,6 +50,7 @@ export type ThreadAction =
   | { action: 'answer'; beat_id: string; value?: AnswerValue; comment?: string }
   | { action: 'done' | 'show'; beat_id: string }
   | { action: 'say'; text: string }
+  | { action: 'retry' | 'skip' | 'back' }
 
 const threadUrl = (goalUuid: string, stepUuid: string) => `${getAPIUrl()}coach/plans/${encodeURIComponent(goalUuid)}/steps/${encodeURIComponent(stepUuid)}/thread`
 

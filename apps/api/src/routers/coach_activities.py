@@ -1,6 +1,6 @@
 """Coach activities: the builder reads and saves a script of beats (CO-6); learners play it as one thread (CO-8)."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -36,6 +36,7 @@ def get_coach_activity_thread(goal_uuid: str, step_uuid: str, current_user: Publ
 
 
 @router.post("/plans/{goal_uuid}/steps/{step_uuid}/thread")
-async def act_in_coach_activity_thread(goal_uuid: str, step_uuid: str, body: activity_runs.ThreadAction, current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)) -> dict:
+async def act_in_coach_activity_thread(goal_uuid: str, step_uuid: str, body: activity_runs.ThreadAction, current_user: PublicUser = Depends(get_current_user),
+                                       db_session: Session = Depends(get_db_session), request: Request = None) -> dict:  # type: ignore[assignment]
     """One thing the learner does in the thread: start, move on, answer, Done, show a card again or say something."""
-    return await activity_runs.act(db_session, current_user, goal_uuid, step_uuid, body)
+    return await activity_runs.act(db_session, current_user, goal_uuid, step_uuid, body, request)
