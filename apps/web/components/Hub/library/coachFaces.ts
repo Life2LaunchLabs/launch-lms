@@ -1,6 +1,6 @@
 /**
  * Coach's emotes (D-9, CH-50 to CH-52). Every avatar set names its images by these emotes, so any set with the same
- * names drops in. The default art pack ships with the app under /coach/default.
+ * names drops in. The default art pack ships with the app under /images/coach/default (the proxy skips /images, so the files are served as they are).
  */
 export const REQUIRED_EMOTES = ['idle', 'talk', 'thinking', 'cheer', 'oops'] as const
 export const OPTIONAL_EMOTES = ['hello', 'curious', 'proud'] as const
@@ -11,7 +11,7 @@ export type CoachEmote = (typeof COACH_EMOTES)[number]
 export type CoachAvatarSet = Partial<Record<CoachEmote, string>>
 
 export const DEFAULT_COACH_SET: Record<CoachEmote, string> = Object.fromEntries(
-  COACH_EMOTES.map((emote) => [emote, `/coach/default/${emote}.svg`]),
+  COACH_EMOTES.map((emote) => [emote, `/images/coach/default/${emote}.svg`]),
 ) as Record<CoachEmote, string>
 
 export function isCoachEmote(value: unknown): value is CoachEmote {

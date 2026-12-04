@@ -18,15 +18,15 @@ describe('D-9 Coach face, default art pack', () => {
   })
 
   test('CH-50 Coach shows the default art pack when no avatar set is turned on', () => {
-    expect(coachFaceSrc('cheer', null)).toBe('/coach/default/cheer.svg')
-    expect(renderToStaticMarkup(<CoachFace emote="thinking" size={44} />)).toContain('src="/coach/default/thinking.svg"')
+    expect(coachFaceSrc('cheer', null)).toBe('/images/coach/default/cheer.svg')
+    expect(renderToStaticMarkup(<CoachFace emote="thinking" size={44} />)).toContain('src="/images/coach/default/thinking.svg"')
   })
 
   test('CH-51 a set missing a required emote is not used; the default pack shows instead', () => {
     const noOops: Partial<typeof fullSet> = { ...fullSet }
     delete noOops.oops
     expect(missingRequiredEmotes(noOops)).toEqual(['oops'])
-    expect(coachFaceSrc('talk', noOops)).toBe('/coach/default/talk.svg')
+    expect(coachFaceSrc('talk', noOops)).toBe('/images/coach/default/talk.svg')
   })
 
   test('CH-51 an optional emote the set leaves out shows the set’s own idle', () => {
@@ -38,7 +38,7 @@ describe('D-9 Coach face, default art pack', () => {
   })
 
   test('an unknown emote from Coach falls back to idle', () => {
-    expect(coachFaceSrc('grumpy', null)).toBe('/coach/default/idle.svg')
+    expect(coachFaceSrc('grumpy', null)).toBe('/images/coach/default/idle.svg')
   })
 
   test('the face is decoration unless it is given a label', () => {
