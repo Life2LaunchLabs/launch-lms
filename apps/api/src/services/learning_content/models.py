@@ -224,6 +224,7 @@ class QuestionContent(BaseModel):
     options_source: OptionsSource | None = Field(default=None, description="Options come from this source instead of `options`; bind the choice with `variable_bindings.selected`.")
     categories: list[dict[str, Any]] | None = None
     inputs: list[TextInputField] | None = None
+    assessment: Literal["interest_quiz", "picture_sort"] | None = Field(default=None, description="Kind `assessment`: the built-in one it asks; its result goes to the portfolio.")
 
 
 class QuestionScoring(BaseModel):
@@ -262,7 +263,7 @@ class QuestionCompletion(BaseModel):
 
 class QuestionBlock(_Block):
     type: Literal["question"]
-    kind: Literal["multiple_choice", "categorized_multi_select", "text_input", "image_upload"]
+    kind: Literal["multiple_choice", "categorized_multi_select", "text_input", "image_upload", "assessment"]
     content: QuestionContent | None = None
     scoring: QuestionScoring | None = None
     completion: QuestionCompletion | None = None

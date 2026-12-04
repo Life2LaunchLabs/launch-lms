@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Sparkle } from '@phosphor-icons/react'
+import useSWR from 'swr'
 import { usePageTitle } from '@components/Contexts/PageTitleContext'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import type { HubEditOperation, HubEditRun } from '@services/hub/advisor'
@@ -11,6 +12,10 @@ import { HubContext, type HubCoachIntent, type HubCoachState, type HubContextVal
 import HubConversation from './conversation/HubConversation'
 import useHubGestures from './useHubGestures'
 import { tuckOnNavigation } from './hubLayout'
+import { CoachAvatarProvider } from './library/CoachAvatarContext'
+import { CoachEdgePeek } from './library/CoachEdgePeek'
+import { CoachTipsProvider, useCoachTips } from './tips/CoachTips'
+import { coachFaceApi, coachFaceKeys } from '@services/coach/face'
 import { tr } from '@/lib/tr'
 import './hub.css'
 
@@ -75,6 +80,8 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   const [editReviewItems, setEditReviewItems] = useState<HubEditReviewItem[]>([])
   const [editContinuations, setEditContinuations] = useState<HubEditContinuation[]>([])
   const currentSurface = surface?.path === pathname ? surface : null
+  // Coach's face everywhere: the default art pack, or the avatar set a platform admin turned on (CH-50).
+  const { data: face } = useSWR(coachFaceKeys.face(), coachFaceApi.face, { revalidateOnFocus: false })
 
   // Restore where Coach was for this session and this learner.
   useEffect(() => {
@@ -215,7 +222,7 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   const removeEditContinuation = useCallback((id: string) => storeContinuations((current) => current.filter((item) => item.id !== id)), [storeContinuations])
   const clearEditContinuations = useCallback((runUuid?: string) => storeContinuations((current) => runUuid ? current.filter((item) => item.runUuid !== runUuid) : []), [storeContinuations])
 
-  const beginResize = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+  const beginResize = useCallback((event: ReactPointerEvent<Element>) => {
     event.preventDefault()
     const maximum = () => Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, window.innerWidth - PAGE_MIN))
     const move = (moveEvent: PointerEvent) => setWidth(Math.max(MIN_WIDTH, Math.min(maximum(), window.innerWidth - moveEvent.clientX - 12)))
@@ -238,14 +245,17 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     editContinuations, enqueueEditContinuation, removeEditContinuation, clearEditContinuations,
   }), [currentSurface, state, open, tuck, toggle, end, unread, attach, tab, threads, openThreads, editRun, editOperations, editReviewItems, editContinuations, enqueueEditContinuation, removeEditContinuation, clearEditContinuations])
 
-  const showEdge = state === 'edge' && started
+  // On a computer Coach is always at the right edge while the tray is closed (CH-20); on a phone the edge is the pull-out strip.
+  const showPeek = !focused && !phone && state !== 'open'
+  const showEdge = phone ? state === 'edge' && started : showPeek
   const style = { '--hub-width': `${width}px`, '--hub-frozen-y': `${-(frozenY || 0)}px` } as CSSProperties
-  return <HubContext.Provider value={value}>
+  return <HubContext.Provider value={value}><CoachAvatarProvider set={face?.set?.images ?? null}><CoachTipsProvider enabled={!focused && !threads}>
     <div ref={shellRef} className={focused ? 'min-h-dvh w-full' : 'hub-shell'} data-hub-state={state} data-hub-edge={showEdge || undefined} data-hub-frozen={frozenY !== null || undefined} data-hub-overlay={overlay || undefined} style={style}>
       {children}
       {overlay && state === 'open' ? <button type="button" className="hub-scrim" aria-label={tr('coach.hub_shell.back_to_the_page', 'Back to the page')} onClick={tuck} /> : null}
       {!focused && state === 'open' && phone ? <button type="button" data-hub-page-strip className="hub-page-strip" aria-label={tr('coach.hub_shell.back_to_the_page', 'Back to the page')} onClick={tuck} /> : null}
-      {!focused && showEdge ? <button type="button" data-hub-edge className="hub-edge" aria-label={unread ? tr('coach.hub_shell.open_coach_new_reply', 'Open Coach, new reply') : tr('coach.hub_shell.open_coach', 'Open Coach')} onClick={() => open()}>
+      {showPeek ? <DesktopPeek unread={unread} onOpen={() => open()} onGrip={(event) => { open(); beginResize(event) }} /> : null}
+      {!focused && phone && showEdge ? <button type="button" data-hub-edge className="hub-edge" aria-label={unread ? tr('coach.hub_shell.open_coach_new_reply', 'Open Coach, new reply') : tr('coach.hub_shell.open_coach', 'Open Coach')} onClick={() => open()}>
         <span className={`hub-edge-dot ${unread ? 'hub-edge-dot--unread' : ''}`} aria-hidden="true" />
         <Sparkle size={18} weight="fill" className="hub-edge-mark" aria-hidden="true" />
         <span className="hub-edge-grip" aria-hidden="true" />
@@ -261,7 +271,15 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
         </> : <HubConversation orgslug={orgslug} active={!focused && state === 'open'} intent={intent} onIntentConsumed={() => setIntent(null)} endSignal={endSignal} onStartedChange={setStarted} onReply={onReply} />}
       </section>
     </div>
-  </HubContext.Provider>
+  </CoachTipsProvider></CoachAvatarProvider></HubContext.Provider>
+}
+
+/** Coach's spot on a computer: the face at the page's right edge, with a dot when Coach has something new (CH-20, CH-22). */
+function DesktopPeek({ unread, onOpen, onGrip }: { unread: boolean; onOpen: () => void; onGrip: (event: ReactPointerEvent<Element>) => void }) { // eslint-disable-line no-unused-vars
+  const tips = useCoachTips()
+  const fresh = unread || Boolean(tips?.spotTip)
+  return <div className="hub-peek"><CoachEdgePeek hasNew={fresh} onOpen={onOpen} onGripPointerDown={onGrip}
+    label={fresh ? tr('coach.hub_shell.open_coach_new_reply', 'Open Coach, new reply') : tr('coach.hub_shell.open_coach', 'Open Coach')} /></div>
 }
 
 /** Above the panel, for staff: Threads or Coach, one switch. */

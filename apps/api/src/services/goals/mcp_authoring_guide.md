@@ -64,7 +64,7 @@ Every step has exactly one `type`, and `config` holds that type's settings.
 | `task` | optional `list`: `{label, target, item_kind: "text"\|"link"}`; `photo: true` asks for a photo to show it's done ("build it and show me"); `ask: true` asks a question they answer on the step (a title or description with a question offers the answer box anyway) | ticks it, adds list items, adds a photo from their camera or photos, or answers the question | ticked, the list reaches `target`, a photo is added when `photo` is set, and an answer is given when `ask` is set |
 | `upload` | `slots`: `[{key, label, kinds: ["image","video","document","link"]}]` | adds one file per slot | every slot is filled |
 | `write` | `prompt`, optional `max_words` | writes a text answer | handed in |
-| `activity` | `activity_uuid` (set by the server) | plays an interactive activity | the run finishes (and is graded, if it needs grading) |
+| `activity` | `activity_uuid` (set by the server), `builtin` (optional, new steps only) | plays an interactive activity | the run finishes (and is graded, if it needs grading) |
 | `event` | `date`, `start_time`, `end_time`, `place`, `url`, `rsvp` | RSVPs, adds it to their calendar | attended |
 | `badge` | `template_uuid` (another plan that earns a badge) | earns that plan's badge | the badge is awarded |
 | `portfolio` | `part`: `projects`, `timeline`, `results`, `traits`, `credentials`, `recommendations`, `badges`, `welcome` or `launch`; `count` (default 1); optional `filter` narrows it: a result's kind (`strengths`, `interests`, `personality`, `values`, `skills`, `other`), a timeline entry's type, a credential's kind (`card`, `certificate`, `diploma`, `test_score`) or a trait's type (`strength`, `value`). Older steps use `check` instead | adds to their portfolio, sees which items count, and can hide items from the step while enough stay showing | their portfolio has at least `count` of the part (already enough when they get there counts) |
@@ -109,6 +109,11 @@ The saved document shows `config.activity_uuid`; write its pages with the
 activity tools (`get_activity`, `get_activity_schema`, `validate_activity`,
 `preview_activity`, `save_activity`). Activity edits change the draft and
 reach learners when the template is published.
+
+A built-in activity: give the new step `"config": {"builtin": "interest_quiz"}`
+(or `"picture_sort"`). The step gets an activity whose one page asks it, and
+taking it in the plan writes the learner's result to their portfolio exactly as
+taking it from the portfolio does, then completes the step.
 
 ## The badge it earns
 

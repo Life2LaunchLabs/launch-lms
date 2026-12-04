@@ -388,6 +388,10 @@ def record_goal_proposals(db: Session, run_uuid: str, operations: tuple[dict, ..
     run = db.exec(select(HubEditRun).where(HubEditRun.run_uuid == run_uuid)).first()
     if run is None or run.status != "active":
         raise HTTPException(status_code=409, detail="The editing run is no longer active")
+    from src.services.goals.coach_sessions import plannable_goal
+
+    if run.target_uuid and plannable_goal(db, run.target_uuid, run.user_id) is None:
+        return []  # CH-35: Coach never suggests changes to a plan an organization gave the learner
     sequence = db.exec(select(HubEditRunEvent.sequence).where(HubEditRunEvent.run_id == run.id).order_by(HubEditRunEvent.sequence.desc())).first() or 0  # type: ignore[union-attr]
     allowed = {
         "new_goal": {"propose_edit_conclusion"},

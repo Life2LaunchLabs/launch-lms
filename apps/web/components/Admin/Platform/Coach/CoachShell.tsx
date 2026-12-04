@@ -9,13 +9,14 @@ import { useOrg } from '@components/Contexts/OrgContext'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { COACH_POLICY_PATH, coachAdminApi, type CoachPolicy } from '@services/coach/admin'
 
-export type CoachTab = 'knowledge' | 'routines' | 'abilities' | 'model' | 'tests' | 'releases'
+export type CoachTab = 'knowledge' | 'routines' | 'abilities' | 'model' | 'face' | 'tests' | 'releases'
 
 const TABS: { id: CoachTab; label: string; path: string }[] = [
   { id: 'knowledge', label: 'Knowledge', path: '' },
   { id: 'routines', label: 'Routines', path: '/routines' },
   { id: 'abilities', label: 'Abilities', path: '/abilities' },
   { id: 'model', label: 'Model', path: '/model' },
+  { id: 'face', label: 'Face', path: '/face' },
   { id: 'tests', label: 'Tests', path: '/tests' },
   { id: 'releases', label: 'Releases', path: '/releases' },
 ]
@@ -51,7 +52,7 @@ export default function CoachShell({ active, children }: { active: CoachTab; chi
             <Link key={tab.id} href={href(tab.path)} aria-current={active === tab.id ? 'page' : undefined} className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold ${active === tab.id ? 'border-gray-950 text-gray-950' : 'border-transparent text-gray-500 hover:text-gray-950'}`}>{tab.label}</Link>
           ))}
         </nav>
-        {data && active !== 'releases' ? <DraftBar policy={data} href={href('/releases')} /> : null}
+        {data && active !== 'releases' && active !== 'face' ? <DraftBar policy={data} href={href('/releases')} /> : null}
         {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">The coaching policy could not be loaded. {(error as Error).message}</p>
           : !data ? <p role="status" className="text-sm text-gray-500">Loading the coaching policy…</p>
             : children(data)}

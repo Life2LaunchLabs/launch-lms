@@ -133,7 +133,7 @@ function Intro({ count, resume, onStart, quizHref }: { count: number; resume: nu
   </section>
 }
 
-function Sorting({ sort, card, done, saving, onAnswer, onBack }: { sort: PictureSort; card: PictureCard; done: number; saving: boolean; onAnswer: Answer; onBack: () => void }) {
+export function Sorting({ sort, card, done, saving, onAnswer, onBack }: { sort: PictureSort; card: PictureCard; done: number; saving: boolean; onAnswer: Answer; onBack: () => void }) {
   const total = sort.cards.length
   return <section className="grid gap-4">
     <div className="flex items-center gap-3">

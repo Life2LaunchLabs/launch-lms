@@ -23,7 +23,8 @@ export interface TaskConfig { list?: { label?: string; target?: number; item_kin
 export interface UploadSlot { key: string; label: string; kinds: Array<'image' | 'video' | 'document' | 'link'>; optional?: boolean }
 export interface UploadConfig { slots: UploadSlot[] }
 export interface WriteConfig { prompt?: string; max_words?: number }
-export interface ActivityConfig { activity_uuid: string }
+/** A built-in activity (C-7) names the assessment its one page asks. */
+export interface ActivityConfig { activity_uuid: string; builtin?: 'interest_quiz' | 'picture_sort' | null }
 export interface EventConfig { date?: string; start_time?: string; end_time?: string; place?: string; url?: string; rsvp?: boolean }
 /** A badge step: done when the learner holds the badge of this plan. */
 export interface BadgeConfig { template_uuid: string }

@@ -69,6 +69,12 @@ class DeterministicUiTestProvider:
                 model="ui-test-advisor",
                 goal_operations=(operation,) if operation else (),
             )
+        if "never had a job" in prompt:
+            return AdvisorResult(
+                text="[face:talk] That's normal. We'll use school, clubs and the stuff you help with at home.\n"
+                     "[follow-up: Let's do it]\n[follow-up: Show me an example]\n[follow-up: Later]",
+                model="ui-test-advisor",
+            )
         if "plan this goal" in prompt or "plan it with me" in prompt:
             return AdvisorResult(
                 text="Happy to. Start a session and I'll suggest stages on the goal itself; you keep only what fits.",
