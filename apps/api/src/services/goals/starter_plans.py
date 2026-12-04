@@ -244,7 +244,7 @@ def sync_starter_plans(db: Session) -> list[GoalTemplate]:
             continue
         now = templates._now()
         template = GoalTemplate(template_uuid=uuid, org_id=int(org.id), title="", document={}, icon=plan["icon"], color=templates._next_color(db, int(org.id)),  # type: ignore[arg-type]
-                                draft={"semver": "1.0.0", "note": "Starter plan (C-6)", "base_version_uuid": None, "started_at": now, "started_by_user_id": None},
+                                draft={"semver": "1.0.0", "note": "Starter plan", "base_version_uuid": None, "started_at": now, "started_by_user_id": None},
                                 creation_date=now, update_date=now)
         db.add(template)
         db.flush()
