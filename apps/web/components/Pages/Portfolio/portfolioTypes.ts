@@ -22,7 +22,7 @@ export type Contact = { contact_uuid: string; name: string; role_label: string; 
 /** Someone in My people who has an account: who they are, and the two switches for what they may see. */
 export type ContactAccount = { username: string; user_uuid: string; portfolio: boolean; plans: boolean }
 /** A result for "What I'm like". Plans can write these; ``source`` says where it came from. */
-export type PortfolioResult = { result_uuid: string; kind: 'interests' | 'personality' | 'strengths' | 'values' | 'skills' | 'other'; name: string; summary: string; data: Record<string, any>; taken_on?: string | null; featured: boolean; source: string; visibility?: string }
+export type PortfolioResult = { result_uuid: string; kind: 'interests' | 'personality' | 'strengths' | 'values' | 'skills' | 'pathway' | 'other'; name: string; summary: string; data: Record<string, any>; taken_on?: string | null; featured: boolean; source: string; visibility?: string }
 export type ResumeVersion = { version_uuid: string; name: string; layout: string; accent: string; excluded: string[] }
 export type PortfolioDocument = { document_uuid: string; kind: string; title: string; source: string; visibility: string; url: string; filename?: string; creation_date: string }
 /** What the portfolio records add to the shell. Visitors never get contacts, résumé versions or documents. */

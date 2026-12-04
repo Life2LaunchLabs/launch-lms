@@ -6,10 +6,11 @@ import { useLHSession } from '@components/Contexts/LHSessionContext'
 import { Question } from '@components/Pages/Portfolio/v2/InterestQuizPage'
 import { Sorting } from '@components/Pages/Portfolio/v2/PictureSortPage'
 import { getInterestQuiz, getPictureSort, type InterestQuiz, type PictureSort } from '@services/portfolio/records'
+import { PathwayAssessment } from './PathwayAssessment'
 
 import { tr } from '@/lib/tr'
 
-// A built-in assessment in an activity (C-7): the interest quiz or the picture sort, asked the same way as on
+// A built-in assessment in an activity (C-7): the interest quiz, the picture sort or the pathway profiler (C-8), asked the same way as on
 // the portfolio. Answering the last one hands the answers to the page; finishing the activity saves the result
 // to the portfolio, exactly as taking it there does.
 
@@ -29,7 +30,13 @@ function useMaterial(kind: string) {
   return { quiz, sort, failed }
 }
 
-export function AssessmentBlock({ kind, answer, setAnswer, setUnlocked }: { kind: string; answer: any; setAnswer: (value: any) => void; setUnlocked: (value: boolean) => void }) { // eslint-disable-line no-unused-vars
+type BlockProps = { kind: string; answer: any; setAnswer: (value: any) => void; setUnlocked: (value: boolean) => void } // eslint-disable-line no-unused-vars
+
+export function AssessmentBlock(props: BlockProps) {
+  return props.kind === 'pathway_profiler' ? <PathwayAssessment {...props} /> : <QuizOrSort {...props} />
+}
+
+function QuizOrSort({ kind, answer, setAnswer, setUnlocked }: BlockProps) {
   const { quiz, sort, failed } = useMaterial(kind)
   const saved = answer?.answers as Answers | undefined
   const [answers, setAnswers] = React.useState<Answers>(saved || (kind === 'picture_sort' ? {} : []))
