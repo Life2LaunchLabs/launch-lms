@@ -17,6 +17,8 @@ import { MomentScreen } from '../builder/BeatCanvas'
 import PreviewCard from '../builder/PreviewCard'
 import ResultCard from '../result/ResultCard'
 import ResultMoment from '../result/ResultMoment'
+import { MadeMoment, WentBox } from './Made'
+import StaffAnswers from './StaffAnswers'
 import { LineActions, LookCard } from './ThreadExtras'
 import ThreadGallery from './ThreadGallery'
 import { chatPlaceholder, currentBeat, galleryEntries, latestFace, liveCardEntry } from './threadModel'
@@ -39,6 +41,8 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
   const [busy, setBusy] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [gallery, setGallery] = useState(false)
+  // Just finished with something kept: say what it made and where it went before leaving (CH-16).
+  const [justMade, setJustMade] = useState(false)
   const end = useRef<HTMLDivElement>(null)
   const { script, state, result, can_play: canPlay } = view
   const goalHref = getUriWithOrg(orgslug, `/plans/${encodeURIComponent(view.goal.goal_uuid)}`)
@@ -91,11 +95,16 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
     onChanged={(beatId, value, comment) => finishCard(beatId, { value, comment })} />
   const galleryButton = entries.length ? <GalleryButton count={entries.length} thumb={topPicture ? 'picture' : 'question'} pictureSrc={topPicture} onOpen={() => setGallery(true)} /> : null
 
+  // Staff see the learner's answers, side questions and what it made (CH-19).
+  if (!canPlay && view.answers) {
+    return <StaffAnswers title={view.activity.title} goalTitle={view.goal.title} name={view.learner_name} answers={view.answers} finishedOn={result ? madeOn(result.made_on) : undefined} onBack={leave} />
+  }
+  if (justMade && result?.went?.length) return <MadeMoment eyebrow={eyebrow} name={view.learner_name || ''} went={result.went} onLeave={leave} />
   // Finished: the result kept on the plan, opened again (CH-89).
   if ((!state || state.finished) && result) {
     return <div className="mx-auto h-[100dvh] max-w-[480px]">
       <ResultMoment mode="reopened" heading={view.activity.title} madeOn={madeOn(result.made_on)} onBack={leave} galleryCount={entries.length} onGallery={() => setGallery(true)}
-        card={<ResultCard result={result.result} script={script} answers={result.answers} />}
+        card={<><ResultCard result={result.result} script={script} answers={result.answers} />{result.went?.length ? <div className="mt-4"><WentBox went={result.went} /></div> : null}</>}
         button={canPlay ? undefined : tr('coach.result.back_to_plan', 'Back to the plan')} onButton={canPlay ? () => void act({ action: 'again' }) : leave} />
       {gallerySheet}
     </div>
@@ -106,7 +115,7 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
       {!canPlay ? <button type="button" onClick={leave} className="mt-4 text-[15px] font-semibold text-brand underline-offset-4 hover:underline">{tr('coach.result.back_to_plan', 'Back to the plan')}</button> : null}</div></div>
   }
   if (beat?.kind === 'moment') {
-    const moveOn = canPlay ? async () => { const next = await act({ action: 'next' }); if (next?.state?.finished) { toast.success(tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.')); leave() } } : undefined
+    const moveOn = canPlay ? async () => { const next = await act({ action: 'next' }); if (next?.state?.finished && next.result?.went?.length) setJustMade(true); else if (next?.state?.finished) { toast.success(tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.')); leave() } } : undefined
     if (beat.moment === 'end' && script.result.sections.length) {
       return <div className="mx-auto h-[100dvh] max-w-[480px]">
         <ResultMoment mode="ended" heading={beat.heading} face={beat.face} button={beat.button} onButton={moveOn} galleryCount={entries.length} onGallery={() => setGallery(true)}
