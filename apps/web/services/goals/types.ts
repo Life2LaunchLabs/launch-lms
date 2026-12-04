@@ -155,6 +155,9 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   entries: StepEntry[]
   /** The viewer can rewrite or delete it: on a learner's own goal, only the steps they made (PN-20). */
   can_change?: boolean
+  /** On a plan from an organization: who is reviewing a step waiting on review (PN-52), and who sent one back (PN-51). */
+  reviewer?: { name: string } | null
+  sent_back_by?: { name: string } | null
   /** What an activity, badge or portfolio step points at, for its card. */
   reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string }>
     /** A scored activity step: the learner's score, the best one and the tries left (PN-62). */

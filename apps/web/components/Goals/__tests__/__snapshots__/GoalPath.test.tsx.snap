@@ -38,7 +38,9 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -84,7 +86,9 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -139,7 +143,9 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Closes Oct 30</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -186,7 +192,15 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Waiting on review</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye shrink-0" aria-hidden="true">
+<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="line-clamp-2">Waiting on review</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -232,7 +246,19 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold text-lg">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Needs another go</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text shrink-0" aria-hidden="true">
+<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
+</path>
+<path d="M7 11h10">
+</path>
+<path d="M7 15h6">
+</path>
+<path d="M7 7h8">
+</path>
+</svg>
+<span class="line-clamp-2">Needs another go</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="Comment on Pick a program" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-muted-foreground">
@@ -318,7 +344,9 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">After Write your essay</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">After Write your essay</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -501,7 +529,9 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -547,7 +577,9 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -602,7 +634,9 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Closes Oct 30</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -649,7 +683,15 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold text-lg">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Waiting on review</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye shrink-0" aria-hidden="true">
+<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="line-clamp-2">Waiting on review</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -740,8 +782,21 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="min-w-0 flex-1 pt-2">
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+<span class="mb-1 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Needs another look</span>
 <span class="max-w-full font-bold truncate text-base">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Needs another go</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text shrink-0" aria-hidden="true">
+<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
+</path>
+<path d="M7 11h10">
+</path>
+<path d="M7 15h6">
+</path>
+<path d="M7 7h8">
+</path>
+</svg>
+<span class="line-clamp-2">Needs another go</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -767,7 +822,9 @@ exports[`a step waiting on staff, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">After Write your essay</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">After Write your essay</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -950,7 +1007,9 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -996,7 +1055,9 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -1051,7 +1112,9 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Closes Oct 30</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -1098,7 +1161,15 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Waiting on review</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye shrink-0" aria-hidden="true">
+<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="line-clamp-2">Waiting on review</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -1144,7 +1215,19 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold text-lg">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Needs another go</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text shrink-0" aria-hidden="true">
+<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
+</path>
+<path d="M7 11h10">
+</path>
+<path d="M7 15h6">
+</path>
+<path d="M7 7h8">
+</path>
+</svg>
+<span class="line-clamp-2">Needs another go</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="Comment on Pick a program" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-muted-foreground">
@@ -1230,7 +1313,9 @@ exports[`a step sent back, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">After Write your essay</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">After Write your essay</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -1413,7 +1498,9 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -1459,7 +1546,9 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -1514,7 +1603,9 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Closes Oct 30</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -1561,7 +1652,15 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Waiting on review</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye shrink-0" aria-hidden="true">
+<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="line-clamp-2">Waiting on review</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -1606,8 +1705,21 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 <div class="min-w-0 flex-1 pt-2">
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+<span class="mb-1 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Needs another look</span>
 <span class="max-w-full font-bold truncate text-base">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Needs another go</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text shrink-0" aria-hidden="true">
+<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
+</path>
+<path d="M7 11h10">
+</path>
+<path d="M7 15h6">
+</path>
+<path d="M7 7h8">
+</path>
+</svg>
+<span class="line-clamp-2">Needs another go</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -1829,7 +1941,9 @@ exports[`a done step, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold text-lg">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="Comment on List three programs" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-muted-foreground">
@@ -1902,7 +2016,9 @@ exports[`a done step, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -1957,7 +2073,9 @@ exports[`a done step, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Closes Oct 30</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -2004,7 +2122,15 @@ exports[`a done step, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Waiting on review</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye shrink-0" aria-hidden="true">
+<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="line-clamp-2">Waiting on review</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -2049,8 +2175,21 @@ exports[`a done step, opened 1`] = `
 <div class="min-w-0 flex-1 pt-2">
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+<span class="mb-1 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Needs another look</span>
 <span class="max-w-full font-bold truncate text-base">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Needs another go</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text shrink-0" aria-hidden="true">
+<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
+</path>
+<path d="M7 11h10">
+</path>
+<path d="M7 15h6">
+</path>
+<path d="M7 7h8">
+</path>
+</svg>
+<span class="line-clamp-2">Needs another go</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2076,7 +2215,9 @@ exports[`a done step, opened 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">After Write your essay</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">After Write your essay</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2269,7 +2410,9 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2325,7 +2468,9 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2407,7 +2552,9 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Closes Oct 30</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Closes Oct 30</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -2464,7 +2611,15 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Waiting on review</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye shrink-0" aria-hidden="true">
+<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="line-clamp-2">Waiting on review</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -2520,7 +2675,19 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold text-lg">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Needs another go</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text shrink-0" aria-hidden="true">
+<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z">
+</path>
+<path d="M7 11h10">
+</path>
+<path d="M7 15h6">
+</path>
+<path d="M7 7h8">
+</path>
+</svg>
+<span class="line-clamp-2">Needs another go</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="Comment on Pick a program" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-muted-foreground">
@@ -2616,7 +2783,9 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">After Write your essay</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">After Write your essay</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2890,7 +3059,9 @@ exports[`the current stage done shows the way on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2936,7 +3107,9 @@ exports[`the current stage done shows the way on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -2985,7 +3158,9 @@ exports[`the current stage done shows the way on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -3024,7 +3199,9 @@ exports[`the current stage done shows the way on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -3063,7 +3240,9 @@ exports[`the current stage done shows the way on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3091,7 +3270,9 @@ exports[`the current stage done shows the way on 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3320,7 +3501,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">List three programs</span>
-<span class="text-xs font-semibold text-muted-foreground">Done Sep 10</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done Sep 10</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3366,7 +3549,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Visit a campus</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3415,7 +3600,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Write your essay</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="2 messages about Write your essay" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -3454,7 +3641,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Upload your resume</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 <button type="button" aria-label="1 message about Upload your resume" class="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-bold transition hover:bg-muted text-[var(--plan-accent)]">
@@ -3493,7 +3682,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Pick a program</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3521,7 +3712,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Send it</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3584,7 +3777,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Go to orientation</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>
@@ -3626,7 +3821,9 @@ exports[`a finished plan 1`] = `
 <div class="flex items-start gap-1">
 <button type="button" tabindex="-1" class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 <span class="max-w-full font-bold truncate text-base text-muted-foreground">Read for 20 minutes</span>
-<span class="text-xs font-semibold text-muted-foreground">Done</span>
+<span class="flex max-w-full items-center gap-1 text-xs font-semibold text-muted-foreground">
+<span class="line-clamp-2">Done</span>
+</span>
 </button>
 <span class="-mt-1 shrink-0">
 </span>

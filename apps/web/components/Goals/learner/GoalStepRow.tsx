@@ -2,6 +2,7 @@
 
 import { Tx } from '@components/Utils/useContentTranslation'
 import React from 'react'
+import { Eye, MessageSquareText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import { Skeleton } from '@components/ui/skeleton'
@@ -81,8 +82,9 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
     <div className={cn('min-w-0 flex-1', selected ? 'rounded-2xl border-2 bg-card p-4 shadow-[0_4px_0_hsl(var(--edge))]' : 'pt-2', selected && (locked ? 'border-border' : 'border-[var(--plan-face)]'))}>
       <div className="flex items-start gap-1">
         <button type="button" onClick={onSelect} tabIndex={-1} className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+          {!aggregate && step.state === 'retry' && !selected ? <span className="mb-1 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">{tr('goals.goal_step_row.needs_another_look', 'Needs another look')}</span> : null}
           <span className={cn('max-w-full font-bold leading-snug', selected ? 'text-lg' : 'truncate text-base', (done || locked) && !selected && 'text-muted-foreground')}>{goal.source !== 'none' ? <Tx text={step.title} /> : step.title}</span>
-          {shownStatus ? <span className="text-xs font-semibold text-muted-foreground">{shownStatus}</span> : null}
+          {shownStatus ? <RowStatus text={shownStatus} state={aggregate ? undefined : step.state} /> : null}
         </button>
         {quick && !selected ? <QuickDone goal={goal} step={step} token={viewer.token} className="-mt-1" /> : null}
         <span className="-mt-1 shrink-0"><StepChatButton step={step} quiet={!selected} label={perspective === 'cohort' ? tr('goals.goal_step_row.discuss', 'Discuss') : undefined} /></span>
@@ -96,6 +98,14 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
       {after}
     </div>
   </li>
+}
+
+/** The line under a step's title; sent back it's the reviewer's note in red (PN-51), waiting it says who is reviewing (PN-52). */
+function RowStatus({ text, state }: { text: string; state?: Step['state'] }) {
+  const Icon = state === 'retry' ? MessageSquareText : state === 'waiting' ? Eye : null
+  return <span className={cn('flex max-w-full items-center gap-1 text-xs font-semibold', state === 'retry' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground')}>
+    {Icon ? <Icon size={12} aria-hidden="true" className="shrink-0" /> : null}<span className="line-clamp-2">{text}</span>
+  </span>
 }
 
 // eslint-disable-next-line no-unused-vars
