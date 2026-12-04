@@ -150,8 +150,10 @@ def test_template_document_is_validated_by_the_step_registry():
     with _session() as db:
         with pytest.raises(HTTPException, match="Unknown step type"):
             templates.create_template(db, _user(ADMIN), 1, _document({"type": "quiz", "title": "Quiz"}))
-        with pytest.raises(HTTPException, match="slots"):
-            templates.create_template(db, _user(ADMIN), 1, _document({"type": "upload", "title": "Resume", "config": {"slots": []}}))
+        with pytest.raises(HTTPException, match="part keys"):
+            templates.create_template(db, _user(ADMIN), 1, _document({"type": "step", "title": "Resume", "config": {"parts": [{"key": "a", "kind": "file"}, {"key": "a", "kind": "photo"}]}}))
+        with pytest.raises(HTTPException, match="at most one due date"):
+            templates.create_template(db, _user(ADMIN), 1, _document({"type": "step", "title": "Resume", "config": {"parts": [{"key": "a", "kind": "date"}, {"key": "b", "kind": "date"}]}}))
         with pytest.raises(HTTPException, match="aren't reviewed"):
             templates.create_template(db, _user(ADMIN), 1, _document({"type": "task", "title": "Meet", "completed_by": "staff", "review_required": True}))
         with pytest.raises(HTTPException, match="waits on a step"):
@@ -161,7 +163,9 @@ def test_template_document_is_validated_by_the_step_registry():
 
         created = templates.create_template(db, _user(ADMIN), 1, _document({"type": "write", "title": "Essay", "config": {"prompt": "Why?"}}))
         step = created["document"]["stages"][0]["steps"][0]
-        assert step["key"].startswith("step_") and step["config"] == {"prompt": "Why?"}
+        # An old type sent today is a step of the one kind from the start, with nothing for a builder to confirm (C-1).
+        assert step["key"].startswith("step_") and step["type"] == "step"
+        assert step["config"] == {"parts": [{"key": "answer", "kind": "text", "label": "Why?", "required": True}], "look_at": []}
         assert created["has_unpublished_changes"] and created["published_version"] is None
 
 
@@ -258,62 +262,53 @@ def test_unpublished_or_archived_templates_cannot_be_handed_out():
 
 # Working through steps --------------------------------------------------------------------
 
-def test_optional_upload_slots_need_one_file_between_them():
-    with _session() as db:
-        template = _published(db, {"type": "upload", "title": "Photos", "config": {"slots": [
-            {"key": "before", "label": "Before", "kinds": ["link"], "optional": True},
-            {"key": "after", "label": "After", "kinds": ["link"], "optional": True},
-        ]}})
-        goal = _issue(db, template)
-        photos = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Photos")
-        with pytest.raises(HTTPException, match="Add a file first"):
-            _status(db, LEARNER, goal, photos, StepStatus.COMPLETED)
-        entries.add_entry(db, _user(LEARNER), goal.goal_uuid, photos["step_uuid"], StepEntryCreate(kind="link", slot="after", url="https://lee.dev/after"))
-        _status(db, LEARNER, goal, photos, StepStatus.COMPLETED)
-        assert _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Photos")["status"] == "completed"
-
-
-def test_learner_finishes_steps_by_their_type_rules():
+def test_pn13_complete_is_available_only_once_every_required_part_is_saved():
     with _session() as db:
         template = _published(
             db,
-            {"type": "upload", "title": "Documents", "config": {"slots": [{"key": "resume", "label": "Resume"}, {"key": "site", "label": "Portfolio", "kinds": ["link"]}]}},
-            {"type": "write", "title": "Essay"},
-            {"type": "task", "title": "Three schools", "config": {"list": {"label": "School", "target": 3}}},
+            {"type": "step", "title": "Documents", "config": {"parts": [
+                {"key": "resume", "kind": "file", "label": "A resume"}, {"key": "site", "kind": "file", "label": "Portfolio", "accepts": ["link"]},
+                {"key": "extra", "kind": "photo", "label": "A photo", "required": False}]}},
+            {"type": "step", "title": "Essay", "config": {"parts": [{"key": "answer", "kind": "text", "label": "Why this school?", "max_words": 3}]}},
+            {"type": "step", "title": "Read the rules", "config": {"parts": [{"key": "ok", "kind": "check", "label": "I read the rules"}]}},
         )
         goal = _issue(db, template)
         view = goals.get_goal(db, _user(LEARNER), goal.goal_uuid)
         documents = _step(view, "Documents")
 
-        with pytest.raises(HTTPException, match="Add Resume first"):
+        with pytest.raises(HTTPException, match="Add a resume first"):
             _status(db, LEARNER, goal, documents, StepStatus.COMPLETED)
         db.add(MediaAsset(asset_uuid="asset_1", owner_user_id=LEARNER, owner_type="user", media_type="document", source_type="upload", filename="resume.pdf", url="https://files.example.com/resume.pdf", creation_date=NOW, update_date=NOW))
         db.commit()
         entries.add_entry(db, _user(LEARNER), goal.goal_uuid, documents["step_uuid"], StepEntryCreate(kind="file", slot="resume", asset_uuid="asset_1", title="resume.pdf"))
         with pytest.raises(HTTPException, match="takes files"):
             entries.add_entry(db, _user(LEARNER), goal.goal_uuid, documents["step_uuid"], StepEntryCreate(kind="link", slot="resume", url="https://x.dev"))
+        with pytest.raises(HTTPException, match="file or photo parts"):
+            entries.add_entry(db, _user(LEARNER), goal.goal_uuid, documents["step_uuid"], StepEntryCreate(kind="link", slot="nope", url="https://x.dev"))
         view = entries.add_entry(db, _user(LEARNER), goal.goal_uuid, documents["step_uuid"], StepEntryCreate(kind="link", slot="site", url="https://lee.dev"))
         documents = _step(view, "Documents")
+        # The optional photo doesn't hold it back.
         assert documents["state"] == "started" and documents["fraction"] == 1.0
         assert len(documents["result"]["files"]) == 2
         assert _step(_status(db, LEARNER, goal, documents, StepStatus.COMPLETED), "Documents")["state"] == "done"
 
         essay = _step(view, "Essay")
-        with pytest.raises(HTTPException, match="Write something"):
+        with pytest.raises(HTTPException, match="Add Why this school"):
             _status(db, LEARNER, goal, essay, StepStatus.COMPLETED)
         with pytest.raises(HTTPException):
             goals.save_submission(db, _user(LEARNER), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"words": "no"}))
-        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"text": "Because."}))
+        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"answers": {"answer": "Because it is near home."}}))
+        with pytest.raises(HTTPException, match="under 3 words"):
+            _status(db, LEARNER, goal, essay, StepStatus.COMPLETED)
+        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, essay["step_uuid"], StepSubmission(submission={"answers": {"answer": "Because."}}))
         view = _status(db, LEARNER, goal, essay, StepStatus.COMPLETED)
         assert _step(view, "Essay")["result"] == {"kind": "text", "text": "Because."}
 
-        schools = _step(view, "Three schools")
-        for name in ("A", "B"):
-            entries.add_entry(db, _user(LEARNER), goal.goal_uuid, schools["step_uuid"], StepEntryCreate(kind="item", title=name))
-        with pytest.raises(HTTPException, match="Add 3 items"):
-            _status(db, LEARNER, goal, schools, StepStatus.COMPLETED)
-        entries.add_entry(db, _user(LEARNER), goal.goal_uuid, schools["step_uuid"], StepEntryCreate(kind="item", title="C"))
-        view = _status(db, LEARNER, goal, schools, StepStatus.COMPLETED)
+        rules = _step(view, "Read the rules")
+        with pytest.raises(HTTPException, match="Check I read the rules first"):
+            _status(db, LEARNER, goal, rules, StepStatus.COMPLETED)
+        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, rules["step_uuid"], StepSubmission(submission={"checks": {"ok": True}}))
+        view = _status(db, LEARNER, goal, rules, StepStatus.COMPLETED)
 
         # Every step done: an external goal finishes on its own.
         assert view["status"] == "finished" and view["progress"] == {"done": 3, "total": 3}
@@ -429,19 +424,19 @@ def test_personal_goals_are_private_learner_owned_and_never_wait_on_staff():
         assert view["stages"][1]["milestone"] == "Applied to two"
         with pytest.raises(HTTPException, match="never wait on staff"):
             structure.add_step(db, _user(LEARNER), created["goal_uuid"], StepCreate(stage_uuid=research, type="task", title="Ask", completed_by="staff"))
-        view = structure.add_step(db, _user(LEARNER), created["goal_uuid"], StepCreate(stage_uuid=research, type="decision", title="Choose", config={"options": [{"key": "bio", "label": "Biology"}, {"key": "art", "label": "Art"}]}))
+        view = structure.add_step(db, _user(LEARNER), created["goal_uuid"], StepCreate(stage_uuid=research, type="step", title="Choose", config={"parts": [{"key": "pick", "kind": "text", "label": "Your pick"}]}))
         choose = _step(view, "Choose")
         goal = db.exec(select(Goal).where(Goal.goal_uuid == created["goal_uuid"])).one()
         # Its steps open once the goal moves on to Research.
         assert choose["locked_reason"] == {"kind": "stage", "title": "Research", "date": None}
         schedule.set_current_stage(db, _user(LEARNER), goal.goal_uuid, research)
-        with pytest.raises(HTTPException, match="Make a choice"):
+        with pytest.raises(HTTPException, match="Add your pick first"):
             _status(db, LEARNER, goal, choose, StepStatus.COMPLETED)
-        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, choose["step_uuid"], StepSubmission(submission={"choices": ["bio"]}))
+        goals.save_submission(db, _user(LEARNER), goal.goal_uuid, choose["step_uuid"], StepSubmission(submission={"answers": {"pick": "Biology"}}))
         _status(db, LEARNER, goal, choose, StepStatus.COMPLETED)
         # The note is the step's "why", and it can still be added once the step is done.
         view = goals.save_note(db, _user(LEARNER), goal.goal_uuid, choose["step_uuid"], StepNote(note=" I like labs "))
-        assert _step(view, "Choose")["result"] == {"kind": "choice", "choices": ["Biology"], "reason": "I like labs"}
+        assert _step(view, "Choose")["result"] == {"kind": "text", "text": "Biology"}
         assert _step(view, "Choose")["learner_note"] == "I like labs"
         # Personal goals finish only when the learner says so.
         assert view["status"] == "active"

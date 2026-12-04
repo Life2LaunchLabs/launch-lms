@@ -263,7 +263,7 @@ def add_makeup_step(db: Session, current_user: PublicUser, org_id: int, user_id:
             raise HTTPException(status_code=422, detail="Name the make-up step")
         last = db.exec(select(func.max(GoalStep.position)).where(GoalStep.goal_id == goal.id, GoalStep.stage_id == (stage.id if stage else None))).one()
         position = 0 if last is None else last + 1
-        step = build_step(db, goal, stage, {"type": "task", "title": title, "completed_by": "staff", "requirement_node_uuids": [payload.node_uuid]}, position)
+        step = build_step(db, goal, stage, {"type": "step", "title": title, "completed_by": "staff", "requirement_node_uuids": [payload.node_uuid]}, position)
         step.requirement_links = step.requirement_links or [link]
         db.flush()
         access.log(db, goal, int(current_user.id), "step.added", {"step_uuid": step.step_uuid, "makeup_for": payload.node_uuid})

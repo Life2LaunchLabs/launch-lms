@@ -49,7 +49,8 @@ def test_read_edit_and_save_round_trip_with_etags():
         uuid = _career(db)
         current = call(db, tools.get_plan_template, {"template_uuid": uuid})
         document = current["document"]
-        assert [step["type"] for step in document["stages"][0]["steps"]] == ["upload", "task"]
+        # Sent as upload and task, saved as steps of the one kind (C-1).
+        assert [step["type"] for step in document["stages"][0]["steps"]] == ["step", "step"]
         assert current["context"]["versioning"]["published_version"] is None and current["context"]["versioning"]["has_unpublished_changes"]
 
         unchanged = call(db, tools.save_plan_template, {"template_uuid": uuid, "document": document, "base_etag": current["etag"]})
@@ -130,7 +131,7 @@ def test_create_copies_a_document_with_its_badge_badge_steps_and_new_activity_st
         created = call(db, tools.create_plan_template, {"document": document})
         assert created["context"]["template_uuid"] != uuid and created["changed"] is True
         steps = created["document"]["stages"][0]["steps"]
-        assert [step["type"] for step in steps] == ["upload", "task", "badge", "activity"]
+        assert [step["type"] for step in steps] == ["step", "step", "complete", "activity"]
         assert created["context"]["badge"]["name"] == "Career Ready (Spring)" and created["context"]["badge"]["kind"] == "Certification"
         assert steps[3]["config"]["activity_uuid"].startswith("learning_activity_") and steps[3]["after"] == ["resume"]
 

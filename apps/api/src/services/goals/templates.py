@@ -85,7 +85,10 @@ def _attach_activities(db: Session, template: GoalTemplate, document: dict) -> N
 
 
 def _validated(db: Session, template: GoalTemplate, raw: dict) -> dict:
-    document = deepcopy(raw)
+    from src.services.goals.document import upgrade_document
+    from src.services.goals.step_kinds import convert_document
+
+    document = convert_document(db, upgrade_document(deepcopy(raw)), template, template.org_id)
     _attach_activities(db, template, document)
     return validate_document(db, document, template.org_id, requirement_nodes=_requirement_nodes(db, template.org_id))
 

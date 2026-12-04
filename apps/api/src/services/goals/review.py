@@ -142,7 +142,7 @@ def review_item(db: Session, goal: Goal, step: GoalStep, progress: StepProgress)
     entries = completion.entries(db, step)
     history = progress.feedback_history or []
     # A counting portfolio step: the items that count, the learner's hidden ones left out (DEV-134).
-    counted = portfolio_steps.reference(portfolio_steps.evaluate(db, step, goal.subject_user_id, progress), learner=False) if step.type == "portfolio" else None
+    counted = portfolio_steps.reference(portfolio_steps.evaluate(db, step, goal.subject_user_id, progress), learner=False) if step.type in portfolio_steps.PORTFOLIO_STEP_TYPES else None
     return {
         "goal_uuid": goal.goal_uuid, "step_uuid": step.step_uuid, "step_key": step.template_key, "status": _value(progress.status),
         "user": learner(db.get(User, goal.subject_user_id)) if goal.subject_user_id else None,
