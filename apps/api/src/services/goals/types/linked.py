@@ -15,6 +15,8 @@ from src.services.goals.types.base import Config, StepState, StepType
 
 class ActivityConfig(Config):
     activity_uuid: str = Field(min_length=1)
+    # A built-in activity (C-7): the assessment its one page asks, set when the step is made with it.
+    builtin: Literal["interest_quiz", "picture_sort"] | None = None
 
 
 class Activity(StepType):
