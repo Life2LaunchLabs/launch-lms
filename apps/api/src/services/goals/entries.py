@@ -11,7 +11,7 @@ from src.db.goals import DONE_STEP_STATUSES, GoalStep, StepEntry, StepEntryCreat
 from src.db.resources import Resource
 from src.db.media import MediaAsset
 from src.db.users import PublicUser
-from src.services.goals import access, completion
+from src.services.goals import access, completion, plan_folders
 from src.services.goals.goals import _mark_started, _now, _require_contribute, _require_open, _value, goal_dict, step_or_404
 from src.services.goals.types import step_type
 from src.services.goals.types.resources import StepResourceVisit
@@ -47,6 +47,8 @@ def add_entry(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: 
         **{**fields, **extra},
     )
     db.add(entry)
+    if asset:
+        plan_folders.file_into_plan(db, goal, asset)
     db.commit()
     _mark_started(db, goal, step, current_user.id)
     return goal_dict(db, goal, current_user.id)

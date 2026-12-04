@@ -35,7 +35,7 @@ from src.db.goals import (
 )
 from src.db.badges import BadgeAward, OrgSigningKey
 from src.db.learning import LearningActivity, LearningResponseAttempt, LearningPage, LearningPageProgress, LearningRun, LearningRunStatus
-from src.db.media import MediaAsset
+from src.db.media import MediaAsset, MediaFolder
 from src.db.organization_config import OrganizationConfig
 from src.db.organizations import Organization
 from src.db.portfolio import Portfolio
@@ -64,7 +64,7 @@ def _session() -> Session:
     SQLModel.metadata.create_all(engine, tables=[
         Organization.__table__, User.__table__, UserEmail.__table__, Role.__table__, UserOrganization.__table__, UserGroup.__table__, UserGroupUser.__table__,
         LearningActivity.__table__, LearningPage.__table__, LearningPageProgress.__table__, LearningRun.__table__, LearningResponseAttempt.__table__,
-        BadgeAward.__table__, OrgSigningKey.__table__, MediaAsset.__table__,
+        BadgeAward.__table__, OrgSigningKey.__table__, MediaAsset.__table__, MediaFolder.__table__,
         PlanRole.__table__, PlanCollaborator.__table__, PlanActivity.__table__, OrganizationPlanRole.__table__,
         GoalTemplate.__table__, GoalTemplateVersion.__table__, GoalAssignment.__table__, Goal.__table__, GoalStage.__table__,
         GoalStep.__table__, StepProgress.__table__, StepEntry.__table__, GoalStory.__table__, CoachNote.__table__, Portfolio.__table__,
