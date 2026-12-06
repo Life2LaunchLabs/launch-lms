@@ -1,14 +1,14 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { CaretDown, CaretUp, Flag, Medal } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 import { PLAN_ACCENT, PLAN_SOFT } from './planShades'
 
 /**
- * D-2 Plan stage header: the sticky header for the stage you're scrolled to, a soft tint of the plan's color under
- * the plan header (D-33). The progress line counts done steps; the tile opens the stage's details. Make it sticky
- * where it is placed.
+ * Plan stage header: a soft tint of the plan's color with the stage's done count and name, and a tile that opens the
+ * stage's details. The staff path and plan preview use it; the learner's goal page uses the stage divider (D-2).
  */
 export function PlanStageHeader({ number, name, done, total, onDetails, label, className }: {
   number: number
@@ -29,6 +29,33 @@ export function PlanStageHeader({ number, name, done, total, onDetails, label, c
       className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2" style={{ color: PLAN_ACCENT }}>
       <Flag size={20} weight="bold" aria-hidden="true" />
     </button> : null}
+  </div>
+}
+
+/**
+ * D-2 Stage divider: the stage's place and name between two thin lines, on the page background. On the goal page it
+ * sticks under the plan header (D-33) while its stage scrolls; the next stage's divider pushes it out.
+ */
+export function PlanStageDivider({ label, name, quiet = false, end, className }: {
+  /** The stage's place, such as "Stage 1" or the stage's own word for it ("Semester 1"). */
+  label?: string
+  name: string
+  /** A stage the goal hasn't reached: its name in the muted color. */
+  quiet?: boolean
+  /** Something small on the right edge, such as the stage's menu. */
+  end?: ReactNode
+  className?: string
+}) {
+  return <div data-stage-divider="" className={cn('pb-1.5 pt-[18px]', className)}>
+    <div className="relative flex items-center gap-3">
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      <h2 className={cn('grid justify-items-center gap-0.5 text-center', quiet ? 'text-muted-foreground' : 'text-foreground')}>
+        {label ? <span className="text-xs font-extrabold uppercase leading-4 tracking-[0.04em] text-muted-foreground">{label}</span> : null}
+        <span className="text-[13px] font-semibold leading-[18px] tracking-[-0.02em]">{name}</span>
+      </h2>
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      {end ? <span className="absolute right-0">{end}</span> : null}
+    </div>
   </div>
 }
 

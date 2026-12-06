@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PlanHeader, PlanStageHeader, PlanStepCard, StepPartRow, UpChip } from '@components/Plans/parts'
+import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PlanHeader, PlanStageDivider, PlanStageHeader, PlanStepCard, StepPartRow, UpChip } from '@components/Plans/parts'
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const noop = () => {}
@@ -42,7 +42,15 @@ describe('D-1 plan step card', () => {
 })
 
 describe('D-2 to D-4 plan path bars', () => {
-  test('the stage header counts done steps and opens the stage details', () => {
+  test('the stage divider names the stage between two lines, and takes the sticky placement it is given', () => {
+    const html = renderToStaticMarkup(<PlanStageDivider label="Stage 1" name="Get ready" className="sticky top-0" end={<button type="button">More</button>} />)
+    expect(text(html)).toBe('Stage 1 Get ready More')
+    expect(html).toContain('class="pb-1.5 pt-[18px] sticky top-0"')
+    expect(html.match(/h-px flex-1 bg-border/g)?.length).toBe(2)
+    expect(renderToStaticMarkup(<PlanStageDivider name="Later" quiet />)).toContain('text-muted-foreground')
+  })
+
+  test('the staff path stage header counts done steps and opens the stage details', () => {
     const html = renderToStaticMarkup(<PlanStageHeader number={1} name="Pick my piece" done={2} total={4} onDetails={noop} />)
     expect(text(html)).toContain('Stage 1 · 2 of 4 done Pick my piece')
     expect(html).toContain('aria-label="Stage details"')
@@ -70,6 +78,16 @@ describe('D-33 plan header', () => {
     expect(html).toContain('h-[104px]')
     expect(html).toContain('sm:h-[112px]')
     expect(html).not.toContain('progressbar')
+  })
+
+  test('the plan progress runs along the bottom edge: a faint white track and the done part solid white', () => {
+    const html = renderToStaticMarkup(<PlanHeader title="Get a summer job" progress={{ done: 3, total: 12 }} />)
+    expect(html).toContain('role="progressbar"')
+    expect(html).toContain('aria-valuenow="25"')
+    expect(html).toContain('aria-label="3 of 12 steps done"')
+    expect(html).toContain('absolute inset-x-0 bottom-0 h-1 bg-white/25')
+    expect(html).toContain('bg-white transition-[width] duration-500" style="width:25%"')
+    expect(renderToStaticMarkup(<PlanHeader title="New" progress={{ done: 0, total: 0 }} />)).toContain('aria-valuenow="0"')
   })
 })
 
