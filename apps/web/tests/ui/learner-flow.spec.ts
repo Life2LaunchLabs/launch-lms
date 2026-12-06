@@ -192,8 +192,8 @@ test('goals.path: pending work looks finished and activity plays without navigat
   const composer = page.getByLabel('Ask a question or search Life2Launch')
   await expect(composer).toBeVisible()
   await composer.fill('A draft to keep while practicing')
-  // Tuck Coach, then enter through the real activity action using client navigation. On a phone, asking Coach
-  // closed the step's sheet, so open it again.
+  // Tuck Coach, then enter through the real activity action using client navigation. Asking Coach closes the
+  // step's tray (Coach covers the panel on desktop and the sheet on a phone), so open it again.
   await page.getByRole('button', { name: 'Show the page', exact: true }).click()
   if (!(await activeTray.isVisible())) await active.getByRole('button', { name: /^Practice activity/ }).first().click()
   await activeTray.getByRole('button', { name: /^(Start|Continue)$/ }).click()
