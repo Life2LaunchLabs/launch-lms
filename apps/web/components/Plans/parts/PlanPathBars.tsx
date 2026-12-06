@@ -49,10 +49,11 @@ export function PlanStageDivider({ label, name, quiet = false, end, className }:
   return <div data-stage-divider="" className={cn('pb-1.5 pt-[18px]', className)}>
     <div className="relative flex items-center gap-3">
       <span aria-hidden="true" className="h-px flex-1 bg-border" />
-      <h2 className={cn('grid justify-items-center gap-0.5 text-center', quiet ? 'text-muted-foreground' : 'text-foreground')}>
+      <div className="grid justify-items-center gap-0.5 text-center">
         {label ? <span className="text-xs font-extrabold uppercase leading-4 tracking-[0.04em] text-muted-foreground">{label}</span> : null}
-        <span className="text-[13px] font-semibold leading-[18px] tracking-[-0.02em]">{name}</span>
-      </h2>
+        {/* The heading is the stage's name alone, as the stage header's was. */}
+        <h2 className={cn('text-[13px] font-semibold leading-[18px] tracking-[-0.02em]', quiet ? 'text-muted-foreground' : 'text-foreground')}>{name}</h2>
+      </div>
       <span aria-hidden="true" className="h-px flex-1 bg-border" />
       {end ? <span className="absolute right-0">{end}</span> : null}
     </div>

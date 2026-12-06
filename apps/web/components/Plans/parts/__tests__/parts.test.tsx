@@ -46,6 +46,8 @@ describe('D-2 to D-4 plan path bars', () => {
     const html = renderToStaticMarkup(<PlanStageDivider label="Stage 1" name="Get ready" className="sticky top-0" end={<button type="button">More</button>} />)
     expect(text(html)).toBe('Stage 1 Get ready More')
     expect(html).toContain('class="pb-1.5 pt-[18px] sticky top-0"')
+    // The heading is the stage's name alone, so the stage can be found by its name.
+    expect(html).toContain('tracking-[-0.02em] text-foreground">Get ready</h2>')
     expect(html.match(/h-px flex-1 bg-border/g)?.length).toBe(2)
     expect(renderToStaticMarkup(<PlanStageDivider name="Later" quiet />)).toContain('text-muted-foreground')
   })
