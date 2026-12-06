@@ -131,7 +131,7 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   const open = cards && selected ? goalSteps(goal).find((step) => step.step_uuid === selected) : undefined
   const tray = open ? <StepTray goal={goal} step={open} color={color} wide={wide} menu={<StepMenu step={open} />} onClose={() => onSelect('')}>
     {open.state === 'locked' ? <LockedBody step={open} onGoTo={goTo} /> : <StepCard goal={goal} step={open} viewer={viewer} perspective={perspective} onOpenActivity={() => openActivity(open)}
-      onAsk={ask && open.state !== 'done' && open.state !== 'waiting' ? () => ask(open) : undefined} />}
+      onAsk={ask && open.state !== 'done' && open.state !== 'waiting' ? () => { if (!wide) onSelect(''); ask(open) } : undefined} />}
   </StepTray> : null
   const panel = cards && wide && panelHost ? createPortal(<div data-plan="" style={planVars(color)}>{tray || <GoalOverview goal={goal} orgslug={viewer.orgslug} />}</div>, panelHost) : tray
 
