@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PlanStageHeader, PlanStepCard, StepPartRow, UpChip } from '@components/Plans/parts'
+import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PlanHeader, PlanStageHeader, PlanStepCard, StepPartRow, UpChip } from '@components/Plans/parts'
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const noop = () => {}
@@ -20,9 +20,20 @@ describe('D-1 plan step card', () => {
     expect(html.match(/<button/g)?.length).toBe(1)
   })
 
-  test('done is struck through in place; waiting and locked steps do not open', () => {
-    expect(renderToStaticMarkup(<PlanStepCard state="done" title="Resume" onOpen={noop} />)).toContain('line-through')
-    for (const state of ['waiting', 'locked', 'done'] as const) expect(renderToStaticMarkup(<PlanStepCard state={state} title="X" onOpen={noop} />)).not.toContain('<button')
+  test('done is struck through in place with a green check; a locked step does not open', () => {
+    const done = renderToStaticMarkup(<PlanStepCard state="done" title="Resume" onOpen={noop} />)
+    expect(done).toContain('line-through')
+    expect(done).toContain('aria-label="Done"')
+    expect(renderToStaticMarkup(<PlanStepCard state="locked" title="X" onOpen={noop} />)).not.toContain('<button')
+  })
+
+  test('done and waiting open to show what was handed in, without the caret of a step with something to do', () => {
+    for (const state of ['done', 'waiting'] as const) {
+      const html = renderToStaticMarkup(<PlanStepCard state={state} title="X" onOpen={noop} />)
+      expect(html).toContain('<button')
+      expect(html).not.toContain('data-caret')
+    }
+    expect(renderToStaticMarkup(<PlanStepCard state="has-parts" title="X" onOpen={noop} />)).toContain('data-caret')
   })
 
   test('the node and Up next take the plan color, falling back to the brand', () => {
@@ -48,6 +59,17 @@ describe('D-2 to D-4 plan path bars', () => {
     expect(text(renderToStaticMarkup(<UpChip count={2} />))).toBe('2 steps need you')
     expect(text(renderToStaticMarkup(<UpChip count={1} />))).toBe('1 step needs you')
     expect(renderToStaticMarkup(<UpChip count={0} />)).toBe('')
+  })
+})
+
+describe('D-33 plan header', () => {
+  test('the phase name sits small over the centered goal title, with back on the left and the switcher on the right', () => {
+    const html = renderToStaticMarkup(<PlanHeader eyebrow="Senior year" title="Get a summer job" onBack={noop} backLabel="Back to Senior year" end={<button type="button">Your goals</button>} />)
+    expect(text(html)).toBe('Senior year Get a summer job Your goals')
+    expect(html).toContain('aria-label="Back to Senior year"')
+    expect(html).toContain('h-[104px]')
+    expect(html).toContain('sm:h-[112px]')
+    expect(html).not.toContain('progressbar')
   })
 })
 

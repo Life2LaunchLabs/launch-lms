@@ -12,6 +12,7 @@ import { goalsApi, goalUrl } from '@services/goals/goals'
 import { routePaths } from '@services/routing/paths'
 import type { Goal, Stage, StageMade, StageSummary } from '@services/goals/types'
 import { cn } from '@/lib/utils'
+import { FinishStageBar } from '@components/Plans/parts'
 
 import { tr } from '@/lib/tr'
 
@@ -47,7 +48,7 @@ export function stageChips(summary: StageSummary): string[] {
  * working the goal finishes it; anyone else sees whether it's finished. Finished, it opens the
  * celebration again.
  */
-export function StageFinishLine({ goal, stage, number, canFinish, color, orgslug, token }: { goal: Goal; stage: Stage; number: number; canFinish: boolean; color: string; orgslug: string; token?: string }) {
+export function StageFinishLine({ goal, stage, number, canFinish, color, orgslug, token, cards = false }: { goal: Goal; stage: Stage; number: number; canFinish: boolean; color: string; orgslug: string; token?: string; cards?: boolean }) {
   const { mutate } = useSWRConfig()
   const [busy, setBusy] = React.useState(false)
   const [summary, setSummary] = React.useState<StageSummary | null>(null)
@@ -71,15 +72,15 @@ export function StageFinishLine({ goal, stage, number, canFinish, color, orgslug
     }
   }
   const line = finishLine(stage)
-  return <div className="ml-[72px] flex flex-col items-stretch gap-1.5">
-    <button type="button" disabled={busy || (!done && !ready)} onClick={() => void open()}
+  return <div className={cn(cards ? 'pt-2.5' : 'ml-[72px]', 'flex flex-col items-stretch gap-1.5')}>
+    {cards && !done ? <FinishStageBar number={number} ready={ready} finishing={busy} onFinish={() => void open()} /> : <button type="button" disabled={busy || (!done && !ready)} onClick={() => void open()}
       className={cn('flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-extrabold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
         done ? 'border-2 border-[var(--plan-face)] bg-card text-[var(--plan-accent)] hover:bg-[color-mix(in_srgb,var(--plan-face)_10%,hsl(var(--card)))]'
           : ready ? 'bg-[var(--plan-face)] text-[var(--plan-face-ink)] shadow-[0_4px_0_var(--plan-edge)] hover:brightness-105 active:translate-y-0.5 active:shadow-none'
             : 'cursor-not-allowed bg-muted text-muted-foreground shadow-[0_4px_0_hsl(var(--edge))]')}>
       {busy ? <Loader2 size={16} className="animate-spin" /> : <Medal size={16} aria-hidden="true" />}
       {done ? tr('goals.stage_finish.stage_done_see', 'Stage {{number}} done · See what came out of it', { number }) : tr('goals.stage_finish.finish_stage', 'Finish stage {{number}}', { number })}
-    </button>
+    </button>}
     {line ? <p className="text-center text-xs font-semibold text-muted-foreground">{line}</p> : null}
     {summary ? <StageCelebration goal={goal} summary={summary} color={color} orgslug={orgslug} token={token} onClose={() => setSummary(null)} /> : null}
   </div>

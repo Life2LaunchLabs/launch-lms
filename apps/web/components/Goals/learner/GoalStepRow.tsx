@@ -105,7 +105,7 @@ export function GoalStepRow({ goal, step, viewer, perspective, selected, last, o
 }
 
 /** The line under a step's title; sent back it's the reviewer's note in red (PN-51), waiting it says who is reviewing (PN-52). */
-function RowStatus({ text, state }: { text: string; state?: Step['state'] }) {
+export function RowStatus({ text, state }: { text: string; state?: Step['state'] }) {
   const Icon = state === 'retry' ? MessageSquareText : state === 'waiting' ? Eye : null
   return <span className={cn('flex max-w-full items-center gap-1 text-xs font-semibold', state === 'retry' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground')}>
     {Icon ? <Icon size={12} aria-hidden="true" className="shrink-0" /> : null}<span className="line-clamp-2">{text}</span>
@@ -113,7 +113,7 @@ function RowStatus({ text, state }: { text: string; state?: Step['state'] }) {
 }
 
 /** "Resume (PDF) · Note · Fri": the step's own line first, then what it takes, each with its icon. */
-function StepTakesLine({ text, takes }: { text: string; takes: Take[] }) {
+export function StepTakesLine({ text, takes }: { text: string; takes: Take[] }) {
   return <span data-step-takes className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-semibold text-muted-foreground">
     {text ? <span>{text}</span> : null}
     {takes.map(({ key, icon: Icon, label, tone }) => <span key={key} className={cn('inline-flex min-w-0 max-w-full items-center gap-1', tone === 'plan' && 'text-[var(--plan-accent)]')}>
@@ -123,7 +123,7 @@ function StepTakesLine({ text, takes }: { text: string; takes: Take[] }) {
 }
 
 // eslint-disable-next-line no-unused-vars
-function LockedBody({ step, onGoTo }: { step: Step; onGoTo: (stepUuid: string) => void }) {
+export function LockedBody({ step, onGoTo }: { step: Step; onGoTo: (stepUuid: string) => void }) {
   const reason = step.locked_reason
   const text = `${lockedSentence(step)} ${step.description || ''}`.trim()
   return <>
@@ -133,7 +133,7 @@ function LockedBody({ step, onGoTo }: { step: Step; onGoTo: (stepUuid: string) =
 }
 
 /** The selected step's card body from the registry, worked on in place. */
-function StepCard({ goal, step, viewer, perspective, onOpenActivity, onAsk }: { goal: Goal; step: Step; viewer: PathViewer; perspective: PathPerspective; onOpenActivity: () => void; onAsk?: () => void }) {
+export function StepCard({ goal, step, viewer, perspective, onOpenActivity, onAsk }: { goal: Goal; step: Step; viewer: PathViewer; perspective: PathPerspective; onOpenActivity: () => void; onAsk?: () => void }) {
   const actions = useStepActions(goal, step, viewer.token, onOpenActivity, onAsk)
   const { canWork, staff } = stepAccess(goal, perspective, viewer.viewerUserId)
   return <StepBody goal={goal} step={step} actions={actions} canWork={canWork} staff={staff} orgslug={viewer.orgslug} token={viewer.token} viewerUserId={viewer.viewerUserId} />

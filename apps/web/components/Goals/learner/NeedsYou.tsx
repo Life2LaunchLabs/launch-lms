@@ -3,6 +3,7 @@
 import React from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Goal, Step } from '@services/goals/types'
+import { UpChip } from '@components/Plans/parts'
 
 import { tr } from '@/lib/tr'
 
@@ -31,7 +32,7 @@ export function needsYouLabel(count: number) {
  * into view in one tap (PN-50). It watches the steps' rows and hides while every one is on screen.
  */
 // eslint-disable-next-line no-unused-vars
-export function NeedsYouPill({ goal, onGo }: { goal: Goal; onGo: (stepUuid: string) => void }) {
+export function NeedsYouPill({ goal, onGo, chip = false }: { goal: Goal; onGo: (stepUuid: string) => void; chip?: boolean }) {
   const steps = React.useMemo(() => stepsThatNeedYou(goal), [goal])
   const key = steps.map((step) => step.step_uuid).join(',')
   const [hidden, setHidden] = React.useState<Record<string, 'above' | 'below'>>({})
@@ -56,6 +57,10 @@ export function NeedsYouPill({ goal, onGo }: { goal: Goal; onGo: (stepUuid: stri
   if (!out.length) return null
   const first = out[0]
   const Arrow = hidden[first.step_uuid] === 'above' ? ArrowUp : ArrowDown
+  // On the card path it's the D-4 up chip, under the sticky stage header.
+  if (chip) return <div className="pointer-events-none sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+6.25rem)] z-20 -mb-2.5 flex h-0 justify-center">
+    <UpChip data-needs-you="" count={out.length} down={hidden[first.step_uuid] !== 'above'} onClick={() => onGo(first.step_uuid)} className="pointer-events-auto" />
+  </div>
   return <div className="pointer-events-none sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+9.25rem)] z-20 -mb-4 flex h-0 justify-center">
     <button type="button" data-needs-you onClick={() => onGo(first.step_uuid)}
       className="pointer-events-auto flex h-9 items-center gap-1.5 rounded-full border-2 border-border bg-card px-3.5 text-sm font-bold text-red-600 shadow-[0_3px_0_hsl(var(--edge))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-red-400">

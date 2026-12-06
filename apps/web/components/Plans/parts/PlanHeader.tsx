@@ -1,0 +1,39 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { CaretLeft } from '@phosphor-icons/react'
+import { cn } from '@/lib/utils'
+import { tr } from '@/lib/tr'
+import { PLAN_FACE, PLAN_FACE_INK } from './planShades'
+
+/** The round, see-through button the plan header holds on either side; the plan switcher uses it too. */
+export const PLAN_HEADER_BUTTON = 'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.22] transition-colors hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current'
+
+/**
+ * D-33 Plan header: a band in the plan's color with soft round shapes, the phase name small over the goal's title,
+ * a round back-to-phase button on the left and a slot on the right for the plan switcher. No progress bar: progress
+ * lives in the stage header (D-2). 104 high on phones, 112 on wider screens, across the column it heads.
+ */
+export function PlanHeader({ eyebrow, title, onBack, backLabel, end, className }: {
+  /** The phase the goal sits in, shown small over the title. */
+  eyebrow?: string
+  title: ReactNode
+  onBack?: () => void
+  /** What the back button says to a screen reader: where it goes. */
+  backLabel?: string
+  /** The round button on the right, usually the plan switcher. */
+  end?: ReactNode
+  className?: string
+}) {
+  return <header data-plan-header="" className={cn('relative isolate flex h-[104px] items-center gap-3 overflow-hidden px-4 sm:h-[112px] sm:px-6', className)} style={{ background: PLAN_FACE, color: PLAN_FACE_INK }}>
+    <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-[115px] -z-10 size-[150px] rounded-full bg-white opacity-[0.14]" />
+    <span aria-hidden="true" className="pointer-events-none absolute -left-[105px] top-[19px] -z-10 size-[110px] rounded-full bg-white opacity-10" />
+    <span aria-hidden="true" className="pointer-events-none absolute left-[56%] top-[63px] -z-10 size-[46px] rounded-full bg-white opacity-[0.12]" />
+    {onBack ? <button type="button" onClick={onBack} aria-label={backLabel || tr('plans.plan_header.back', 'Back')} className={PLAN_HEADER_BUTTON}><CaretLeft size={24} weight="bold" aria-hidden="true" /></button> : <span className="w-10 shrink-0" />}
+    <div className="grid min-w-0 flex-1 justify-items-center gap-1 text-center">
+      {eyebrow ? <p className="max-w-full truncate text-[11px] font-bold uppercase leading-none tracking-[0.11em] opacity-85">{eyebrow}</p> : null}
+      <h1 className="line-clamp-2 text-lg font-bold leading-[1.2] tracking-[-0.01em]">{title}</h1>
+    </div>
+    {end || <span className="w-10 shrink-0" />}
+  </header>
+}

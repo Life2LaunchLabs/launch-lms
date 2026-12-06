@@ -3,10 +3,10 @@
 exports[`an assigned plan opens at the step to do next, with its chat counts 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -120,10 +120,10 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 0 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 0 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -429,10 +429,10 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -581,10 +581,10 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 exports[`a step waiting on staff, opened 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -698,10 +698,10 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 0 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 0 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -994,10 +994,10 @@ exports[`a step waiting on staff, opened 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -1146,10 +1146,10 @@ exports[`a step waiting on staff, opened 1`] = `
 exports[`a step sent back, opened 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -1263,10 +1263,10 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 0 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 0 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -1572,10 +1572,10 @@ exports[`a step sent back, opened 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -1724,10 +1724,10 @@ exports[`a step sent back, opened 1`] = `
 exports[`a locked step, opened, points at the step it waits on 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -1841,10 +1841,10 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 0 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 0 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -2102,10 +2102,10 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -2254,10 +2254,10 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 exports[`a done step, opened 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -2398,10 +2398,10 @@ exports[`a done step, opened 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 0 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 0 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -2648,10 +2648,10 @@ exports[`a done step, opened 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -2800,10 +2800,10 @@ exports[`a done step, opened 1`] = `
 exports[`the learner’s own plan: edited in place, stages moved, claimed at the end 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -2954,10 +2954,10 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 0 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 0 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -3331,10 +3331,10 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -3546,10 +3546,10 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 exports[`the current stage done shows the way on 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -3663,10 +3663,10 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 4 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 4 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -3844,10 +3844,10 @@ exports[`the current stage done shows the way on 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 0 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 0 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -4032,10 +4032,10 @@ exports[`the current stage done shows the way on 1`] = `
 exports[`a finished plan 1`] = `
 "<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 1 · 2 of 2 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Research</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 1 · 2 of 2 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Research</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -4131,10 +4131,10 @@ exports[`a finished plan 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-apply" aria-label="Apply" aria-current="step" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4 bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 2 · 4 of 4 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Apply</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 2 · 4 of 4 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Apply</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
@@ -4294,10 +4294,10 @@ exports[`a finished plan 1`] = `
 </div>
 </section>
 <section id="goal-stage-stage-start" aria-label="Start" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
-<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:var(--plan-face,hsl(var(--brand)));color:var(--plan-face-ink,hsl(var(--card)));box-shadow:0 4px 0 var(--plan-edge,color-mix(in srgb,hsl(var(--brand)) 76%,#000))">
+<div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
-<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">Stage 3 · 1 of 1 done</p>
-<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em]">Start</h2>
+<p class="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style="color:var(--plan-accent,hsl(var(--brand)))">Stage 3 · 1 of 1 done</p>
+<h2 class="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">Start</h2>
 </div>
 </div>
 <div class="flex items-start justify-between gap-3">
