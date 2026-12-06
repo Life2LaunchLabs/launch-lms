@@ -56,6 +56,13 @@ function TrayHead({ goal, step, menu, onClose, Title }: { goal: Goal; step: Step
   </div>
 }
 
+/** The tray in the right panel takes focus when a step opens in it, so a keyboard lands where the step is. */
+function WideTray({ label, uuid, children }: { label: string; uuid: string; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLElement>(null)
+  React.useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [uuid])
+  return <section ref={ref} tabIndex={-1} aria-label={label} data-step-tray={uuid} className="flex min-h-full flex-col gap-4 p-6 outline-none">{children}</section>
+}
+
 /**
  * The step tray (frames C and D): the open step's head over its card. On a phone it's a sheet from the bottom;
  * beside the goal's column on a wide screen it fills the right panel.
@@ -63,10 +70,10 @@ function TrayHead({ goal, step, menu, onClose, Title }: { goal: Goal; step: Step
 export function StepTray({ goal, step, color, wide, menu, onClose, children }: {
   goal: Goal; step: Step; color: string; wide: boolean; menu?: React.ReactNode; onClose: () => void; children: React.ReactNode
 }) {
-  if (wide) return <section aria-label={step.title} data-step-tray={step.step_uuid} className="flex min-h-full flex-col gap-4 p-6">
+  if (wide) return <WideTray label={step.title} uuid={step.step_uuid}>
     <TrayHead goal={goal} step={step} menu={menu} onClose={onClose} Title="h2" />
     <div className="flex flex-col gap-3">{children}</div>
-  </section>
+  </WideTray>
   return <DialogPrimitive.Root open onOpenChange={(open) => { if (!open) onClose() }}>
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
