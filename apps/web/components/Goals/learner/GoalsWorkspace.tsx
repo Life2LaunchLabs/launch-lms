@@ -224,6 +224,8 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
             : <Skeleton className="h-[104px] rounded-none sm:h-[112px]" />}
         </div>
         {providers(<div className="mx-auto flex w-full max-w-[592px] flex-col gap-3 px-4 pt-3">
+          {/* Why the goal matters, the learner's own words from setting it up, stays in view under the header. */}
+          {header?.description ? <p className="line-clamp-2 px-1 text-sm text-muted-foreground">{header.organization ? <Tx text={header.description} /> : header.description}</p> : null}
           {goal && !celebrating ? <GoalHeaderActions onPage orgslug={orgslug} goal={goal} badge={badge} token={token} onBack={clear} coachWorking={Boolean(coach.session)} onEndCoach={() => void coach.end()}
             onPlanWithCoach={coach.available && goal.ownership === 'personal' && can(goal, 'delete_plan') && can(goal, 'edit_structure') && !coach.session ? () => void coach.start() : undefined} /> : null}
           {coachBar}
