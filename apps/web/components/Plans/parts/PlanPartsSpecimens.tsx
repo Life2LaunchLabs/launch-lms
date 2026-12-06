@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { ListChecks } from '@phosphor-icons/react'
 import { planVars } from '@components/Goals/planColors'
-import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PlanStageHeader, PlanStepCard, StepPartRow, UpChip, type PlanStepState, type StepPartKind } from '.'
+import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PLAN_HEADER_BUTTON, PlanHeader, PlanStageHeader, PlanStepCard, StepPartRow, UpChip, type PlanStepState, type StepPartKind } from '.'
 
 type SpecimenFrame = (props: { title: string; source: string; children: ReactNode }) => ReactNode // eslint-disable-line no-unused-vars
 
@@ -28,6 +29,13 @@ export default function PlanPartsSpecimens({ Specimen }: { Specimen: SpecimenFra
         <FinishStageBar number={1} ready={false} />
         <FinishStageBar number={1} ready onFinish={() => {}} />
         <div className="flex gap-3"><UpChip count={2} onClick={() => {}} /><UpChip count={1} onClick={() => {}} /></div>
+      </div>
+    </Specimen>
+    <Specimen title="Plan header (D-33)" source={`${base}PlanHeader.tsx`}>
+      <div className="grid max-w-[560px] gap-4">
+        <div data-plan="" style={planVars('purple')} className="overflow-hidden rounded-2xl"><PlanHeader eyebrow="Senior year" title="Get ready for the senior art show" onBack={() => {}} backLabel="Back to Senior year"
+          end={<button type="button" className={PLAN_HEADER_BUTTON} aria-label="Your goals"><ListChecks size={24} weight="bold" aria-hidden="true" /></button>} /></div>
+        <div data-plan="" style={planVars('teal')} className="overflow-hidden rounded-2xl"><PlanHeader title="Career Pathways · 10th grade" onBack={() => {}} /></div>
       </div>
     </Specimen>
     <Specimen title="Step part row (D-5), add a part chip (D-6) and outcome row (D-7)" source={`${base}StepTrayParts.tsx`}>

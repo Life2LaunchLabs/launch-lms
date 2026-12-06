@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Check, Compass, Rows } from '@phosphor-icons/react'
+import { Check, Compass, ListChecks, Rows } from '@phosphor-icons/react'
+import { PLAN_HEADER_BUTTON } from '@components/Plans/parts'
 import { Dialog, DialogContent, DialogTitle } from '@components/ui/dialog'
 import { planVars } from '@components/Goals/planColors'
 import type { GoalSummary } from '@services/goals/types'
@@ -34,7 +35,7 @@ function subtitle(goal: GoalSummary): string {
 }
 
 /** The open goal's "Your goals" sheet: back to its phase, then every other goal, its phase's first (PN-05, PN-06). */
-export default function GoalSwitcher({ goals, life, currentUuid, colorOf, onChoose, backPhase, onBackToPhase }: {
+export default function GoalSwitcher({ goals, life, currentUuid, colorOf, onChoose, backPhase, onBackToPhase, round = false }: {
   goals: GoalSummary[]
   life: LifeDoc | null | undefined
   currentUuid: string
@@ -42,14 +43,18 @@ export default function GoalSwitcher({ goals, life, currentUuid, colorOf, onChoo
   onChoose: (goal: GoalSummary) => void // eslint-disable-line no-unused-vars -- a parameter name in a function type
   backPhase?: { title: string } | null
   onBackToPhase?: () => void
+  /** The round plan switcher on the plan header (D-33), instead of the page header's text button. */
+  round?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
   const groups = groupGoals(goals, life, currentUuid)
   if (goals.length < 2 && !backPhase) return null
   return <>
-    <button type="button" onClick={() => setOpen(true)} className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--brand))]">
+    {round ? <button type="button" onClick={() => setOpen(true)} aria-label={tr('goals.goal_switcher.your_goals', 'Your goals')} className={PLAN_HEADER_BUTTON}>
+      <ListChecks size={24} weight="bold" aria-hidden="true" />
+    </button> : <button type="button" onClick={() => setOpen(true)} className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--brand))]">
       <Rows size={18} weight="bold" aria-hidden="true" /><span className="hidden sm:inline">{tr('goals.goal_switcher.your_goals', 'Your goals')}</span><span className="sr-only sm:hidden">{tr('goals.goal_switcher.your_goals', 'Your goals')}</span>
-    </button>
+    </button>}
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="bottom-0 top-auto max-h-[85svh] translate-y-0 overflow-y-auto rounded-t-[28px] p-5 sm:bottom-auto sm:top-[50%] sm:translate-y-[-50%]">
         <DialogTitle className="text-xl font-extrabold">{tr('goals.goal_switcher.your_goals', 'Your goals')}</DialogTitle>

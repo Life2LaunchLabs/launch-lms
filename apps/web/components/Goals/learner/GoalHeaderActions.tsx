@@ -20,7 +20,10 @@ import { swrFetcher } from '@services/utils/ts/requests'
 import type { GoalBadge } from './GoalHeader'
 
 import { tr } from '@/lib/tr'
-const chip = 'flex min-h-10 items-center gap-2 rounded-xl bg-black/15 px-3 text-xs font-bold text-[var(--plan-deep-ink)] transition hover:bg-black/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--plan-deep-ink)]'
+import { cn } from '@/lib/utils'
+const deepChip = 'flex min-h-10 items-center gap-2 rounded-xl bg-black/15 px-3 text-xs font-bold text-[var(--plan-deep-ink)] transition hover:bg-black/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--plan-deep-ink)]'
+// Under the plan header (DEV-323) the actions sit on the page, as quiet chips.
+const pageChip = 'flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-bold text-foreground transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
 
 type Person = { collaborator_uuid: string | null; user: PersonSummary | null; is_subject: boolean }
 
@@ -31,14 +34,17 @@ function Avatar({ user }: { user: PersonSummary | null }) {
 }
 
 /** Who a goal is shared with, its settings, and the goal's other actions, sitting on its header card. */
-export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack, coachWorking = false, onEndCoach, onPlanWithCoach }: {
+export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack, coachWorking = false, onEndCoach, onPlanWithCoach, onPage = false }: {
   orgslug: string; goal: Goal; badge?: GoalBadge; token?: string; onBack: () => void
+  /** On the page under the plan header, not on the goal's deep-colored header card. */
+  onPage?: boolean
   /** Coach has a session running on this goal. */
   coachWorking?: boolean
   onEndCoach?: () => void
   onPlanWithCoach?: () => void
 }) {
   const { mutate } = useSWRConfig()
+  const chip = onPage ? pageChip : deepChip
   // The goal's settings (name, why, icon, colour, dates) open in a sheet, for whoever can change them.
   const editing = useGoalEditing()
   const onSettings = editing && (can(goal, 'edit_plan_details') || can(goal, 'edit_schedule')) ? () => editing.open({ kind: 'settings' }) : undefined
@@ -72,14 +78,14 @@ export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack,
   const canDelete = personal && can(goal, 'delete_plan')
   return <div className="flex flex-wrap items-center gap-2">
     <button type="button" onClick={() => setShareOpen(true)} className={chip}>
-      {others.length ? <span className="flex -space-x-2" aria-hidden="true">{others.slice(0, 3).map((person, index) => <span key={person.collaborator_uuid || `owner-${index}`} className="rounded-full ring-2 ring-[var(--plan-deep)]"><Avatar user={person.user} /></span>)}</span> : <UserPlus size={15} aria-hidden="true" />}
+      {others.length ? <span className="flex -space-x-2" aria-hidden="true">{others.slice(0, 3).map((person, index) => <span key={person.collaborator_uuid || `owner-${index}`} className={cn('rounded-full ring-2', onPage ? 'ring-card' : 'ring-[var(--plan-deep)]')}><Avatar user={person.user} /></span>)}</span> : <UserPlus size={15} aria-hidden="true" />}
       <span className="max-w-40 truncate">{label}</span>
     </button>
     <GoalChatChip className={chip} />
     <span className="flex-1" />
-    {coachWorking ? <span className="flex min-h-10 items-center gap-1.5 px-1 text-xs font-bold text-[var(--plan-deep-ink)]" title={tr('goals.goal_header_actions.coach_s_suggestions_show_on', 'Coach’s suggestions show on the goal; ones you haven’t reviewed stay after the session ends')}>
+    {coachWorking ? <span className={cn('flex min-h-10 items-center gap-1.5 px-1 text-xs font-bold', onPage ? 'text-foreground' : 'text-[var(--plan-deep-ink)]')} title={tr('goals.goal_header_actions.coach_s_suggestions_show_on', 'Coach’s suggestions show on the goal; ones you haven’t reviewed stay after the session ends')}>
       <Sparkles size={14} aria-hidden="true" className="animate-pulse motion-reduce:animate-none" />{tr('goals.goal_header_actions.coach_is_working_with_you', 'Coach is working with you')}
-      {onEndCoach ? <button type="button" onClick={onEndCoach} aria-label={tr('goals.goal_header_actions.end_coach_s_session', 'End Coach’s session')} className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg bg-black/15 hover:bg-black/25"><X size={13} aria-hidden="true" /></button> : null}
+      {onEndCoach ? <button type="button" onClick={onEndCoach} aria-label={tr('goals.goal_header_actions.end_coach_s_session', 'End Coach’s session')} className={cn('ml-1 flex h-7 w-7 items-center justify-center rounded-lg', onPage ? 'bg-muted hover:bg-raised' : 'bg-black/15 hover:bg-black/25')}><X size={13} aria-hidden="true" /></button> : null}
     </span> : null}
     {onSettings ? <button type="button" onClick={onSettings} aria-label={tr('goals.goal_header_actions.goal_settings', 'Goal settings')} className={chip}><Settings2 size={16} aria-hidden="true" /></button> : null}
     {badge || canReopen || canDelete || onPlanWithCoach || goal.status === 'finished' || phases.length > 1 ? <DropdownMenu>

@@ -1,13 +1,14 @@
 'use client'
 
 import React from 'react'
+import { createPortal } from 'react-dom'
 import { Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useHub } from '@components/Hub/HubContext'
 import { planVars } from '@components/Goals/planColors'
 import { getUriWithOrg } from '@services/config/config'
 import type { StepAggregate } from '@services/goals/admin'
-import { type Goal, type Stage, type Step } from '@services/goals/types'
+import { goalSteps, type Goal, type Stage, type Step } from '@services/goals/types'
 import { AddStageButton, AddStepButton, StageMenu, StepMenu, useGoalEditing } from '@components/Goals/edit/GoalEditing'
 import { GoalChangeLine, StageChangeLine, StepChangeLine, SuggestedStageLine, SuggestedStepLine } from '@components/Goals/edit/GoalProposals'
 import useGoalCoachSession from '@components/Goals/edit/useGoalCoachSession'
@@ -20,7 +21,9 @@ import { shortDate } from '../path/stepText'
 import { canMoveStages, FinishSection, ScheduleNotes, useMoveToStage } from './GoalStages'
 import { StageFinishLine } from './StageFinish'
 import type { GoalBadge } from './GoalHeader'
-import { GoalStepRow, stepAccess, type PathPerspective, type PathViewer } from './GoalStepRow'
+import { GoalStepRow, LockedBody, StepCard, stepAccess, type PathPerspective, type PathViewer } from './GoalStepRow'
+import { GoalStepCard } from './GoalStepCard'
+import { GoalOverview, StepTray, usePanelShown } from './PlanPanel'
 import { NeedsYouPill } from './NeedsYou'
 
 import { tr } from '@/lib/tr'
@@ -68,6 +71,13 @@ type GoalPathProps = {
   /** What opens in place of a step's card, when there's something else to show there. */
   // eslint-disable-next-line no-unused-vars
   stepBody?: (step: Step) => React.ReactNode
+  /**
+   * The learner's goal page look (DEV-323): D-1 step cards that open a tray, a soft sticky stage header over each
+   * stage's divider, and the finish bar. Without it the path keeps its nodes and opens steps in place.
+   */
+  cards?: boolean
+  /** Where the right panel goes on a wide screen, when the page has one: the open step's tray, else the goal at a glance. */
+  panelHost?: HTMLElement | null
 }
 
 /**
@@ -76,7 +86,7 @@ type GoalPathProps = {
  * suggestions sit where they would go. Staff see the same path, with their own lines under
  * each step; a cohort's path is its plan template, without one learner's schedule or finish.
  */
-export default function GoalPath({ goal, color, badge, viewer, perspective, selectedUuid, onSelect, own = false, onOpenActivity, rowExtra, aggregates, stepBody }: GoalPathProps) {
+export default function GoalPath({ goal, color, badge, viewer, perspective, selectedUuid, onSelect, own = false, onOpenActivity, rowExtra, aggregates, stepBody, cards = false, panelHost }: GoalPathProps) {
   const router = useRouter()
   const hub = useHub()
   const editing = useGoalEditing()
@@ -84,7 +94,10 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   const coach = useGoalCoachSession(goal, viewer.token)
   const sections = React.useMemo(() => sectionsOf(goal, Boolean(editing?.structure)), [goal, editing?.structure])
   const nextUuid = nextStep(goal)?.step_uuid
-  const selected = selectedUuid || nextUuid || ''
+  // On the card path a step opens its tray only when asked for; the old path opens at the step to do next.
+  const selected = cards ? selectedUuid : selectedUuid || nextUuid || ''
+  const landing = selectedUuid || nextUuid || ''
+  const wide = usePanelShown(cards ? panelHost : null)
   const current = goal.current_stage_uuid
   const mover = useMoveToStage(goal, viewer.token, color)
   const learner = perspective === 'learner'
@@ -96,9 +109,9 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
 
   // Open at the step asked for, else the one to do next, like a path that starts where you left off.
   React.useEffect(() => {
-    if (!selected) return
+    if (!landing) return
     const frame = window.requestAnimationFrame(() => {
-      const node = document.getElementById(`step-${selected}`)
+      const node = document.getElementById(`step-${landing}`)
       const rect = node?.getBoundingClientRect()
       if (node && rect && (rect.top < 0 || rect.bottom > window.innerHeight)) node.scrollIntoView({ block: 'center' })
     })
@@ -115,8 +128,15 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
 
   const currentIndex = goal.stages.findIndex((stage) => stage.stage_uuid === current)
 
-  return <div data-plan="" style={planVars(color)} className="flex flex-col gap-4">
-    {learner && stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} /> : null}
+  const open = cards && selected ? goalSteps(goal).find((step) => step.step_uuid === selected) : undefined
+  const tray = open ? <StepTray goal={goal} step={open} color={color} wide={wide} menu={<StepMenu step={open} />} onClose={() => onSelect('')}>
+    {open.state === 'locked' ? <LockedBody step={open} onGoTo={goTo} /> : <StepCard goal={goal} step={open} viewer={viewer} perspective={perspective} onOpenActivity={() => openActivity(open)}
+      onAsk={ask && open.state !== 'done' && open.state !== 'waiting' ? () => ask(open) : undefined} />}
+  </StepTray> : null
+  const panel = cards && wide && panelHost ? createPortal(<div data-plan="" style={planVars(color)}>{tray || <GoalOverview goal={goal} orgslug={viewer.orgslug} />}</div>, panelHost) : tray
+
+  return <div data-plan="" style={planVars(color)} className={cn('flex flex-col', cards ? 'gap-2.5' : 'gap-4')}>
+    {learner && stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} chip={cards} /> : null}
     {proposals.goalChanges.map((item) => <GoalChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
     {sections.length ? sections.map((section) => {
       const sectionDone = section.steps.filter((step) => step.state === 'done').length
@@ -129,11 +149,17 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
       const titled = sections.length > 1 || (section.title !== 'Steps' && section.title !== goal.title) || Boolean(editing?.structure)
       // The stage the goal is on sits on a quiet surface of the goal's colour; every stage keeps the same inset so the path lines up.
       return <section key={section.key} id={section.stage ? `goal-stage-${section.stage.stage_uuid}` : undefined} aria-label={section.title} aria-current={active && sections.length > 1 ? 'step' : undefined}
-        className={cn('flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4', active && sections.length > 1 && 'bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]')}>
+        className={cn('flex scroll-mt-24 flex-col', cards ? 'gap-2.5' : 'gap-3 rounded-3xl px-2 py-4 sm:px-4', !cards && active && sections.length > 1 && 'bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]')}>
         {/* The stage being scrolled through, and how many of its steps are done, stay in view (PN-04). */}
-        {section.stage && sections.length > 1 && !cohort ? <PlanStageHeader number={section.index + 1} name={section.title} done={sectionDone} total={section.steps.length}
+        {cards && section.stage && !cohort ? <div className="sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] z-10 -mx-4 bg-background px-4 pb-2.5 pt-1">
+          <PlanStageHeader number={section.index + 1} name={section.title} done={sectionDone} total={section.steps.length} />
+        </div> : null}
+        {!cards && section.stage && sections.length > 1 && !cohort ? <PlanStageHeader number={section.index + 1} name={section.title} done={sectionDone} total={section.steps.length}
           className={cn('sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]', place === 'past' && 'opacity-90')} /> : null}
-        {titled ? <div className="flex items-start justify-between gap-3">
+        {cards ? <StageDivider label={section.stage ? tr('goals.goal_path.stage_n', 'Stage {{number}}', { number: section.index + 1 }) : ''} title={section.title} when={when} quiet={place === 'next'}
+          menu={section.stage ? <StageMenu stage={section.stage} index={section.index} onMakeCurrent={movable && !active ? () => mover.ask(section.stage!) : undefined} /> : null}>
+          {!cohort ? <ScheduleNotes goal={goal} stageUuid={section.stage?.stage_uuid} /> : null}
+        </StageDivider> : titled ? <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {section.stage && sections.length > 1 && !cohort ? null : <h2 className={cn('text-xl font-extrabold tracking-tight', place === 'past' && 'text-foreground/70')}>{section.title}</h2>}
             {when ? <p className="text-sm font-semibold text-muted-foreground">{when}</p> : null}
@@ -145,18 +171,22 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
           </div>
         </div> : null}
         {section.stage ? proposals.stageChanges.filter((item) => item.change.stage_uuid === section.stage!.stage_uuid).map((item) => <StageChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />) : null}
-        {section.steps.length ? <ol className="flex flex-col">
+        {cards && section.steps.length ? <ol className="flex flex-col gap-2.5">
+          {section.steps.map((step) => <GoalStepCard key={step.step_uuid} goal={goal} step={step} viewer={viewer} perspective={perspective} next={step.step_uuid === nextUuid} selected={step.step_uuid === selected}
+            onOpen={() => onSelect(step.step_uuid)} after={<>{!cohort ? <ScheduleNotes goal={goal} stepUuid={step.step_uuid} className="pt-1" /> : null}{proposals.stepChanges.filter((item) => item.change.step_uuid === step.step_uuid).map((item) => <StepChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}</>} />)}
+        </ol> : section.steps.length ? <ol className="flex flex-col">
           {section.steps.map((step, index) => <GoalStepRow key={step.step_uuid} goal={goal} step={step} viewer={viewer} perspective={perspective} selected={step.step_uuid === selected} last={index === section.steps.length - 1}
             onSelect={() => onSelect(step.step_uuid)} onGoTo={goTo} onOpenActivity={() => openActivity(step)} onAsk={ask ? () => ask(step) : undefined}
             menu={<StepMenu step={step} />} aggregate={aggregates?.[step.step_uuid]} body={stepBody?.(step)} stageSaysWhy={waiting && titled}
             after={<>{!cohort ? <ScheduleNotes goal={goal} stepUuid={step.step_uuid} className="pb-1" /> : null}{proposals.stepChanges.filter((item) => item.change.step_uuid === step.step_uuid).map((item) => <StepChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}{rowExtra?.(step, { selected: step.step_uuid === selected })}</>} />)}
-        </ol> : <p className="ml-[72px] text-sm text-muted-foreground">{tr('goals.goal_path.no_steps_here_yet', 'No steps here yet.')}</p>}
-        {section.stage && !cohort ? <StageFinishLine goal={goal} stage={section.stage} number={section.index + 1} canFinish={finisher} color={color} orgslug={viewer.orgslug} token={viewer.token} /> : null}
+        </ol> : <p className={cn('text-sm text-muted-foreground', cards ? 'text-center' : 'ml-[72px]')}>{tr('goals.goal_path.no_steps_here_yet', 'No steps here yet.')}</p>}
+        {cards ? <AddStepButton stageUuid={section.stage?.stage_uuid ?? null} className="ml-0 w-full justify-center rounded-2xl border-[1.5px] border-dashed border-edge" /> : null}
+        {section.stage && !cohort ? <StageFinishLine goal={goal} stage={section.stage} number={section.index + 1} canFinish={finisher} color={color} orgslug={viewer.orgslug} token={viewer.token} cards={cards} /> : null}
         {suggested.length ? <ul aria-label={tr('goals.goal_path.suggested_steps', 'Suggested steps')} className="flex flex-col">
           {suggested.map((item) => <SuggestedStepLine key={item.step.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
         </ul> : null}
         <div className="flex flex-wrap items-center gap-1">
-          <AddStepButton stageUuid={section.stage?.stage_uuid ?? null} />
+          {cards ? null : <AddStepButton stageUuid={section.stage?.stage_uuid ?? null} />}
           {editing?.structure && own && coach.available && !coach.session && !section.steps.length && !suggested.length && section.stage ? <button type="button" onClick={() => void coach.start(`Suggest a few steps for the stage “${section.title}”.`)}
             className="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground"><Sparkles size={14} aria-hidden="true" />{tr('goals.goal_header_actions.plan_with_coach', 'Plan with Coach')}</button> : null}
         </div>
@@ -169,5 +199,23 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
     <AddStageButton />
     {mover.sheet}
     {!cohort ? <FinishSection goal={goal} token={viewer.token} color={color} orgslug={viewer.orgslug} badge={badge} /> : null}
+    {panel}
+  </div>
+}
+
+/** Where a stage starts on the card path: its place and name between two lines, with its date and notes under them. */
+function StageDivider({ label, title, when, quiet, menu, children }: { label: string; title: string; when: string; quiet: boolean; menu?: React.ReactNode; children?: React.ReactNode }) {
+  return <div className="flex flex-col items-center gap-1 pb-1.5 pt-4">
+    <div className="relative flex w-full items-center gap-3">
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      <h2 className={cn('grid justify-items-center gap-0.5 text-center', quiet ? 'text-muted-foreground' : 'text-foreground')}>
+        {label ? <span className="text-xs font-extrabold uppercase leading-4 tracking-[0.04em] text-muted-foreground">{label}</span> : null}
+        <span className="text-[13px] font-semibold leading-[18px] tracking-[-0.02em]">{title}</span>
+      </h2>
+      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      {menu ? <span className="absolute right-0">{menu}</span> : null}
+    </div>
+    {when ? <p className="text-xs font-medium text-muted-foreground">{when}</p> : null}
+    {children}
   </div>
 }

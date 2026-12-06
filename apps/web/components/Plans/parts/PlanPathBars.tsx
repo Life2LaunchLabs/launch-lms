@@ -1,30 +1,33 @@
 'use client'
 
-import { CaretUp, Flag, Medal } from '@phosphor-icons/react'
+import { CaretDown, CaretUp, Flag, Medal } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
-import { PLAN_EDGE, PLAN_FACE, PLAN_FACE_INK } from './planShades'
+import { PLAN_ACCENT, PLAN_SOFT } from './planShades'
 
 /**
- * D-2 Plan stage header: the sticky header for the stage you're scrolled to, filled with the plan's color. The
- * progress line counts done steps; the tile opens the stage's details. Make it sticky where it is placed.
+ * D-2 Plan stage header: the sticky header for the stage you're scrolled to, a soft tint of the plan's color under
+ * the plan header (D-33). The progress line counts done steps; the tile opens the stage's details. Make it sticky
+ * where it is placed.
  */
-export function PlanStageHeader({ number, name, done, total, onDetails, className }: {
+export function PlanStageHeader({ number, name, done, total, onDetails, label, className }: {
   number: number
   name: string
   done: number
   total: number
   onDetails?: () => void
+  /** The stage's own word for its place, such as "Semester 1"; "Stage {{number}}" by default. */
+  label?: string
   className?: string
 }) {
-  return <div className={cn('flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3', className)} style={{ background: PLAN_FACE, color: PLAN_FACE_INK, boxShadow: `0 4px 0 ${PLAN_EDGE}` }}>
+  return <div className={cn('flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3', className)} style={{ background: PLAN_SOFT }}>
     <div className="grid min-w-0 flex-1 gap-0.5">
-      <p className="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]">{tr('plans.stage_header.progress', 'Stage {{number}} · {{done}} of {{total}} done', { number, done, total })}</p>
-      <h2 className="truncate text-lg font-bold leading-6 tracking-[-0.02em]">{name}</h2>
+      <p className="truncate text-xs font-extrabold uppercase leading-4 tracking-[0.04em]" style={{ color: PLAN_ACCENT }}>{label ? tr('plans.stage_header.progress_named', '{{label}} · {{done}} of {{total}} done', { label, done, total }) : tr('plans.stage_header.progress', 'Stage {{number}} · {{done}} of {{total}} done', { number, done, total })}</p>
+      <h2 className="truncate text-lg font-bold leading-6 tracking-[-0.02em] text-foreground">{name}</h2>
     </div>
     {onDetails ? <button type="button" onClick={onDetails} aria-label={tr('plans.stage_header.details', 'Stage details')}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/20 transition-colors hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">
-      <Flag size={24} weight="bold" aria-hidden="true" />
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-card transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2" style={{ color: PLAN_ACCENT }}>
+      <Flag size={20} weight="bold" aria-hidden="true" />
     </button> : null}
   </div>
 }
@@ -41,13 +44,14 @@ export function FinishStageBar({ number, ready, onFinish, finishing = false, cla
 
 /**
  * D-4 Up chip: shows once you've scrolled past steps that need you (sent back, or due within 3 days) and counts
- * them; tapping scrolls back to the first one.
+ * them; tapping scrolls back to the first one. `down` points it the other way, for steps still below the screen.
  */
-export function UpChip({ count, onClick, className }: { count: number; onClick?: () => void; className?: string }) {
+export function UpChip({ count, onClick, down = false, className, ...rest }: { count: number; onClick?: () => void; down?: boolean; className?: string; 'data-needs-you'?: string }) {
   if (count < 1) return null
-  return <button type="button" onClick={onClick}
+  const Caret = down ? CaretDown : CaretUp
+  return <button type="button" onClick={onClick} {...rest}
     className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card py-2 pl-2.5 pr-3.5 text-[13px] font-semibold leading-[18px] tracking-[-0.02em] text-late shadow-[0_3px_0_hsl(var(--border)/0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-late', className)}>
-    <CaretUp size={24} weight="bold" aria-hidden="true" />
+    <Caret size={18} weight="bold" aria-hidden="true" />
     {count === 1 ? tr('plans.up_chip.one', '1 step needs you') : tr('plans.up_chip.many', '{{count}} steps need you', { count })}
   </button>
 }

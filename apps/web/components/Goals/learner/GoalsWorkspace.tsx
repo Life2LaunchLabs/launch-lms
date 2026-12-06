@@ -8,11 +8,12 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/r
 import { useHub } from '@components/Hub/HubContext'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
-import ContentPageHeader from '@components/Objects/StyledElements/Headers/ContentPageHeader'
 import GoalSwitcher from './GoalSwitcher'
 import { Button } from '@components/ui/button'
 import { Reveal, Skeleton } from '@components/ui/skeleton'
-import GoalsHome, { AddToPhase, PhaseHeading } from '@components/Goals/home/GoalsHome'
+import GoalsHome from '@components/Goals/home/GoalsHome'
+import { PlanHeader } from '@components/Plans/parts'
+import { Tx } from '@components/Utils/useContentTranslation'
 import useGoalCoachSession from '@components/Goals/edit/useGoalCoachSession'
 import { GoalEditingProvider } from '@components/Goals/edit/GoalEditing'
 import { GoalChatProvider } from '@components/Goals/chat/GoalChat'
@@ -26,8 +27,8 @@ import { swrFetcher } from '@services/utils/ts/requests'
 import { planJoiningApi, type HandedPlan } from '@services/goals/planJoining'
 import GoalPath from './GoalPath'
 import GoalHeaderActions from './GoalHeaderActions'
-import { GoalCarousel, GoalHeaderCard, summaryHeader, type HeaderGoal } from './GoalHeader'
-import { phaseOfGoal, phaseTimes } from './phases'
+import { goalSource, summaryHeader, type HeaderGoal } from './GoalHeader'
+import { phaseOfGoal } from './phases'
 import { GoalPathSkeleton } from './GoalStepRow'
 import useGoalColors from './useGoalColors'
 import useStartGoal, { launchPath } from './useStartGoal'
@@ -61,6 +62,7 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   const viewerUserId = session?.data?.user?.id !== undefined ? Number(session.data.user.id) : undefined
   const [selectedUuid, setSelectedUuid] = React.useState(initialGoalUuid || '')
   const [selectedStepUuid, setSelectedStepUuid] = React.useState('')
+  const [panelHost, setPanelHost] = React.useState<HTMLElement | null>(null)
   useCoachCatchUp(token)
 
   // Coach's "Start a goal" lands here; the learner sets the goal up in the launch flow.
@@ -185,32 +187,6 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   const celebrating = Boolean(goal && isSubject && home?.celebrations?.includes(goal.goal_uuid))
   const color = getGoalColor(selectedUuid)
 
-  // The strip over an open goal: its header among the other goals of its phase.
-  let strip: React.ReactNode = null
-  if (selectedUuid && !celebrating && !detailError && header) {
-    const card = <div data-plan="" style={planVars(color)} className="h-full">
-      <GoalHeaderCard goal={header} done={goal ? goal.progress.done : summary?.progress.done || 0} total={goal ? goal.progress.total : summary?.progress.total || 0} pending={!goal}
-        actions={goal ? <GoalHeaderActions orgslug={orgslug} goal={goal} badge={badge} token={token} onBack={clear} coachWorking={Boolean(coach.session)} onEndCoach={() => void coach.end()}
-          onPlanWithCoach={coach.available && goal.ownership === 'personal' && can(goal, 'delete_plan') && can(goal, 'edit_structure') && !coach.session ? () => void coach.start() : undefined} /> : null} />
-    </div>
-    // The open goal among the other goals of its phase, under the phase's name. Only the learner's
-    // own goals sit in their phases; a goal they help with stands alone.
-    const phaseId = life && isSubject ? phaseOfGoal(life, selectedUuid) : null
-    const phase = phaseId ? phaseTimes(life).find((item) => item.phase.id === phaseId) : undefined
-    const phaseGoals = phase ? stripGoals.filter((item) => phaseOfGoal(life, item.goal_uuid) === phaseId) : []
-    strip = phase ? <section aria-label={tr('goals.goals_workspace.goals_for_title', 'Goals for {{title}}', { title: phase.phase.title })} className="flex flex-col gap-3">
-      <PhaseHeading group={{ title: phase.phase.title, when: phase.when, starts: phase.starts }}>
-        <span className="text-sm text-muted-foreground">{phaseGoals.length === 1 ? tr('goals.goals_workspace.1_goal', '1 goal') : `${phaseGoals.length} goals`}</span>
-      </PhaseHeading>
-      <GoalCarousel goals={phaseGoals} activeUuid={selectedUuid} getGoalColor={getGoalColor} choose={choose} onIntent={prefetch}>{card}</GoalCarousel>
-      {phaseGoals.length < 2 ? <AddToPhase orgslug={orgslug} onCreate={() => void startGoal(phaseId)} creating={startingGoal} /> : null}
-    </section> : !life?.phases?.length
-      ? <GoalCarousel goals={stripGoals} activeUuid={selectedUuid} getGoalColor={getGoalColor} choose={choose} onIntent={prefetch}>{card}</GoalCarousel>
-      : card
-  } else if (selectedUuid && !detailError && !ready) {
-    strip = <Skeleton className="h-52 rounded-3xl" />
-  }
-
   // A goal of the learner's own goes back to its phase; one they help with goes back to Plans.
   const backPhase = life && isSubject && selectedUuid ? life.phases.find((item) => item.id === phaseOfGoal(life, selectedUuid)) : undefined
 
@@ -222,25 +198,47 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
     let body: React.ReactNode = null
     if (!goal) { /* the placeholder shows until it arrives */ }
     else if (celebrating) { /* the story opens; the placeholder shows until it does */ }
-    else body = <GoalPath goal={goal} color={color} badge={badge} selectedUuid={selectedStepUuid} onSelect={setSelectedStepUuid}
+    else body = <GoalPath cards panelHost={panelHost} goal={goal} color={color} badge={badge} selectedUuid={selectedStepUuid} onSelect={setSelectedStepUuid}
       own={goal.ownership === 'personal' && can(goal, 'delete_plan')} viewer={{ orgslug, token, viewerUserId }}
       perspective={!isSubject && can(goal, 'complete_restricted_objectives') ? 'staff' : 'learner'} />
     content = <Reveal ready={ready} fallback={<GoalPathSkeleton />}>{body}</Reveal>
   }
 
+  const backToPhase = backPhase ? () => router.push(getUriWithOrg(orgslug, routePaths.org.phase(backPhase.id))) : undefined
+  const providers = (children: React.ReactNode) => <LayoutGroup id="plans">
+    <GoalEditingProvider goal={goal} token={token} color={color} setColor={isSubject && goal ? (next: string) => setGoalColor(goal.goal_uuid, next) : undefined}>
+      <GoalChatProvider scope={{ goal }} token={token} orgslug={orgslug}>{children}</GoalChatProvider>
+    </GoalEditingProvider>
+  </LayoutGroup>
+  const coachBar = goal && goal.ownership === 'personal' && goal.status === 'active' && viewerUserId !== undefined && goal.owner?.id === viewerUserId && !celebrating ? <GoalCoachBar goalUuid={goal.goal_uuid} token={token} /> : null
+
+  // One goal (DEV-323): the plan header (D-33) over a centered column of its steps; on a wide screen the right panel
+  // holds the open step's tray, or the goal at a glance.
+  if (selectedUuid) return <GeneralWrapperStyled wide>
+    <main className="-m-6 lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="min-w-0 pb-16">
+        <div data-plan="" style={planVars(color)}>
+          {header ? <PlanHeader eyebrow={backPhase?.title || goalSource(header)} title={header.organization ? <Tx text={header.title} /> : header.title}
+            onBack={backToPhase || clear} backLabel={tr('goals.goals_workspace.back_to', 'Back to {{title}}', { title: backPhase ? backPhase.title : tr('lit.goals_workspace.plans', 'Plans') })}
+            end={<GoalSwitcher round goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase} onBackToPhase={backToPhase} />} />
+            : <Skeleton className="h-[104px] rounded-none sm:h-[112px]" />}
+        </div>
+        {providers(<div className="mx-auto flex w-full max-w-[592px] flex-col gap-3 px-4 pt-3">
+          {goal && !celebrating ? <GoalHeaderActions onPage orgslug={orgslug} goal={goal} badge={badge} token={token} onBack={clear} coachWorking={Boolean(coach.session)} onEndCoach={() => void coach.end()}
+            onPlanWithCoach={coach.available && goal.ownership === 'personal' && can(goal, 'delete_plan') && can(goal, 'edit_structure') && !coach.session ? () => void coach.start() : undefined} /> : null}
+          {coachBar}
+          {content}
+        </div>)}
+      </div>
+      <aside ref={setPanelHost} aria-label={tr('goals.goals_workspace.goal_panel', 'Goal panel')} className="hidden border-l border-border bg-card lg:sticky lg:top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] lg:block lg:h-[calc(100dvh-var(--test-persona-bar-h,0px)-var(--join-banner-h,0px))] lg:self-start lg:overflow-y-auto" />
+    </main>
+  </GeneralWrapperStyled>
+
   return <GeneralWrapperStyled>
     <main className="pb-16">
-      {selectedUuid
-        ? <ContentPageHeader orgslug={orgslug} backLabel={backPhase ? backPhase.title : tr('lit.goals_workspace.plans', 'Plans')} onBack={backPhase ? () => router.push(getUriWithOrg(orgslug, routePaths.org.phase(backPhase.id))) : clear} compactBottomMargin
-          actions={<GoalSwitcher goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase}
-            onBackToPhase={backPhase ? () => router.push(getUriWithOrg(orgslug, routePaths.org.phase(backPhase.id))) : undefined} />} />
-        : <h1 className="sr-only">{tr('goals.goals_workspace.plans', 'Plans')}</h1>}
-      <LayoutGroup id="plans">
-        <GoalEditingProvider goal={goal} token={token} color={color} setColor={isSubject && goal ? (next: string) => setGoalColor(goal.goal_uuid, next) : undefined}>
-        <GoalChatProvider scope={{ goal }} token={token} orgslug={orgslug}>
-        {selectedUuid ? null : <PersonalEmailPrompt />}
-        {strip}
-        {goal && goal.ownership === 'personal' && goal.status === 'active' && viewerUserId !== undefined && goal.owner?.id === viewerUserId && !celebrating ? <GoalCoachBar goalUuid={goal.goal_uuid} token={token} /> : null}
+      <h1 className="sr-only">{tr('goals.goals_workspace.plans', 'Plans')}</h1>
+      {providers(<>
+        <PersonalEmailPrompt />
         {/* Clips the swipe between views at the page edges, not the content edges, so full-width bands still reach them. */}
         <div className="relative -mx-6 mt-8 overflow-x-clip px-6">
           <AnimatePresence initial={false} mode="popLayout" custom={motionState}>
@@ -249,9 +247,7 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
             </motion.div>
           </AnimatePresence>
         </div>
-        </GoalChatProvider>
-        </GoalEditingProvider>
-      </LayoutGroup>
+      </>)}
     </main>
   </GeneralWrapperStyled>
 }
