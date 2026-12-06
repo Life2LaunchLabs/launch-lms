@@ -12,8 +12,8 @@ import { connectKeys } from '@services/connect/connect'
 import type { Goal } from '@services/goals/types'
 import { goalChat, makeGoal } from './fixtures'
 
-// The learner's goal page look (DEV-323): D-1 cards, the soft D-2 stage header over each stage's divider, the
-// D-3 finish bar. The PN rules DEV-293 built still hold on it.
+// The learner's goal page look (DEV-323): D-1 cards, each stage's D-2 divider sticking under the pinned plan header,
+// the D-3 finish bar. The PN rules DEV-293 built still hold on it.
 
 const router = { back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {} }
 beforeAll(() => setSystemTime(new Date('2026-10-19T12:00:00Z')))
@@ -57,12 +57,15 @@ test('pn52 waiting on review says who is reviewing on the card', () => {
   expect(text(render(goal))).toContain('Ms. Rivera is reviewing')
 })
 
-test('pn04 each stage keeps a soft sticky header counting its done steps, over a divider naming it', () => {
+test('pn04 each stage divider sticks under the plan header, with no separate stage card', () => {
   const html = render(makeGoal())
-  expect(text(html)).toContain('Stage 2 · 0 of 4 done Apply')
-  expect(html).toContain('color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))')
-  expect(html).toContain('class="sticky')
+  // The divider names the stage and sticks below the pinned header; the stage card and its count are gone.
   expect(text(html)).toContain('Stage 2 Apply')
+  expect(html).toContain('data-stage-divider="" class="pb-1.5 pt-[18px] sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+var(--plan-header-h,0px))]')
+  expect(text(html)).not.toContain('of 4 done')
+  expect(html).not.toContain('rounded-2xl py-3 pl-4 pr-3')
+  // The stage's count is still there to read, on its finish bar (PN-04 with PN-40).
+  expect(text(html)).toContain('Finish stage 2 4 steps to go')
 })
 
 test('pn40 a stage finishes from the D-3 bar, disabled until its steps are done', () => {

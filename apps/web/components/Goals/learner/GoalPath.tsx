@@ -15,7 +15,7 @@ import useGoalCoachSession from '@components/Goals/edit/useGoalCoachSession'
 import { planContext } from '@services/hub/coachRooms'
 import { useGoalProposals } from '@components/Goals/edit/useGoalProposals'
 import { cn } from '@/lib/utils'
-import { PlanStageHeader } from '@components/Plans/parts'
+import { PlanStageDivider, PlanStageHeader } from '@components/Plans/parts'
 import { nextStep } from './upNext'
 import { shortDate } from '../path/stepText'
 import { canMoveStages, FinishSection, ScheduleNotes, useMoveToStage } from './GoalStages'
@@ -72,8 +72,8 @@ type GoalPathProps = {
   // eslint-disable-next-line no-unused-vars
   stepBody?: (step: Step) => React.ReactNode
   /**
-   * The learner's goal page look (DEV-323): D-1 step cards that open a tray, a soft sticky stage header over each
-   * stage's divider, and the finish bar. Without it the path keeps its nodes and opens steps in place.
+   * The learner's goal page look (DEV-323): D-1 step cards that open a tray, each stage's divider sticking under the
+   * pinned plan header (D-2), and the finish bar. Without it the path keeps its nodes and opens steps in place.
    */
   cards?: boolean
   /** Where the right panel goes on a wide screen, when the page has one: the open step's tray, else the goal at a glance. */
@@ -113,7 +113,9 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
     const frame = window.requestAnimationFrame(() => {
       const node = document.getElementById(`step-${landing}`)
       const rect = node?.getBoundingClientRect()
-      if (node && rect && (rect.top < 0 || rect.bottom > window.innerHeight)) node.scrollIntoView({ block: 'center' })
+      // Under the pinned plan header counts as out of sight too.
+      const top = document.querySelector('[data-plan-header]')?.getBoundingClientRect().bottom ?? 0
+      if (node && rect && (rect.top < top || rect.bottom > window.innerHeight)) node.scrollIntoView({ block: 'center' })
     })
     return () => window.cancelAnimationFrame(frame)
     // Only when a goal opens, not after every change to it.
@@ -149,17 +151,20 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
       const titled = sections.length > 1 || (section.title !== 'Steps' && section.title !== goal.title) || Boolean(editing?.structure)
       // The stage the goal is on sits on a quiet surface of the goal's colour; every stage keeps the same inset so the path lines up.
       return <section key={section.key} id={section.stage ? `goal-stage-${section.stage.stage_uuid}` : undefined} aria-label={section.title} aria-current={active && sections.length > 1 ? 'step' : undefined}
-        className={cn('flex scroll-mt-24 flex-col', cards ? 'gap-2.5' : 'gap-3 rounded-3xl px-2 py-4 sm:px-4', !cards && active && sections.length > 1 && 'bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]')}>
-        {/* The stage being scrolled through, and how many of its steps are done, stay in view (PN-04). */}
-        {cards && section.stage && !cohort ? <div className="sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] z-10 -mx-4 bg-background px-4 pb-2.5 pt-1">
-          <PlanStageHeader number={section.index + 1} name={section.title} done={sectionDone} total={section.steps.length} />
-        </div> : null}
+        className={cn('flex', cards ? 'scroll-mt-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+var(--plan-header-h,0px))]' : 'scroll-mt-24', 'flex-col', cards ? 'gap-2.5' : 'gap-3 rounded-3xl px-2 py-4 sm:px-4', !cards && active && sections.length > 1 && 'bg-[color-mix(in_srgb,var(--plan-face)_9%,transparent)]')}>
         {!cards && section.stage && sections.length > 1 && !cohort ? <PlanStageHeader number={section.index + 1} name={section.title} done={sectionDone} total={section.steps.length}
           className={cn('sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)]', place === 'past' && 'opacity-90')} /> : null}
-        {cards ? <StageDivider label={section.stage ? tr('goals.goal_path.stage_n', 'Stage {{number}}', { number: section.index + 1 }) : ''} title={section.title} when={when} quiet={place === 'next'}
-          menu={section.stage ? <StageMenu stage={section.stage} index={section.index} onMakeCurrent={movable && !active ? () => mover.ask(section.stage!) : undefined} /> : null}>
-          {!cohort ? <ScheduleNotes goal={goal} stageUuid={section.stage?.stage_uuid} /> : null}
-        </StageDivider> : titled ? <div className="flex items-start justify-between gap-3">
+        {/* The stage being scrolled through stays in view under the plan header (D-2); its count went to the plan
+            header's progress line and the finish stage bar (PN-04). */}
+        {cards ? <>
+          <PlanStageDivider label={section.stage ? tr('goals.goal_path.stage_n', 'Stage {{number}}', { number: section.index + 1 }) : ''} name={section.title} quiet={place === 'next'}
+            end={section.stage ? <StageMenu stage={section.stage} index={section.index} onMakeCurrent={movable && !active ? () => mover.ask(section.stage!) : undefined} /> : null}
+            className={section.stage ? 'sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+var(--plan-header-h,0px))] z-10 -mx-4 bg-background px-4' : undefined} />
+          <div className="-mt-1.5 flex flex-col items-center gap-1 empty:hidden">
+            {when ? <p className="text-xs font-medium text-muted-foreground">{when}</p> : null}
+            {!cohort ? <ScheduleNotes goal={goal} stageUuid={section.stage?.stage_uuid} /> : null}
+          </div>
+        </> : titled ? <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {section.stage && sections.length > 1 && !cohort ? null : <h2 className={cn('text-xl font-extrabold tracking-tight', place === 'past' && 'text-foreground/70')}>{section.title}</h2>}
             {when ? <p className="text-sm font-semibold text-muted-foreground">{when}</p> : null}
@@ -203,19 +208,3 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   </div>
 }
 
-/** Where a stage starts on the card path: its place and name between two lines, with its date and notes under them. */
-function StageDivider({ label, title, when, quiet, menu, children }: { label: string; title: string; when: string; quiet: boolean; menu?: React.ReactNode; children?: React.ReactNode }) {
-  return <div className="flex flex-col items-center gap-1 pb-1.5 pt-4">
-    <div className="relative flex w-full items-center gap-3">
-      <span aria-hidden="true" className="h-px flex-1 bg-border" />
-      <h2 className={cn('grid justify-items-center gap-0.5 text-center', quiet ? 'text-muted-foreground' : 'text-foreground')}>
-        {label ? <span className="text-xs font-extrabold uppercase leading-4 tracking-[0.04em] text-muted-foreground">{label}</span> : null}
-        <span className="text-[13px] font-semibold leading-[18px] tracking-[-0.02em]">{title}</span>
-      </h2>
-      <span aria-hidden="true" className="h-px flex-1 bg-border" />
-      {menu ? <span className="absolute right-0">{menu}</span> : null}
-    </div>
-    {when ? <p className="text-xs font-medium text-muted-foreground">{when}</p> : null}
-    {children}
-  </div>
-}

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { ListChecks } from '@phosphor-icons/react'
 import { planVars } from '@components/Goals/planColors'
-import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PLAN_HEADER_BUTTON, PlanHeader, PlanStageHeader, PlanStepCard, StepPartRow, UpChip, type PlanStepState, type StepPartKind } from '.'
+import { ActionToast, AddPartChip, FinishStageBar, OutcomeRow, PLAN_HEADER_BUTTON, PlanHeader, PlanStageDivider, PlanStageHeader, PlanStepCard, StepPartRow, UpChip, type PlanStepState, type StepPartKind } from '.'
 
 type SpecimenFrame = (props: { title: string; source: string; children: ReactNode }) => ReactNode // eslint-disable-line no-unused-vars
 
@@ -22,9 +22,11 @@ export default function PlanPartsSpecimens({ Specimen }: { Specimen: SpecimenFra
         <div data-plan="" style={planVars('teal')} className="grid max-w-[358px] content-start gap-4"><p className="text-xs font-semibold text-muted-foreground">In a teal plan</p><PlanStepCard state="up-next" title="Visit a college fair" meta="Photo · Note" onOpen={() => {}} /><PlanStepCard state="has-parts" title="Draft your resume" meta="Resume" onOpen={() => {}} /></div>
       </div>
     </Specimen>
-    <Specimen title="Plan stage header (D-2), finish stage bar (D-3) and up chip (D-4)" source={`${base}PlanPathBars.tsx`}>
+    <Specimen title="Stage divider (D-2), finish stage bar (D-3) and up chip (D-4)" source={`${base}PlanPathBars.tsx`}>
       <div className="grid max-w-[358px] gap-5">
-        <PlanStageHeader number={1} name="Pick my piece" done={2} total={4} onDetails={() => {}} />
+        <PlanStageDivider label="Stage 1" name="Get ready" />
+        <PlanStageDivider label="Semester 2" name="Get some experience" quiet />
+        <p className="text-xs font-semibold text-muted-foreground">The staff path's stage header</p>
         <div data-plan="" style={planVars('pink')}><PlanStageHeader number={2} name="Make it real" done={0} total={3} onDetails={() => {}} /></div>
         <FinishStageBar number={1} ready={false} />
         <FinishStageBar number={1} ready onFinish={() => {}} />
@@ -33,9 +35,9 @@ export default function PlanPartsSpecimens({ Specimen }: { Specimen: SpecimenFra
     </Specimen>
     <Specimen title="Plan header (D-33)" source={`${base}PlanHeader.tsx`}>
       <div className="grid max-w-[560px] gap-4">
-        <div data-plan="" style={planVars('purple')} className="overflow-hidden rounded-2xl"><PlanHeader eyebrow="Senior year" title="Get ready for the senior art show" onBack={() => {}} backLabel="Back to Senior year"
+        <div data-plan="" style={planVars('purple')} className="overflow-hidden rounded-2xl"><PlanHeader eyebrow="Senior year" title="Get ready for the senior art show" onBack={() => {}} backLabel="Back to Senior year" progress={{ done: 5, total: 11 }}
           end={<button type="button" className={PLAN_HEADER_BUTTON} aria-label="Your goals"><ListChecks size={24} weight="bold" aria-hidden="true" /></button>} /></div>
-        <div data-plan="" style={planVars('teal')} className="overflow-hidden rounded-2xl"><PlanHeader title="Career Pathways · 10th grade" onBack={() => {}} /></div>
+        <div data-plan="" style={planVars('teal')} className="overflow-hidden rounded-2xl"><PlanHeader title="Career Pathways · 10th grade" onBack={() => {}} progress={{ done: 0, total: 9 }} /></div>
       </div>
     </Specimen>
     <Specimen title="Step part row (D-5), add a part chip (D-6) and outcome row (D-7)" source={`${base}StepTrayParts.tsx`}>

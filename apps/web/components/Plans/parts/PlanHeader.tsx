@@ -11,10 +11,11 @@ export const PLAN_HEADER_BUTTON = 'grid h-10 w-10 shrink-0 place-items-center ro
 
 /**
  * D-33 Plan header: a band in the plan's color with soft round shapes, the phase name small over the goal's title,
- * a round back-to-phase button on the left and a slot on the right for the plan switcher. No progress bar: progress
- * lives in the stage header (D-2). 104 high on phones, 112 on wider screens, across the column it heads.
+ * a round back-to-phase button on the left and a slot on the right for the plan switcher. The plan's progress runs as a
+ * thin line along its bottom edge: a faint white track, the done part solid white. 104 high on phones, 112 on wider
+ * screens, across the column it heads. The goal page pins it while the path scrolls under it.
  */
-export function PlanHeader({ eyebrow, title, onBack, backLabel, end, className }: {
+export function PlanHeader({ eyebrow, title, onBack, backLabel, end, progress, className }: {
   /** The phase the goal sits in, shown small over the title. */
   eyebrow?: string
   title: ReactNode
@@ -23,8 +24,11 @@ export function PlanHeader({ eyebrow, title, onBack, backLabel, end, className }
   backLabel?: string
   /** The round button on the right, usually the plan switcher. */
   end?: ReactNode
+  /** Steps done of all steps, drawn as the line along the bottom edge. Left out, no line. */
+  progress?: { done: number; total: number }
   className?: string
 }) {
+  const percent = progress && progress.total > 0 ? Math.min(100, Math.round((progress.done * 100) / progress.total)) : 0
   return <header data-plan-header="" className={cn('relative isolate flex h-[104px] items-center gap-3 overflow-hidden px-4 sm:h-[112px] sm:px-6', className)} style={{ background: PLAN_FACE, color: PLAN_FACE_INK }}>
     <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-[115px] -z-10 size-[150px] rounded-full bg-white opacity-[0.14]" />
     <span aria-hidden="true" className="pointer-events-none absolute -left-[105px] top-[19px] -z-10 size-[110px] rounded-full bg-white opacity-10" />
@@ -35,5 +39,10 @@ export function PlanHeader({ eyebrow, title, onBack, backLabel, end, className }
       <h1 className="line-clamp-2 text-lg font-bold leading-[1.2] tracking-[-0.01em]">{title}</h1>
     </div>
     {end || <span className="w-10 shrink-0" />}
+    {progress ? <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+      aria-label={tr('plans.plan_header.progress', '{{done}} of {{total}} steps done', { done: progress.done, total: progress.total })}
+      className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
+      <span className="block h-full rounded-r-[2px] bg-white transition-[width] duration-500" style={{ width: `${percent}%` }} />
+    </div> : null}
   </header>
 }

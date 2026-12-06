@@ -37,7 +37,7 @@ from src.db.goal_sharing import PlanCollaborator
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services.users.names import shown_name
-from src.services.goals import access, check_ins, completion, given_by, own_steps, phase_steps, portfolio_steps, references, retired, schedule, school_steps, stage_finish
+from src.services.goals import access, check_ins, completion, given_by, own_steps, phase_steps, portfolio_steps, references, retired, schedule, school_steps, stage_finish, up_next
 from src.services.badges.definition import goal_badge
 from src.services.goals.coach_notes import note_counts
 from src.services.goals.availability import availability, node_state, ordered_steps
@@ -185,30 +185,6 @@ def _waiting_review(db: Session, goal_ids: list[int]) -> dict[int, int]:
     ).group_by(GoalStep.goal_id)).all()}
 
 
-def _next_steps(db: Session, goal_ids: list[int]) -> dict[int, str]:
-    """Each goal's first step still on the learner, in goal order (what a goal row says comes next).
-
-    Done steps and steps handed in and waiting on review are past the learner, so neither is next (DEV-208).
-    """
-    if not goal_ids:
-        return {}
-    steps = db.exec(select(GoalStep).where(GoalStep.goal_id.in_(goal_ids))).all()  # type: ignore[union-attr]
-    if not steps:
-        return {}
-    stages = db.exec(select(GoalStage).where(GoalStage.goal_id.in_(goal_ids))).all()  # type: ignore[union-attr]
-    done = set(db.exec(select(StepProgress.step_id).where(
-        StepProgress.step_id.in_([step.id for step in steps]), StepProgress.status.in_([*DONE_STEP_STATUSES, StepStatus.SUBMITTED.value]),  # type: ignore[union-attr, attr-defined]
-    )).all())
-    result: dict[int, str] = {}
-    for goal_id in goal_ids:
-        mine = [step for step in steps if step.goal_id == goal_id]
-        for step in ordered_steps([stage for stage in stages if stage.goal_id == goal_id], mine):
-            if step.id not in done:
-                result[goal_id] = step.title
-                break
-    return result
-
-
 def _percent(done: int, total: int) -> int:
     return round(done * 100 / total) if total else 0
 
@@ -265,7 +241,7 @@ def list_my_goals(db: Session, current_user: PublicUser, include_finished: bool 
     goals = db.exec(statement.order_by(Goal.id)).all()  # type: ignore[arg-type]
     counts = _done_total(db, [int(goal.id) for goal in goals])  # type: ignore[arg-type]
     notes = note_counts(db, current_user.id, [int(goal.id) for goal in goals])  # type: ignore[arg-type]
-    upcoming = _next_steps(db, [int(goal.id) for goal in goals if goal.status != GoalStatus.FINISHED])  # type: ignore[arg-type]
+    upcoming = up_next.next_steps(db, [int(goal.id) for goal in goals if goal.status != GoalStatus.FINISHED])  # type: ignore[arg-type]
     handed_in = _waiting_review(db, [int(goal.id) for goal in goals])  # type: ignore[arg-type]
     result = []
     for goal in goals:
