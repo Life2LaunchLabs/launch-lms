@@ -16,10 +16,13 @@ const KIND_ICONS: Record<string, Icon> = { step: ClipboardText, activity: Sparkl
 
 const atNoon = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`)
 
-/** "Fri" for a day in the coming week, else "Thu, Feb 12". */
+/** "today", "tomorrow" or "yesterday" near today (DEV-331), "Fri" for a day in the coming week, else "Thu, Feb 12". */
 export function dayName(date: string, today = new Date()): string {
   const day = atNoon(date)
   const days = Math.round((day.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime()) / 86_400_000)
+  if (days === 0) return tr('goals.phase_goals.today', 'today')
+  if (days === 1) return tr('goals.phase_goals.tomorrow', 'tomorrow')
+  if (days === -1) return tr('goals.phase_goals.yesterday', 'yesterday')
   return Math.abs(days) < 7 ? day.toLocaleDateString(undefined, { weekday: 'short' }) : day.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
