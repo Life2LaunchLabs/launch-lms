@@ -524,15 +524,15 @@ async def extract_hub_memory_candidates(
     db_session: Session | None = None,
 ) -> tuple[list[dict], str | None]:
     """Return bounded structured proposals; application services validate before writing."""
-    remember = re.match(r"^\s*(?:please\s+)?remember(?:\s+that)?\s+(.+)$", user_content, re.I | re.S)
-    if remember:
+    # The lead-in ("Please remember this:", "remember that", "Forget:") is not part of the fact (DEV-325).
+    command = re.match(r"^\s*(?:please[\s,]+)?(remember|forget)\b(?:\s+(?:this|that)\b)?\s*[:,\u2013\u2014-]?\s*(\S.*)$", user_content, re.I | re.S)
+    if command and command.group(1).lower() == "remember":
         return ([{
             "action": "create", "category": "background",
-            "content": remember.group(1).strip(), "explicit": True,
+            "content": command.group(2).strip(), "explicit": True,
         }], "explicit")
-    forget = re.match(r"^\s*(?:please\s+)?forget(?:\s+that)?\s+(.+)$", user_content, re.I | re.S)
-    if forget:
-        terms = _grounding_terms(forget.group(1))
+    if command:
+        terms = _grounding_terms(command.group(2))
         ranked = sorted(
             existing_memories,
             key=lambda item: -len(terms & _grounding_terms(str(item.get("content") or ""))),

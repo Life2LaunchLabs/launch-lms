@@ -427,6 +427,28 @@ async def test_memory_extraction_supports_explicit_commands_and_structured_provi
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("message_text", [
+    "Please remember this: I work weekends as a cashier at Pizza Palace.",
+    "remember that I work weekends as a cashier at Pizza Palace.",
+    "Remember: I work weekends as a cashier at Pizza Palace.",
+    "Please, remember this - I work weekends as a cashier at Pizza Palace.",
+])
+async def test_explicit_memory_drops_the_lead_in(message_text):
+    """DEV-325: "remember this:" and friends are not saved as part of the fact."""
+    explicit, model = await extract_hub_memory_candidates(message_text, [], "safe-user", FakeMemoryProvider())
+    assert model == "explicit"
+    assert explicit[0]["content"] == "I work weekends as a cashier at Pizza Palace."
+
+
+@pytest.mark.asyncio
+async def test_forget_command_drops_the_lead_in():
+    memories = [{"memory_uuid": "m1", "category": "background", "content": "I work weekends at Pizza Palace"}]
+    candidates, _ = await extract_hub_memory_candidates("Please forget this: my weekend job at Pizza Palace", memories, "safe-user", FakeMemoryProvider())
+    assert candidates[0]["action"] == "forget"
+    assert candidates[0]["memory_uuid"] == "m1"
+
+
+@pytest.mark.asyncio
 async def test_advisor_requires_membership_and_applies_user_rate_limit(monkeypatch):
     monkeypatch.setattr(hub_advisor, "coach_runtime", lambda *_args: CoachRuntime(True, {"read_portfolio": False, "read_goals": False}, {}))
     membership = []
