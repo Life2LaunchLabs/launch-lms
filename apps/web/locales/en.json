@@ -6812,7 +6812,8 @@
       "talk_to_coach_instead_of": "Talk to Coach instead of typing",
       "stop_response": "Stop response",
       "send_message": "Send message",
-      "length_objects_changed": "{{length}} objects changed"
+      "length_ideas": "Coach has {{length}} ideas for your goal",
+      "one_idea": "Coach has an idea for your goal"
     },
     "hub_memory_notice": {
       "coach_memory_notice": "Coach memory notice",

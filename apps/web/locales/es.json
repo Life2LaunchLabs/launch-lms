@@ -6816,7 +6816,8 @@
       "talk_to_coach_instead_of": "Háblale a Coach en lugar de escribir",
       "stop_response": "Detener respuesta",
       "send_message": "Enviar mensaje",
-      "length_objects_changed": "{{length}} objetos cambiaron"
+      "length_ideas": "Coach tiene {{length}} ideas para tu meta",
+      "one_idea": "Coach tiene una idea para tu meta"
     },
     "hub_memory_notice": {
       "coach_memory_notice": "Aviso de memoria de Coach",
