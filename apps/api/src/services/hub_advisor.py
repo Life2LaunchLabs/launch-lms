@@ -17,6 +17,7 @@ from fastapi import HTTPException, Request
 from sqlmodel import Session
 
 from src.security.org_auth import require_org_membership
+from src.services.coach import resource_fit
 from src.services.coach.app_notes import app_notes_for
 from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
 from src.services.coach.goal_drafts import answer_budget, fallback_reply, forced_tool
@@ -161,7 +162,7 @@ def relevant_advisor_resources(query: str, resources: list[dict]) -> list[dict]:
             (2, f"{str(resource.get('provider_name') or '')[:120]} {str(getattr(resource_type, 'value', resource_type))[:40]}"),
             (1, str(resource.get("description") or "")),
         )]
-        if any(terms for _weight, terms in fields):
+        if resource_fit.fits(query_terms, resource, fields):  # one shared word isn't enough, nor a career for a non-career question (DEV-324)
             candidates.append((resource, fields))
     frequency = Counter(term for _resource, fields in candidates for term in set().union(*(t for _w, t in fields)))
     ranked: list[tuple[float, str, dict]] = []
@@ -170,8 +171,7 @@ def relevant_advisor_resources(query: str, resources: list[dict]) -> list[dict]:
         if public_resource := _public_advisor_resource(resource):
             ranked.append((score, str(resource.get("title") or "")[:200].casefold(), public_resource))
     ranked.sort(key=lambda item: (-item[0], item[1]))
-    floor = ranked[0][0] * MIN_GROUNDING_SCORE_SHARE if ranked else 0
-    return [item[2] for item in ranked if item[0] >= floor][:MAX_GROUNDING_RESOURCES]
+    return [item[2] for item in ranked if item[0] >= ranked[0][0] * MIN_GROUNDING_SCORE_SHARE][:MAX_GROUNDING_RESOURCES]
 
 
 def advisor_resources_for_request(
