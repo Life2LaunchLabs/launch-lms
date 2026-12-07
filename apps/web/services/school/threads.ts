@@ -48,7 +48,11 @@ export interface ThreadStep {
 
 export interface ReviewItem { goal_uuid: string; assignment_uuid: string | null; step_uuid: string; step_key: string | null; title: string; submitted_at: string }
 export interface QuestionItem { message_uuid: string; goal_uuid: string | null; step_uuid: string | null }
-export interface PastDueItem { step_key: string; step_uuid?: string; title: string; due_date: string | null; goal_uuid?: string; assignment_uuid: string; learners?: PersonSummary[] }
+export interface PastDueItem {
+  step_key: string; step_uuid?: string; title: string; due_date: string | null; goal_uuid?: string; assignment_uuid: string; learners?: PersonSummary[]
+  /** In a learner's thread: when staff last nudged them about this step (UTC, no zone). */
+  last_reminded_at?: string | null
+}
 export type ThreadRequest = HelperRequest & { goal_uuid: string }
 
 /** A learner's thread as staff see it; with a staff member it's your direct chat, with no plans. */

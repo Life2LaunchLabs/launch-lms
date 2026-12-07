@@ -155,6 +155,17 @@ def test_learner_thread_is_their_chat_on_this_plan_with_past_due_lines():
         thread = assignment_messages.learner_thread(db, _user(ADMIN), 1, uuid, f"user_{LEARNER}")
         assert [m["body"] for m in thread["messages"] if m["kind"] == "text"] == ["About my essay"]
         assert [(line["step_key"], line["due_date"]) for line in thread["past_due"]] == [("visit", TODAY - timedelta(days=1))]
+        assert thread["past_due"][0]["last_reminded_at"] is None
+        # A nudge sticks: the line says when they were reminded after a reload, and a second nudge says so too (FEED-736, FEED-738).
+        from src.db.goal_templates import StepRemind
+        from src.services.goals import assignment_steps
+
+        sent = assignment_steps.remind(db, _user(ADMIN), 1, uuid, "visit", StepRemind(user_uuids=[f"user_{LEARNER}"]))
+        assert len(sent["reminded"]) == 1
+        reloaded = assignment_messages.learner_thread(db, _user(ADMIN), 1, uuid, f"user_{LEARNER}")["past_due"][0]
+        assert reloaded["last_reminded_at"]
+        again = assignment_steps.remind(db, _user(ADMIN), 1, uuid, "visit", StepRemind(user_uuids=[f"user_{LEARNER}"]))
+        assert again["skipped"][0]["reason"] == "recently_reminded" and again["skipped"][0]["last_reminded_at"] == reloaded["last_reminded_at"]
         on_essay = assignment_messages.learner_thread(db, _user(ADMIN), 1, uuid, f"user_{LEARNER}", "essay")
         assert on_essay["past_due"] == [] and on_essay["step_uuid"] == _goal_step(db, mine, "essay").step_uuid
         with pytest.raises(HTTPException):

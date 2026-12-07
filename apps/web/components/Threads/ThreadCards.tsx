@@ -43,9 +43,40 @@ function Faces({ people, onPerson }: { people: PersonSummary[]; onPerson?: (pers
   </span>
 }
 
+// A learner hears about the same step at most once in this long (REMIND_COOLDOWN in the API).
+const REMIND_COOLDOWN_MS = 20 * 60 * 60 * 1000
+
+/** The API keeps reminder times in UTC without a zone. */
+const utc = (value: string) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`)
+
+/** A nudge still waiting out its cooldown, so the card keeps saying it was sent (FEED-738). */
+export function recentReminder(at?: string | null, now = Date.now()): Date | null {
+  if (!at) return null
+  const when = utc(at)
+  return !Number.isNaN(when.getTime()) && now - when.getTime() < REMIND_COOLDOWN_MS ? when : null
+}
+
+/** "Reminder sent today, 3:12 PM" or "Reminder sent Dec 6, 3:12 PM". */
+export function reminderSentText(when: Date | null, now = new Date()) {
+  if (!when) return 'Reminder sent'
+  const time = when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  const day = when.toDateString() === now.toDateString() ? 'today' : when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return `Reminder sent ${day}, ${time}`
+}
+
+/** Why a nudge didn't go out, in words (the API sends a reason code). */
+export function skippedText(reason: string | undefined, first: string) {
+  const who = first || 'they'
+  if (reason === 'not_waiting') return `Nothing is waiting on ${who} for this step now`
+  if (reason === 'no_account') return `${first || 'They'} can’t get reminders yet: no account`
+  if (reason === 'no_chat') return `${first ? `${first}’s` : 'Their'} plan thread isn’t set up, so the reminder didn’t send`
+  return 'That reminder didn’t send'
+}
+
 /**
  * A step someone is past due on. In a learner's thread, staff nudge them; in a group's, everyone
- * past due on it at once. A nudge is the step reminder learners get (once a day at most).
+ * past due on it at once. A nudge is the step reminder learners get (once a day at most); once sent,
+ * the card says when, also after a reload, and a nudge that can't go out says why (FEED-736).
  */
 export function PastDueCard({ line, learner, orgId, token, onPerson }: {
   line: PastDueItem
@@ -55,30 +86,39 @@ export function PastDueCard({ line, learner, orgId, token, onPerson }: {
   token?: string
   onPerson?: (person: PersonSummary) => void // eslint-disable-line no-unused-vars
 }) {
+  const [sentAt, setSentAt] = React.useState<Date | null>(null)
   const [sent, setSent] = React.useState(false)
+  const [problem, setProblem] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
   const people = line.learners || []
+  const first = firstNameOf(learner?.name)
+  const earlier = recentReminder(line.last_reminded_at)
   const nudge = async () => {
     if (!line.step_key) return
     setBusy(true)
+    setProblem(null)
     try {
       const result = await goalAdminApi.remind(orgId, line.assignment_uuid, line.step_key, learner?.user_uuid ? { user_uuids: [learner.user_uuid] } : {}, token)
-      if (result.reminded.length) setSent(true)
-      else toast(result.skipped[0]?.reason || 'They were reminded recently')
+      const recent = result.skipped.filter((item) => item.reason === 'recently_reminded')
+      if (result.reminded.length) { setSent(true); setSentAt(new Date()) }
+      else if (recent.length) { setSent(true); setSentAt(recentReminder(recent[0].last_reminded_at)) }
+      else setProblem(result.skipped.length ? skippedText(result.skipped[0].reason, first) : 'Nobody on this step needs a reminder now')
     } catch (error: any) {
-      toast.error(error?.message || 'That reminder didn’t send')
+      setProblem(error?.message || 'That reminder didn’t send')
     } finally {
       setBusy(false)
     }
   }
-  const first = firstNameOf(learner?.name)
+  const done = sent || Boolean(learner && earlier)
+  const sentLabel = learner ? reminderSentText(sentAt || earlier) : 'Reminded each of them'
   return <Notice icon={Clock} tone="bad">
     <span><b>{line.title}</b> is past due{line.due_date ? ` · was due ${shortDate(line.due_date)}` : ''}{people.length ? ` for ${people.length === 1 ? people[0].name : `${people.length} learners`}` : ''}</span>
     <span className="flex flex-wrap items-center gap-2">
       {people.length ? <Faces people={people} onPerson={onPerson} /> : null}
-      {sent ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300"><Check size={14} aria-hidden="true" />{learner ? 'Reminder sent' : 'Reminded each of them'}</span>
+      {done ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300"><Check size={14} aria-hidden="true" />{sentLabel}</span>
         : <button type="button" disabled={busy} onClick={nudge} className={plain}><BellRing size={14} aria-hidden="true" />{learner ? `Nudge ${first}` : people.length > 1 ? `Nudge all ${people.length}` : 'Nudge'}</button>}
     </span>
+    {problem && !done ? <span role="status" className="text-xs text-muted-foreground">{problem}</span> : null}
   </Notice>
 }
 

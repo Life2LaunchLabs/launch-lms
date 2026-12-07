@@ -110,7 +110,7 @@ def remind(db: Session, current_user: PublicUser, org_id: int, assignment_uuid: 
         if not reason and not conversation:
             reason = "no_chat"
         if reason:
-            skipped.append({**base, "reason": reason})
+            skipped.append({**base, "reason": reason, "last_reminded_at": progress.last_reminded_at})
             continue
         card = {"type": REMINDER, "goal_uuid": goal.goal_uuid, "goal_title": goal.title, "step_uuid": step.step_uuid, "step_title": step.title,
                 "due_date": step.due_date.isoformat() if step.due_date else None, "message": message}
