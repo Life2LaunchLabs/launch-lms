@@ -9,14 +9,15 @@ import {
   type GoalSuggestionRun, type HubEditObjectState, type HubGoalDetailsChange, type HubProposedStage, type HubProposedStep, type HubStageChange, type HubStepChange,
 } from '@services/hub/advisor'
 import type { Goal } from '@services/goals/types'
+import { collapseChanges, type HiddenChange } from './changeOverlap'
 
 /** Which session a suggestion came from, and whether that session is still going. */
 type Source = { runUuid: string; active: boolean }
 export type PendingStage = Source & { stage: HubProposedStage; position: number; recovered?: HubEditObjectState }
 export type PendingStep = Source & { step: HubProposedStep; stageUuid: string; recovered?: HubEditObjectState }
-export type PendingStepChange = Source & { change: HubStepChange }
-export type PendingStageChange = Source & { change: HubStageChange }
-export type PendingGoalChange = Source & { change: HubGoalDetailsChange }
+export type PendingStepChange = Source & { change: HubStepChange; hides?: HiddenChange[] }
+export type PendingStageChange = Source & { change: HubStageChange; hides?: HiddenChange[] }
+export type PendingGoalChange = Source & { change: HubGoalDetailsChange; hides?: HiddenChange[] }
 export type SuggestionKind = 'stages' | 'steps' | 'changes'
 
 const EMPTY: GoalSuggestionRun[] = []
@@ -88,14 +89,14 @@ export function useGoalProposals(goal: Goal, token?: string) {
         }
       }
     }
-    return { stages, steps, stepChanges, stageChanges, goalChanges }
+    return { stages, steps, stepChanges: collapseChanges(stepChanges, (item) => item.change.step_uuid), stageChanges: collapseChanges(stageChanges, (item) => item.change.stage_uuid), goalChanges: collapseChanges(goalChanges, () => 'goal') }
   }, [goal.stages, runs, settled])
 
   const count = placed.stages.length + placed.steps.length + placed.stepChanges.length + placed.stageChanges.length + placed.goalChanges.length
 
   /** The learner added or dropped one suggestion; ``decision`` says what they did, for Coach. */
-  const settle = (item: Source, localId: string, kind: SuggestionKind, decision: string) => {
-    const next = new Set(settled).add(localId)
+  const settle = (item: Source, localId: string, kind: SuggestionKind, decision: string, also: string[] = []) => {
+    const next = new Set([...settled, localId, ...also])
     setSettled(next)
     const run = hub?.editRun
     if (!item.active || !run || run.status !== 'active' || run.run_uuid !== item.runUuid) { void refresh(); return }

@@ -6802,7 +6802,7 @@
       "your_first_message_will_start": "Your first message will start one."
     },
     "hub_composer": {
-      "ready_to_review": "Ready to review",
+      "coach_has_ideas": "Coach has ideas",
       "review": "Review",
       "ask_a_question_or_search": "Ask a question or search Life2Launch",
       "message_coach": "Message Coach",
@@ -6812,7 +6812,7 @@
       "talk_to_coach_instead_of": "Talk to Coach instead of typing",
       "stop_response": "Stop response",
       "send_message": "Send message",
-      "length_objects_changed": "{{length}} objects changed"
+      "length_ideas_for_your_goal": "{{length}} ideas for your goal. Nothing changes until you keep one."
     },
     "hub_memory_notice": {
       "coach_memory_notice": "Coach memory notice",

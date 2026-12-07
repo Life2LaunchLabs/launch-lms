@@ -14,13 +14,14 @@ import { useGoalMutation } from '../useGoalActions'
 import { stepDefinition } from '../steps'
 import type { StepDraft } from './StepEditor'
 import { liveMode, stepInput } from './stepDrafts'
+import type { HiddenChange } from './changeOverlap'
 import type { PendingGoalChange, PendingStage, PendingStageChange, PendingStep, PendingStepChange, SuggestionKind } from './useGoalProposals'
 
 import { tr } from '@/lib/tr'
 type Fields = Record<string, string | number | boolean | null>
 type ObjectStatus = 'editing' | 'cancelled' | 'saved'
 // eslint-disable-next-line no-unused-vars
-type OnSettled = (item: { runUuid: string; active: boolean }, localId: string, kind: SuggestionKind, decision: string) => void
+type OnSettled = (item: { runUuid: string; active: boolean }, localId: string, kind: SuggestionKind, decision: string, also?: string[]) => void
 
 /** The run with one object's saved state, plus the learner event the server records for a save or cancel. */
 export function updateRunObjectState(run: HubEditRun, saved: HubEditObjectState, status: ObjectStatus, label: string): HubEditRun {
@@ -175,10 +176,15 @@ export function describeChange(change: PendingStepChange['change'] | PendingStag
  */
 function ChangeLine({ id, label, summary, reason, objectType, recordKey, item, kind, token, onKeep, onSettled }: {
   id: string; label: string; summary: string; reason: string; objectType: 'goal' | 'stage' | 'step'; recordKey: string
-  item: { runUuid: string; active: boolean }; kind: SuggestionKind; token?: string; onKeep: () => Promise<unknown>; onSettled: OnSettled
+  item: { runUuid: string; active: boolean; hides?: HiddenChange[] }; kind: SuggestionKind; token?: string; onKeep: () => Promise<unknown>; onSettled: OnSettled
 }) {
   const [saving, setSaving] = React.useState(false)
+  const org = useOrg() as { id?: number } | null
   const record = useRecordDecision(item.runUuid, recordKey, objectType, undefined, token)
+  const hidden = item.hides || []
+  // Older suggestions to the same thing on this row go with this one (DEV-326), so none is left behind after Keep.
+  const settleHidden = () => Promise.all(hidden.map((other) => org?.id ? saveHubEditObjectState(org.id, other.runUuid, other.localId, { object_type: objectType, current_fields: {}, proposal_fields: {}, status: 'cancelled', expected_revision: 0 }, token || '').catch(() => null) : null))
+  const settled = (decision: string) => { void settleHidden(); onSettled(item, recordKey, kind, decision, hidden.map((other) => other.localId)) }
   const targetId = `hub-edit-change-${id}`
   useReviewItem(recordKey, `${label}: ${summary}`, objectType, targetId)
   const fields: Fields = { summary }
@@ -186,14 +192,14 @@ function ChangeLine({ id, label, summary, reason, objectType, recordKey, item, k
   const undo = async () => {
     setSaving(true)
     await record(fields, fields, 'cancelled', label)
-    onSettled(item, recordKey, kind, `I undid the suggested change to ${objectType} “${label}” (${summary}).`)
+    settled(`I undid the suggested change to ${objectType} “${label}” (${summary}).`)
   }
   const keep = async () => {
     setSaving(true)
     try {
       await onKeep()
       await record(fields, fields, 'saved', label)
-      onSettled(item, recordKey, kind, `I kept the suggested change to ${objectType} “${label}” (${summary}).`)
+      settled(`I kept the suggested change to ${objectType} “${label}” (${summary}).`)
     } catch { setSaving(false) /* the mutation already said what went wrong */ }
   }
 
