@@ -15,7 +15,7 @@ import { CoachBrief, CoachStyleSidebar } from './CoachTab'
 import PreviewOverlay from './PreviewOverlay'
 import { ResultAnswers, ResultCardEditor, ResultSectionSidebar } from './ResultTab'
 import ScriptRail from './ScriptRail'
-import { answersOf, copyBeat, forSave, moveBeat, newBeat, newSection, removeBeat, resultForSave } from './script'
+import { answersOf, copyBeat, forSave, insertBeat, moveBeat, newBeat, newSection, removeBeat, resultForSave } from './script'
 
 type Tab = 'script' | 'result' | 'coach'
 type SaveState = 'saved' | 'saving' | 'unsaved' | 'failed'
@@ -83,7 +83,7 @@ export default function CoachActivityBuilder({ initial }: { initial: CoachActivi
 
   const setBeats = (next: ScriptBeat[], select?: number) => { setScript((now) => ({ ...now, beats: next })); if (select !== undefined) setSelected(Math.max(0, select)) }
   const changeBeat = (next: ScriptBeat) => setBeats(beats.map((item, index) => index === at ? next : item))
-  const add = (kind: ScriptBeat['kind']) => { setBeats([...beats, newBeat(kind)], beats.length); setTab('script') }
+  const add = (kind: ScriptBeat['kind']) => { const made = insertBeat(beats, newBeat(kind), tab === 'script' ? at : beats.length - 1); setBeats(made.beats, made.at); setTab('script') }
   const result = script.result
   const setResult = (next: CoachScript['result']) => setScript((now) => ({ ...now, result: next }))
   const onCard = useMemo(() => new Set(result.sections.map((item) => item.answer)), [result])

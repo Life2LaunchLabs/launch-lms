@@ -43,6 +43,17 @@ export function moveBeat(beats: ScriptBeat[], from: number, to: number): ScriptB
   return next
 }
 
+/**
+ * Add a beat right after the selected one, never after an End moment: with the End (or nothing past it) selected, the new
+ * beat goes just before The end. Returns the new script and where the beat landed.
+ */
+export function insertBeat(beats: ScriptBeat[], beat: ScriptBeat, selected: number): { beats: ScriptBeat[]; at: number } {
+  let at = selected >= 0 && selected < beats.length ? selected + 1 : beats.length
+  const end = beats.findIndex((item) => item.kind === 'moment' && item.moment === 'end')
+  if (end >= 0 && at > end) at = end
+  return { beats: [...beats.slice(0, at), beat, ...beats.slice(at)], at }
+}
+
 /** A copy goes right after the beat, with its own id (CH-70). */
 export function copyBeat(beats: ScriptBeat[], index: number): ScriptBeat[] {
   const source = beats[index]
