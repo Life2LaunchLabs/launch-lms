@@ -1,6 +1,7 @@
 import { ownStepInput } from '@components/Goals/edit/OwnStepSheet'
 import { describe, expect, test } from 'bun:test'
-import { appendedNote, outcomeOf, sentHref, sentLine } from '@components/Goals/steps/StepPortfolio'
+import { appendedNote, askWords, outcomeOf, sentHref, sentLine } from '@components/Goals/steps/StepPortfolio'
+import { makeStep } from '@components/Goals/__tests__/fixtures'
 import type { Step } from '@services/goals/types'
 
 const step = (config: Record<string, unknown>, submission: Record<string, unknown> = {}) => ({ type: 'step', config: { parts: [], ...config }, submission } as unknown as Step)
@@ -36,5 +37,24 @@ describe('PN-30 a learner\'s own step can name what it goes into when done', () 
     expect(ownStepInput('Paint it', null, '', [], '', { parts: [], outcome: { kind: 'experience' } }).config.outcome).toEqual({ kind: 'experience' })
     expect(ownStepInput('Paint it', null, '', [], '', { parts: [], outcome: { kind: 'experience' } }, null).config.outcome).toBe(null)
     expect(ownStepInput('Paint it', null, '', [], '').config.outcome).toBe(null)
+  })
+})
+
+describe('DEV-333 handing in a step that waits for review does not say Step done!', () => {
+  test('handed in for review: the sheet says so and who reviews it', () => {
+    const words = askWords(makeStep('s', 'step', { review_required: true, status: 'submitted', reviewer: { name: 'Ms. Alvarez' } }))
+    expect(words.title).toBe('Handed in')
+    expect(words.description).toBe('Ms. Alvarez will review it. Put it in your portfolio?')
+  })
+
+  test('before the goal reloads, a step that needs review already reads as handed in; no reviewer named still says it waits', () => {
+    const words = askWords(makeStep('s', 'step', { review_required: true, status: 'changes_requested' }))
+    expect(words.title).toBe('Handed in')
+    expect(words.description).toBe('It waits for review. Put it in your portfolio?')
+  })
+
+  test('a step that needs no review, or one already approved, still says Step done!', () => {
+    expect(askWords(makeStep('s', 'step', { status: 'completed' })).title).toBe('Step done!')
+    expect(askWords(makeStep('s', 'step', { review_required: true, status: 'completed' })).title).toBe('Step done!')
   })
 })
