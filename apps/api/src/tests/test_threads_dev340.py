@@ -1,4 +1,4 @@
-"""Threads fixes from feedback in v0.13.0 (DEV-334..340). Named after what each fix proves."""
+"""DEV-340 (v0.13.0, from feedback): a learner's group thread is the group's, never another learner's. Named after what each fix proves."""
 
 from src.services.connect import chats
 from src.tests.test_cohort_chat import PRINCIPAL, _chat, _session
