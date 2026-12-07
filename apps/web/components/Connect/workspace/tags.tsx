@@ -42,6 +42,11 @@ export function PlanTag({ title, planTitle, onClick }: { title: string; planTitl
 }
 
 /** A person or an organization, inline: a pill with their face or the organization's mark. */
+/** How dark a mention's pill is on your own blue bubble (bg-blue-600 light, bg-blue-500 dark). White on a white tint there is under 4.5:1, so the pill darkens the bubble instead (DEV-339). */
+export const OWN_BUBBLE_TAG_SHADE = 0.25
+/** Put on your own blue bubble so a mention inside it reads at WCAG AA in both themes. */
+export const OWN_BUBBLE_TAGS = '[&_[data-person-tag]]:bg-black/25 [&_[data-person-tag]]:text-white'
+
 export function PersonTag({ person }: { person: { name: string; avatar_image?: string | null; user_uuid?: string } }) {
   // The name takes the bubble's own text color on a light tint of it, so it reads on your bubble and theirs, light or dark (DEV-339).
   return <span data-person-tag="" className={cn(pill, 'bg-current/15 text-current')}><span className="relative top-px"><PersonAvatar user={person as any} size="xs" /></span>{person.name}</span>

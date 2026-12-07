@@ -13,7 +13,7 @@ import { Button } from '@components/ui/button'
 import EditSheet from '@components/Goals/edit/EditSheet'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { CardMessage } from '@components/Connect/workspace/ChatCards'
-import { MessageText } from '@components/Connect/workspace/tags'
+import { MessageText, OWN_BUBBLE_TAGS } from '@components/Connect/workspace/tags'
 import { useMentionable, useMentionInput } from '@components/Connect/workspace/mentions'
 import { ProgressLine, StatusDot, StepActivity, SystemLine, stepDotState } from '@components/Threads/library/StepItem'
 import { connectApi, type ChatMessage, type ChatTopic, type PlanRoom } from '@services/connect/connect'
@@ -327,7 +327,7 @@ function MessageRow({ message, first, focused, topic, orgslug, token, thread, ro
     <div className={cn('flex max-w-[80%] flex-col', mine ? 'items-end' : 'items-start')}>
       {first && !mine ? <span className="mb-0.5 px-1 text-xs text-muted-foreground">{message.sender?.name}{(message as ChatMessage & { former?: boolean }).former ? ` · ${tr('connect.team.no_longer', 'no longer on the team')}` : ''}</span> : null}
       <div className={cn('flex items-center gap-1', mine ? 'flex-row-reverse' : 'flex-row')}>
-        <div className={cn('rounded-2xl px-3.5 py-2 text-sm leading-relaxed', mine ? 'bg-blue-600 text-white dark:bg-blue-500 [&_[data-person-tag]]:bg-white/20 [&_[data-person-tag]]:text-white' : 'bg-muted text-foreground', room === 'staff' && !mine && 'bg-amber-50 dark:bg-amber-500/10')}>
+        <div className={cn('rounded-2xl px-3.5 py-2 text-sm leading-relaxed', mine ? cn('bg-blue-600 text-white dark:bg-blue-500', OWN_BUBBLE_TAGS) : 'bg-muted text-foreground', room === 'staff' && !mine && 'bg-amber-50 dark:bg-amber-500/10')}>
           {shared ? <span className={cn('mb-1 flex items-center gap-1 text-[11px] font-semibold', mine ? 'text-white/80' : 'text-muted-foreground')}><Share2 size={11} aria-hidden="true" />{tr('threads.plan.shared_from', 'Shared from My team · {{name}}', { name: shared.sender?.name || '' })}</span> : null}
           {toGroup ? <span className={cn('mb-1 flex items-center gap-1 text-[11px] font-semibold', mine ? 'text-white/80' : 'text-muted-foreground')}><Users size={11} aria-hidden="true" />{tr('threads.plan.sent_to_group', 'Sent to the whole group')}</span> : null}
           <MessageText body={message.body} refs={message.refs} inPlan={thread.goal_uuid} />
