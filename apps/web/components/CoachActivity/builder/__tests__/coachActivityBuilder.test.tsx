@@ -7,7 +7,7 @@ import CardEditor from '../CardEditor'
 import { CoachBrief, whoDecides } from '../CoachTab'
 import { beatKinds } from '../ScriptRail'
 import { answer, answerText, done, progress, quickReply, say, start } from '../previewPlayer'
-import { answersOf, blankCard, cardHeading, copyBeat, forSave, LOOKS, moveBeat, moveSection, newBeat, newSection, removeBeat, withAnswer } from '../script'
+import { answersOf, blankCard, cardHeading, copyBeat, forSave, insertBeat, LOOKS, moveBeat, moveSection, newBeat, newSection, removeBeat, withAnswer } from '../script'
 import ResultCard, { sampleAnswers } from '../../result/ResultCard'
 import ResultMoment from '../../result/ResultMoment'
 import { ResultAnswers, ResultCardEditor, ResultSectionSidebar } from '../ResultTab'
@@ -32,6 +32,28 @@ describe('CH-70 the script of beats', () => {
     expect(copied[2].id).not.toBe('t1')
     expect(removeBeat(script.beats, 0).map((beat) => beat.id)).toEqual(['t1', 'a1', 'a2'])
     expect(new Set([newBeat('ask').id, newBeat('ask').id]).size).toBe(2)
+  })
+})
+
+describe('DEV-327 a new beat goes after the selected beat, never after the End moment', () => {
+  const end: MomentBeat = { ...moment, id: 'e1', title: 'The end', moment: 'end' }
+  const beats = [moment, teach, end]
+  test('with the Start moment selected, a new Ask goes right after it', () => {
+    const [next, at] = insertBeat(beats, 0, words)
+    expect(next.map((beat) => beat.id)).toEqual(['m1', 'a2', 't1', 'e1'])
+    expect(at).toBe(1)
+  })
+  test('with the End moment selected, a new beat goes just before The end', () => {
+    const [next, at] = insertBeat(beats, 2, words)
+    expect(next.map((beat) => beat.id)).toEqual(['m1', 't1', 'a2', 'e1'])
+    expect(at).toBe(2)
+  })
+  test('the last beat before The end gets the new beat after it, still before The end', () => {
+    expect(insertBeat(beats, 1, words)[0].map((beat) => beat.id)).toEqual(['m1', 't1', 'a2', 'e1'])
+  })
+  test('a script with no End moment adds after the selected beat, and an empty script starts with it', () => {
+    expect(insertBeat([moment, teach], 1, words)[0].map((beat) => beat.id)).toEqual(['m1', 't1', 'a2'])
+    expect(insertBeat([], 0, words)).toEqual([[words], 0])
   })
 })
 

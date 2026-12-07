@@ -35,6 +35,21 @@ export function newBeat(kind: ScriptBeat['kind']): ScriptBeat {
   return beat
 }
 
+const isEnd = (beat: ScriptBeat | undefined) => beat?.kind === 'moment' && beat.moment === 'end'
+
+/** Where a new beat goes: right after the selected beat, and never after an End moment (DEV-327). */
+export function insertAt(beats: ScriptBeat[], selected: number): number {
+  let at = beats.length ? Math.min(Math.max(selected, 0), beats.length - 1) + 1 : 0
+  while (at > 0 && isEnd(beats[at - 1])) at -= 1
+  return at
+}
+
+/** Puts a new beat where insertAt says; returns the beats and the new beat's index. */
+export function insertBeat(beats: ScriptBeat[], selected: number, beat: ScriptBeat): [ScriptBeat[], number] {
+  const at = insertAt(beats, selected)
+  return [[...beats.slice(0, at), beat, ...beats.slice(at)], at]
+}
+
 export function moveBeat(beats: ScriptBeat[], from: number, to: number): ScriptBeat[] {
   if (from === to || from < 0 || to < 0 || from >= beats.length || to >= beats.length) return beats
   const next = [...beats]
