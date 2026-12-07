@@ -1,6 +1,7 @@
 import { ownStepInput } from '@components/Goals/edit/OwnStepSheet'
 import { describe, expect, test } from 'bun:test'
-import { appendedNote, outcomeOf, sentHref, sentLine } from '@components/Goals/steps/StepPortfolio'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { AskTitle, appendedNote, askLine, outcomeOf, sentHref, sentLine } from '@components/Goals/steps/StepPortfolio'
 import type { Step } from '@services/goals/types'
 
 const step = (config: Record<string, unknown>, submission: Record<string, unknown> = {}) => ({ type: 'step', config: { parts: [], ...config }, submission } as unknown as Step)
@@ -36,5 +37,17 @@ describe('PN-30 a learner\'s own step can name what it goes into when done', () 
     expect(ownStepInput('Paint it', null, '', [], '', { parts: [], outcome: { kind: 'experience' } }).config.outcome).toEqual({ kind: 'experience' })
     expect(ownStepInput('Paint it', null, '', [], '', { parts: [], outcome: { kind: 'experience' } }, null).config.outcome).toBe(null)
     expect(ownStepInput('Paint it', null, '', [], '').config.outcome).toBe(null)
+  })
+})
+
+describe('DEV-333 handing in a step that waits for review does not say Step done', () => {
+  test('the question says who will review it; a step with no review still says Step done', () => {
+    const waiting = { ...step({ outcome: { kind: 'project' } }), status: 'submitted', state: 'waiting', reviewer: { name: 'Ms. Alvarez' } } as Step
+    expect(askLine(waiting)).toBe('Ms. Alvarez will review it. Put it in your portfolio?')
+    expect(askLine({ ...waiting, reviewer: null } as Step)).toBe('It’s waiting for review. Put it in your portfolio?')
+    expect(renderToStaticMarkup(<AskTitle step={waiting} />)).toContain('Handed in')
+    const done = { ...step({ outcome: { kind: 'project' } }), status: 'completed', state: 'done' } as Step
+    expect(askLine(done)).toBe('Put it in your portfolio?')
+    expect(renderToStaticMarkup(<AskTitle step={done} />)).toContain('Step done!')
   })
 })

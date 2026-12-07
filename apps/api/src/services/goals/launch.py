@@ -123,6 +123,17 @@ def _run(db: Session, goal: Goal, activity: LearningActivity) -> LearningRun | N
     )).first()
 
 
+# A draft's title until the learner names it. Untouched, it stays out of the goal list and is reused by the next
+# Add a goal instead of piling up (DEV-328).
+UNNAMED_DRAFT_TITLE = "New goal"
+
+
+def _untouched_draft(db: Session, user_id: int, org_id: int | None) -> Goal | None:
+    return db.exec(select(Goal).where(
+        Goal.owner_user_id == user_id, Goal.status == GoalStatus.DRAFT, Goal.title == UNNAMED_DRAFT_TITLE, Goal.org_id == org_id,
+    ).order_by(Goal.id)).first()  # type: ignore[arg-type]
+
+
 def start(db: Session, current_user: PublicUser, org_id: int | None = None, goal_uuid: str | None = None) -> dict:
     """A new draft goal and its launch run, or the run of a draft the learner left part-way."""
     from src.services.goals.goals import new_personal_goal
@@ -133,7 +144,7 @@ def start(db: Session, current_user: PublicUser, org_id: int | None = None, goal
         if _value(goal.status) != GoalStatus.DRAFT.value:
             raise HTTPException(status_code=409, detail="This goal is already set up")
     else:
-        goal = new_personal_goal(db, current_user, GoalCreate(title="New goal", org_id=org_id), status=GoalStatus.DRAFT)
+        goal = _untouched_draft(db, current_user.id, org_id) or new_personal_goal(db, current_user, GoalCreate(title=UNNAMED_DRAFT_TITLE, org_id=org_id), status=GoalStatus.DRAFT)
     if _run(db, goal, activity) is None:
         now = datetime.utcnow()
         db.add(LearningRun(

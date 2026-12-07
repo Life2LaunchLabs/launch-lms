@@ -75,10 +75,11 @@ def made(script: dict, answers: dict) -> list[dict]:
     for section in (script.get("result") or {}).get("sections") or []:
         items = _answer(script, answers, section["answer"])
         # A rating or the learner's words read on their own only with the section's label ("Life after school: 4 of 5").
-        if items and section.get("look") != "chips" and section.get("label"):
+        labelled = bool(items and section.get("look") != "chips" and section.get("label"))
+        if labelled:
             items = [f"{section['label']}: {item}" for item in items]
         if items:
-            sections.append({"label": section.get("label") or "", "items": items})
+            sections.append({"label": section.get("label") or "", "items": items, **({"labelled": True} if labelled else {})})
     return sections
 
 
@@ -88,7 +89,8 @@ def _summary(sections: list[dict]) -> str:
 
 
 def _writeup(sections: list[dict]) -> str:
-    return "\n".join(f"{section['label']}: {', '.join(section['items'])}" if section["label"] else ", ".join(section["items"]) for section in sections)
+    # Items that already carry their label keep it once (DEV-332); chips get it in front of the list.
+    return "\n".join(f"{section['label']}: {', '.join(section['items'])}" if section["label"] and not section.get("labelled") else ", ".join(section["items"]) for section in sections)
 
 
 def keep(db: Session, learner: PublicUser, step, activity, script: dict, answers: dict) -> list[dict]:

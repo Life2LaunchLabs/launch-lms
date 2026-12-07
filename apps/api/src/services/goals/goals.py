@@ -238,6 +238,9 @@ def list_my_goals(db: Session, current_user: PublicUser, include_finished: bool 
     )
     if not include_finished:
         statement = statement.where(Goal.status != GoalStatus.FINISHED)
+    from src.services.goals.launch import UNNAMED_DRAFT_TITLE
+    # A draft the learner never named isn't a goal yet (DEV-328); a named one shows, to finish setting up.
+    statement = statement.where(or_(Goal.status != GoalStatus.DRAFT, Goal.title != UNNAMED_DRAFT_TITLE))
     goals = db.exec(statement.order_by(Goal.id)).all()  # type: ignore[arg-type]
     counts = _done_total(db, [int(goal.id) for goal in goals])  # type: ignore[arg-type]
     notes = note_counts(db, current_user.id, [int(goal.id) for goal in goals])  # type: ignore[arg-type]

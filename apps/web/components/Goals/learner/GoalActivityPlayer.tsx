@@ -45,6 +45,8 @@ export default function GoalActivityPlayer({ orgslug, goalUuid, stepUuid, activi
     // An activity with an ending screen has already told them how it went.
     if (activity.settings?.design?.ending) { /* nothing more to say */ }
     else if (result?.status === 'pending') toast.success(tr('goals.goal_activity_player.activity_submitted_for_review', 'Activity submitted for review.'))
+    // The last try's message never asks for another one (DEV-329): the best score counts.
+    else if (result?.status === 'failed' && run?.navigation?.result?.tries_left === 0) toast.error(tr('goals.goal_activity_player.activity_finished_no_tries_left', 'Activity finished. No tries left, so your best score counts.'))
     else if (result?.status === 'failed') toast.error(grading.failure_message || tr('goals.goal_activity_player.activity_finished_review_your_answers', 'Activity finished. Review your answers and try again when you are ready.'))
     else toast.success(grading.success_message || tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.'))
     void mutate((key) => isGoalsKey(key))

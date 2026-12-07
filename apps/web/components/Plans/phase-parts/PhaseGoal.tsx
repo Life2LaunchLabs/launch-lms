@@ -16,7 +16,7 @@ const TINT = 'color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 9%,transparen
  */
 export function PhaseStepCard({ title, meta, icon: Glyph, attention = false, onOpen, className }: { title: string; meta?: ReactNode; icon: Icon; attention?: boolean; onOpen?: () => void; className?: string }) {
   return <button type="button" onClick={onOpen} data-attention={attention || undefined}
-    className={cn('flex w-full items-center gap-3 rounded-[18px] py-3 pl-3 pr-4 text-left transition-[filter] hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))]', className)}
+    className={cn('flex w-full min-w-0 items-center gap-3 rounded-[18px] py-3 pl-3 pr-4 text-left transition-[filter] hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))]', className)}
     style={{ background: TINT }}>
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-card" style={{ color: PLAN_ACCENT }} aria-hidden="true"><Glyph size={20} weight="bold" /></span>
     <span className="grid min-w-0 flex-1 gap-0.5">
@@ -30,7 +30,7 @@ export function PhaseStepCard({ title, meta, icon: Glyph, attention = false, onO
 export function PhaseGoalHeader({ name, done, total, onOpen, className }: { name: string; done: number; total: number; onOpen?: () => void; className?: string }) {
   const share = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
   return <button type="button" onClick={onOpen} aria-label={tr('plans.phase_goal.open', '{{name}}, {{done}} of {{total}} steps done', { name, done, total })}
-    className={cn('flex w-full items-center gap-2.5 rounded-lg pl-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))]', className)}>
+    className={cn('flex w-full min-w-0 items-center gap-2.5 rounded-lg pl-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))]', className)}>
     <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold leading-[1.3] text-foreground">{name}</span>
     <span className="h-1.5 w-[52px] shrink-0 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className="block h-full rounded-full" style={{ width: `${share}%`, background: PLAN_FACE }} /></span>
     <span className="shrink-0 text-xs font-extrabold leading-[1.3] text-muted-foreground" aria-hidden="true">{done}/{total}</span>
