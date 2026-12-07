@@ -173,13 +173,26 @@ def _message_dict(db: Session, message: ConversationMessage, viewer_id: int, cac
 
 def _seen(db: Session, conversation: Conversation, viewer_id: int) -> set[int] | None:
     """In a plan thread: the people in a room the viewer reads, so My team's people never reach staff (CN-33). Elsewhere: everyone (None)."""
-    from src.services.connect import rooms
+    from src.services.connect import cohort, rooms
 
+    if conversation.kind == cohort.COHORT:
+        return _cohort_seen(db, conversation, viewer_id)
     goal = rooms.goal_of(db, conversation)
     if not goal:
         return None
     by_room = rooms.room_people(db, goal)
     return {rooms.learner_of(goal), *(user_id for room in rooms.rooms_of(db, goal, viewer_id) for user_id in by_room[room])}
+
+
+def _cohort_seen(db: Session, conversation: Conversation, viewer_id: int) -> set[int] | None:
+    """In a group's assignment thread a learner meets its staff, never the other learners by name (DEV-340): staff see everyone."""
+    from src.services.connect import cohort
+
+    assignment = cohort.assignment_of(db, conversation)
+    if not assignment:
+        return set()
+    staff = cohort.staff_ids(db, assignment) | cohort.admin_ids(db, assignment.org_id)
+    return None if viewer_id in staff else staff
 
 
 def _chat_dict(db: Session, conversation: Conversation, member: ConversationMember) -> dict:

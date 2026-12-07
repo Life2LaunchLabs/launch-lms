@@ -140,12 +140,13 @@ function ChatHeader({ chat, orgslug, listHref, backOnDesktop, onSheet, personHre
 }) {
 /* eslint-enable no-unused-vars */
   const person = chat.people[0]
-  const group = chat.kind === 'school' || chat.kind === 'goal' || chat.kind === 'group'
+  // A group's assignment thread is the group's, never one member's (DEV-340).
+  const group = chat.kind === 'school' || chat.kind === 'goal' || chat.kind === 'group' || chat.kind === 'cohort'
   const profile = person && chat.kind === 'direct' ? { href: personHref ? personHref(person) : getUriWithOrg(orgslug, `/user/${encodeURIComponent(person.username)}`), label: tr('connect.chat_pane.view_profile', 'View profile') }
     : chat.kind === 'school' && chat.org ? { href: getUriWithOrg(orgslug, routePaths.org.organization(chat.org.slug)), label: tr('connect.chat_pane.view_organization', 'View organization') } : null
   const mark = chat.kind === 'school' ? <OrgMark org={chat.org} />
     : chat.kind === 'goal' ? <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--org-primary-color)] text-white"><Flag size={18} /></span>
-    : chat.kind === 'group' ? <GroupMark />
+    : chat.kind === 'group' || chat.kind === 'cohort' ? <GroupMark />
     : <PersonAvatar user={person as any} size="md" />
   const who = <span className="min-w-0 flex-1">
     <span className="block truncate font-black leading-tight">{chat.title}</span>
