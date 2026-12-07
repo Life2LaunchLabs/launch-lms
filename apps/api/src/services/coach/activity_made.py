@@ -87,8 +87,16 @@ def _summary(sections: list[dict]) -> str:
     return text if len(text) <= 300 else text[:299].rstrip() + "…"
 
 
+def _labelled(section: dict) -> bool:
+    """The section's items already start with its label, as ``made`` writes a rating or the learner's words."""
+    label = section["label"]
+    return bool(label) and all(item.startswith(f"{label}: ") for item in section["items"])
+
+
 def _writeup(sections: list[dict]) -> str:
-    return "\n".join(f"{section['label']}: {', '.join(section['items'])}" if section["label"] else ", ".join(section["items"]) for section in sections)
+    """The portfolio item's text: one line per section, with the label once (DEV-332)."""
+    return "\n".join(f"{section['label']}: {', '.join(section['items'])}" if section["label"] and not _labelled(section) else ", ".join(section["items"])
+                     for section in sections)
 
 
 def keep(db: Session, learner: PublicUser, step, activity, script: dict, answers: dict) -> list[dict]:
