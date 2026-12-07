@@ -16,7 +16,7 @@ describe('DEV-328 a goal left in Add a goal before it was named shows nowhere', 
 
   test('the goal strip, Your goals and the goal list all come from the filtered goals', () => {
     const source = readFileSync(fileURLToPath(new URL('../GoalsWorkspace.tsx', import.meta.url)), 'utf8')
-    expect(source).toMatch(/const goals = React\.useMemo\(\(\) => all\.filter\([^\n]*!isUnnamedDraft\(goal\)/)
-    expect(source).toMatch(/const stripGoals = React\.useMemo\(\(\) => goals\.filter/)
+    expect(/const goals = React\.useMemo\(\(\) => all\.filter\([^\n]*!isUnnamedDraft\(goal\)/.test(source)).toBe(true)
+    expect(source).toContain('const stripGoals = React.useMemo(() => goals.filter')
   })
 })
