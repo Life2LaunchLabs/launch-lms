@@ -81,6 +81,13 @@ def _chat(db: Session, goal: Goal):
     return workspace.chat_for_goal(db, goal)
 
 
+def _behind(db: Session, assignment: GoalAssignment, viewer_id: int, step_key: str) -> set[int]:
+    """The plans past due on a step, as the learner's thread and the Past due list count them (its close date has passed)."""
+    from src.services.goals import assignment_status
+
+    return {int(learner.goal.id) for learner in assignment_status.board(db, assignment, viewer_id).learners if learner.cells.get(step_key) == "behind"}  # type: ignore[arg-type]
+
+
 def remind(db: Session, current_user: PublicUser, org_id: int, assignment_uuid: str, step_key: str, payload: StepRemind) -> dict:
     """Post a reminder card about a step to each learner who hasn't handed it in, in their plan feed.
 
@@ -99,7 +106,12 @@ def remind(db: Session, current_user: PublicUser, org_id: int, assignment_uuid: 
     now = _now()
     cutoff = (now - REMIND_COOLDOWN).isoformat()
     reminded, skipped = [], []
-    for goal, step, progress, kind in _rows(db, current_user, org_id, assignment, step_key):
+    rows = _rows(db, current_user, org_id, assignment, step_key)
+    behind = _behind(db, assignment, current_user.id, step_key)
+    for goal, step, progress, kind in rows:
+        # A step the learner's thread shows as past due can always be nudged, even in a stage they haven't reached yet (DEV-334).
+        if kind is None and int(goal.id) in behind:  # type: ignore[arg-type]
+            kind = "not_handed_in"
         learner = _learner(db, goal)
         if chosen and (not learner or learner["user_uuid"] not in chosen):
             continue
