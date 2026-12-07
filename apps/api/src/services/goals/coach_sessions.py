@@ -19,7 +19,7 @@ from sqlmodel import Session, select
 from src.db.goals import DONE_STEP_STATUSES, Goal, GoalOwnership, GoalStage, GoalStep, StepProgress
 from src.db.hub import HubConversation, HubEditObjectState, HubEditRun, HubEditRunEvent
 from src.security.org_auth import require_org_membership
-from src.services.goals import access
+from src.services.goals import access, suggestion_overlap
 from src.services.goals.availability import ordered_steps
 from src.services.goals.coach_apply import GOAL_ROUTE
 from src.services.goals.coach_tools import scope
@@ -162,13 +162,24 @@ def goal_suggestions(db: Session, org_id: int, user_id: int, goal_uuid: str) -> 
         HubEditRun.org_id == org_id, HubEditRun.user_id == user_id, HubEditRun.target_uuid == goal.goal_uuid,
         HubEditRun.updated_at >= since,
     ).order_by(HubEditRun.created_at)).all()  # type: ignore[arg-type]
-    result = []
+    loaded = []
     for run in runs:
         if scope(run.scope_kind) != "goal":
             continue
         objects = db.exec(select(HubEditObjectState).where(HubEditObjectState.run_id == run.id)).all()
-        settled = {item.object_key for item in objects if item.status in {"saved", "cancelled", "expired"}}
         events = db.exec(select(HubEditRunEvent).where(HubEditRunEvent.run_id == run.id).order_by(HubEditRunEvent.sequence)).all()  # type: ignore[arg-type]
+        loaded.append((run, objects, events))
+    # Changes Coach made more than once, or whose twin the learner already kept or dropped, show once or not at all (DEV-326).
+    decided = {item.object_key: item.updated_at for _run, objects, _events in loaded for item in objects if item.status in {"saved", "cancelled"}}
+    hidden = suggestion_overlap.superseded([
+        (operation["type"], change, event.created_at, decided.get(change.get("local_id")))
+        for _run, _objects, events in loaded for event in events
+        if (operation := (event.payload or {}).get("operation") or {}).get("type") in suggestion_overlap.CHANGED_FIELDS
+        for change in operation.get("changes") or []
+    ])
+    result = []
+    for run, objects, events in loaded:
+        settled = {item.object_key for item in objects if item.status in {"saved", "cancelled", "expired"}} | hidden
         operations = []
         for event in events:
             operation = (event.payload or {}).get("operation") or {}

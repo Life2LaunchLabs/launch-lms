@@ -9,6 +9,7 @@ import {
   type GoalSuggestionRun, type HubEditObjectState, type HubGoalDetailsChange, type HubProposedStage, type HubProposedStep, type HubStageChange, type HubStepChange,
 } from '@services/hub/advisor'
 import type { Goal } from '@services/goals/types'
+import { latestChanges, twinsOf } from './suggestionOverlap'
 
 /** Which session a suggestion came from, and whether that session is still going. */
 type Source = { runUuid: string; active: boolean }
@@ -88,14 +89,16 @@ export function useGoalProposals(goal: Goal, token?: string) {
         }
       }
     }
-    return { stages, steps, stepChanges, stageChanges, goalChanges }
+    // One change per field of a row: an earlier suggestion a later one covers isn't shown (DEV-326).
+    return { stages, steps, stepChanges: latestChanges(stepChanges), stageChanges: latestChanges(stageChanges), goalChanges: latestChanges(goalChanges), allChanges: [...stepChanges, ...stageChanges, ...goalChanges] }
   }, [goal.stages, runs, settled])
 
   const count = placed.stages.length + placed.steps.length + placed.stepChanges.length + placed.stageChanges.length + placed.goalChanges.length
 
   /** The learner added or dropped one suggestion; ``decision`` says what they did, for Coach. */
   const settle = (item: Source, localId: string, kind: SuggestionKind, decision: string) => {
-    const next = new Set(settled).add(localId)
+    // Its near-twins on the same field of the same row go with it, shown or not (DEV-326).
+    const next = new Set([...settled, localId, ...(kind === 'changes' ? twinsOf(placed.allChanges, localId) : [])])
     setSettled(next)
     const run = hub?.editRun
     if (!item.active || !run || run.status !== 'active' || run.run_uuid !== item.runUuid) { void refresh(); return }
@@ -106,5 +109,7 @@ export function useGoalProposals(goal: Goal, token?: string) {
     hub?.enqueueEditContinuation({ id: continuationId(), conversationUuid: run.conversation_uuid, runUuid: run.run_uuid, content: `[[hub-session-event]] You finished reviewing the ${noun}\n${decision}\nAll ${noun} have now been reviewed. Continue working toward our editing goal.` })
   }
 
-  return { session, count, ...placed, settle }
+  const shown: Partial<typeof placed> = { ...placed }
+  delete shown.allChanges
+  return { session, count, ...(shown as Omit<typeof placed, 'allChanges'>), settle }
 }
