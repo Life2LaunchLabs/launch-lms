@@ -14,6 +14,9 @@ import { tr } from '@/lib/tr'
 /** Each step kind's mark on the phase page (PH-06). */
 const KIND_ICONS: Record<string, Icon> = { step: ClipboardText, activity: Sparkle, complete: CheckCircle }
 
+/** A single grid column that can shrink below its content, so truncated text stays inside a phone's width. */
+export const ONE_TRACK = 'min-w-0 grid-cols-[minmax(0,1fr)]'
+
 const atNoon = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`)
 
 /** "Fri" for a day in the coming week, else "Thu, Feb 12". */
@@ -32,15 +35,16 @@ export function stepReason(step: PhaseGoalStep, today = new Date()): string {
 }
 
 /** One open goal: its name and progress (opens the plan), then the steps that need the learner (PH-04, PH-05). */
-function PhaseGoal({ row, color, orgslug }: { row: PhaseGoalRow; color: string; orgslug: string }) {
+export function PhaseGoal({ row, color, orgslug }: { row: PhaseGoalRow; color: string; orgslug: string }) {
   const router = useRouter()
   const plan = routePaths.org.plan(row.goal_uuid)
-  return <section aria-label={row.title} data-plan="" style={planVars(color)} className="grid gap-2">
-    <div className="grid gap-0.5">
+  // One track that may shrink below its content: a long goal name truncates instead of widening the page (DEV-330).
+  return <section aria-label={row.title} data-plan="" style={planVars(color)} className={`grid ${ONE_TRACK} gap-2`}>
+    <div className={`grid ${ONE_TRACK} gap-0.5`}>
       <PhaseGoalHeader name={row.title} done={row.progress.done} total={row.progress.total} onOpen={() => router.push(getUriWithOrg(orgslug, plan))} />
       {row.given_by ? <span className="pl-1 text-xs font-bold text-muted-foreground">{tr('goals.phase_goals.from', 'From {{name}}', { name: row.given_by })}</span> : null}
     </div>
-    {row.steps.length ? <ul className="grid gap-2">{row.steps.map((step) => <li key={step.step_uuid}>
+    {row.steps.length ? <ul className={`grid ${ONE_TRACK} gap-2`}>{row.steps.map((step) => <li key={step.step_uuid}>
       <PhaseStepCard title={step.title} meta={stepReason(step)} icon={KIND_ICONS[step.type] || ClipboardText} attention={step.reason === 'sent_back' || step.reason === 'overdue'}
         onOpen={() => router.push(getUriWithOrg(orgslug, `${plan}?step=${encodeURIComponent(step.step_uuid)}`))} />
     </li>)}</ul> : <p className="pl-1 text-sm font-semibold text-muted-foreground">{tr('goals.phase_goals.nothing_waiting', 'Nothing waiting on you here right now.')}</p>}
