@@ -6806,7 +6806,7 @@
       "your_first_message_will_start": "Tu primer mensaje empezará una."
     },
     "hub_composer": {
-      "ready_to_review": "Listo para revisar",
+      "coach_has_ideas": "Coach tiene ideas",
       "review": "Revisar",
       "ask_a_question_or_search": "Haz una pregunta o busca en Life2Launch",
       "message_coach": "Escribirle a Coach",
@@ -6816,7 +6816,7 @@
       "talk_to_coach_instead_of": "Háblale a Coach en lugar de escribir",
       "stop_response": "Detener respuesta",
       "send_message": "Enviar mensaje",
-      "length_objects_changed": "{{length}} objetos cambiaron"
+      "length_ideas_for_your_goal": "{{length}} ideas para tu meta. Nada cambia hasta que aceptes una."
     },
     "hub_memory_notice": {
       "coach_memory_notice": "Aviso de memoria de Coach",
