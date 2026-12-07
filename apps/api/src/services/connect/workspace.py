@@ -386,10 +386,10 @@ def topic(db: Session, goal: Goal, by_step: dict | None = None, count: int = 0) 
 
 
 def readable_refs(query, db: Session, conversation: Conversation, viewer_id: int | None):
-    """Tag counts over only the messages the viewer may read (staff-only ones are left out for everyone else)."""
-    if visibility.sees_staff(db, conversation, viewer_id):
-        return query
-    return query.join(ConversationMessage, ConversationMessage.id == ConversationMessageRef.message_id).where(ConversationMessage.visibility == visibility.ALL)
+    """Tag counts over only the messages the viewer may read: in a plan thread, only the rooms they read (DEV-337), so a
+    team member's Chat count never tells them how much the Main thread holds; elsewhere staff-only ones are left out for everyone else."""
+    joined = query.join(ConversationMessage, ConversationMessage.id == ConversationMessageRef.message_id)
+    return visibility.for_viewer(joined, db, conversation, viewer_id)
 
 
 def topics(db: Session, conversation: Conversation, viewer_id: int | None = None) -> list[dict]:

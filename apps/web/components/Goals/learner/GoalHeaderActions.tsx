@@ -50,8 +50,16 @@ export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack,
   const onSettings = editing && (can(goal, 'edit_plan_details') || can(goal, 'edit_schedule')) ? () => editing.open({ kind: 'settings' }) : undefined
   const [shareOpen, setShareOpen] = React.useState(false)
   const { data: people } = useSWR<{ collaborators: Person[] }>(token ? goalUrl(goal.goal_uuid, '/people') : null, (url: string) => swrFetcher(url, token))
-  const others = (people?.collaborators || []).filter((person) => !person.is_subject)
-  const label = others.length === 1 ? `Shared with ${others[0].user?.name || '1 person'}` : others.length ? `Shared with ${others.length} people` : can(goal, 'manage_collaborators') || can(goal, 'request_collaborators') ? tr('lit.quest_bar.share', 'Share') : tr('lit.goal_header_actions.people_with_access', 'People with access')
+  const session = useLHSession() as any
+  const viewerId = String(session?.data?.user?.id ?? '')
+  const everyone = people?.collaborators || []
+  // The learner hears who they shared with. Anyone else (staff, a parent on the team) gets the same count as the list
+  // the button opens, which includes the learner and them (DEV-337).
+  const viewerIsSubject = everyone.some((person) => person.is_subject && String(person.user?.id ?? '') === viewerId)
+  const others = everyone.filter((person) => viewerIsSubject || !everyone.length ? !person.is_subject : String(person.user?.id ?? '') !== viewerId)
+  const label = viewerIsSubject || !everyone.length
+    ? others.length === 1 ? `Shared with ${others[0].user?.name || '1 person'}` : others.length ? `Shared with ${others.length} people` : can(goal, 'manage_collaborators') || can(goal, 'request_collaborators') ? tr('lit.quest_bar.share', 'Share') : tr('lit.goal_header_actions.people_with_access', 'People with access')
+    : tr('goals.goal_header_actions.count_people_with_access', '{{count}} people with access', { count: everyone.length })
   const personal = goal.ownership === 'personal'
   const finished = goal.status === 'finished' || goal.status === 'archived'
   React.useEffect(() => setShareOpen(false), [goal.goal_uuid])
@@ -66,7 +74,6 @@ export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack,
     try { await goalLifecycleApi.remove(goal.goal_uuid, token); onBack(); await refresh() } catch (error: any) { toast.error(error?.message || tr('goals.goal_header_actions.could_not_delete_this_goal', 'Could not delete this goal')) }
   }
   // The learner files their own goal in a phase of their life plan.
-  const session = useLHSession() as any
   const mine = goal.subject?.id !== undefined && String(goal.subject.id) === String(session?.data?.user?.id)
   const { data: lifePlan, mutate: refreshLife } = useSWR(token && mine ? lifeUrl('/plan') : null, () => lifeApi.get(token))
   const phases = goal.status !== 'archived' ? lifePlan?.plan?.document.phases.filter((p) => !p.pass) || [] : []
