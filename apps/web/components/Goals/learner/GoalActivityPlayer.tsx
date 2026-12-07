@@ -10,6 +10,7 @@ import { completeLearningPage, submitLearningResponse } from '@services/learning
 import { goalActivityApi } from '@services/goals/activity'
 import { isGoalsKey } from '@services/goals/goals'
 import { getUriWithOrg } from '@services/config/config'
+import { failedTryMessage } from '@components/Goals/steps/activityResult'
 import { newResultHref } from '@components/Pages/Portfolio/v2/pathway/PathwayProfilerPage'
 
 import { tr } from '@/lib/tr'
@@ -45,7 +46,7 @@ export default function GoalActivityPlayer({ orgslug, goalUuid, stepUuid, activi
     // An activity with an ending screen has already told them how it went.
     if (activity.settings?.design?.ending) { /* nothing more to say */ }
     else if (result?.status === 'pending') toast.success(tr('goals.goal_activity_player.activity_submitted_for_review', 'Activity submitted for review.'))
-    else if (result?.status === 'failed') toast.error(grading.failure_message || tr('goals.goal_activity_player.activity_finished_review_your_answers', 'Activity finished. Review your answers and try again when you are ready.'))
+    else if (result?.status === 'failed') toast.error(failedTryMessage(run?.navigation?.result?.tries_left, grading.failure_message))
     else toast.success(grading.success_message || tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.'))
     void mutate((key) => isGoalsKey(key))
     // The pathway profiler opens the portfolio at its new result, with a way back to the plan (PN-80).
