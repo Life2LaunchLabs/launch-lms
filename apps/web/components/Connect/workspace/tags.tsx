@@ -43,7 +43,8 @@ export function PlanTag({ title, planTitle, onClick }: { title: string; planTitl
 
 /** A person or an organization, inline: a pill with their face or the organization's mark. */
 export function PersonTag({ person }: { person: { name: string; avatar_image?: string | null; user_uuid?: string } }) {
-  return <span data-person-tag="" className={cn(pill, 'bg-[var(--org-primary-color)]/10 text-[var(--org-primary-color)]')}><span className="relative top-px"><PersonAvatar user={person as any} size="xs" /></span>{person.name}</span>
+  // The name takes the bubble's own text color on a light tint of it, so it reads on your bubble and theirs, light or dark (DEV-339).
+  return <span data-person-tag="" className={cn(pill, 'bg-current/15 text-current')}><span className="relative top-px"><PersonAvatar user={person as any} size="xs" /></span>{person.name}</span>
 }
 
 export function OrgTag({ name }: { name: string }) {
