@@ -18,6 +18,7 @@ from sqlmodel import Session
 
 from src.security.org_auth import require_org_membership
 from src.services.coach.app_notes import app_notes_for
+from src.services.coach.career_facts import CAREER_WORDS, careers_if_asked
 from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
 from src.services.coach.goal_drafts import answer_budget, fallback_reply, forced_tool
 from src.services.coach.output_limits import bound_advisor_text, finish_reply, output_budget
@@ -151,9 +152,9 @@ def _public_advisor_resource(resource: dict) -> dict | None:
 
 def relevant_advisor_resources(query: str, resources: list[dict]) -> list[dict]:
     """Rank accessible resources (rarer shared words weigh more; under half the best score is dropped)."""
-    query_terms = _grounding_terms(query)
+    query_terms = _grounding_terms(query) - CAREER_WORDS
     candidates: list[tuple[dict, list[tuple[int, set[str]]]]] = []
-    for resource in resources if query_terms else []:
+    for resource in careers_if_asked(query, resources) if query_terms else []:
         resource_type = resource.get("resource_type") or ""
         fields = [(weight, query_terms & _grounding_terms(text)) for weight, text in (
             (6, str(resource.get("title") or "")[:200]),
@@ -197,10 +198,7 @@ def advisor_resources_for_request(
         if len(selected) >= MAX_GROUNDING_RESOURCES:
             return selected
     suggestions = relevant_advisor_resources(query, accessible_resources)
-    return [
-        *selected,
-        *(resource for resource in suggestions if resource["resource_uuid"] not in seen),
-    ][:MAX_GROUNDING_RESOURCES]
+    return [*selected, *(resource for resource in suggestions if resource["resource_uuid"] not in seen)][:MAX_GROUNDING_RESOURCES]
 
 
 def ground_advisor_messages(

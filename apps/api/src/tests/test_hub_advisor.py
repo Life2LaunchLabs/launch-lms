@@ -179,6 +179,34 @@ def test_resource_grounding_prefers_the_distinctive_word_over_everyday_words():
     assert [item["resource_uuid"] for item in result] == ["resource_dietitian"]
 
 
+def _career(slug: str, title: str) -> dict:
+    return {"resource_uuid": f"resource_{slug}", "title": title, "description": "Career facts from O*NET.", "resource_type": "career", "tags": []}
+
+
+def test_careers_are_suggested_only_when_the_message_is_about_careers():
+    """DEV-324: everyday questions never bring up careers that merely share a word."""
+    resources = [
+        _career("rail", "Rail Car Repairers"),
+        _career("appraiser", "Insurance Appraisers, Auto Damage"),
+        _career("cook", "Cooks, Restaurant"),
+        {"resource_uuid": "resource_insurance_guide", "title": "Car insurance basics", "description": "What insurance costs.", "resource_type": "guide", "tags": []},
+    ]
+
+    step_help = relevant_advisor_resources("Help me with Look up what insurance costs for my car", resources)
+    assert [item["resource_uuid"] for item in step_help] == ["resource_insurance_guide"]
+    assert relevant_advisor_resources("help me learn to cook five meals", resources) == []
+
+    jobs = relevant_advisor_resources("what jobs could I get in a restaurant?", resources)
+    assert [item["resource_uuid"] for item in jobs] == ["resource_cook"]
+    named = relevant_advisor_resources("tell me about insurance appraisers", resources)
+    assert "resource_appraiser" in [item["resource_uuid"] for item in named]
+
+
+def test_career_words_alone_never_pick_a_career():
+    resources = [_career("supervisor", "First-Line Supervisors of Correctional Officers"), _career("cashier", "Gambling Change Persons and Booth Cashiers")]
+    assert relevant_advisor_resources("I want a summer job", resources) == []
+
+
 def test_resource_grounding_serializes_enum_values_for_the_api():
     result = relevant_advisor_resources("career guide", [{
         "resource_uuid": "resource_career",

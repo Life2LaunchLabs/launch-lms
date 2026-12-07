@@ -117,6 +117,35 @@ def _mentioned(query: str, entries: list[CareerEntry]) -> list[CareerEntry]:
     return sorted(found, key=lambda entry: -len(entry.title))
 
 
+# Words that make a message about careers (DEV-324). They say nothing about which career, so they never rank one.
+CAREER_WORDS = frozenset({
+    "career", "careers", "job", "jobs", "occupation", "occupations", "profession", "professions", "become", "becoming",
+    "salary", "salaries", "wage", "wages", "hire", "hiring", "hired", "employer", "employers", "employment",
+    "apprenticeship", "apprenticeships", "internship", "internships",
+})
+
+
+def _words(text: str) -> str:
+    return f" {re.sub(r'[^a-z0-9]+', ' ', (text or '').lower())} "
+
+
+def careers_if_asked(query: str, resources: list[dict]) -> list[dict]:
+    """The resources Coach may suggest for this message: career resources only when it is about careers or jobs, or
+    names that career (DEV-324: "Save for a car" never brings up Rail Car Repairer)."""
+    text = _words(query)
+    if CAREER_WORDS & set(text.split()):
+        return resources
+
+    def fits(resource: dict) -> bool:
+        kind = resource.get("resource_type") or ""
+        if str(getattr(kind, "value", kind)) != "career":
+            return True
+        name = _words(career_name(str(resource.get("title") or ""))).strip()
+        return len(name) >= 4 and (f" {name} " in text or f" {name}s " in text)
+
+    return [resource for resource in resources if fits(resource)]
+
+
 def career_card_notes(db_session: Session, query: str, resources: list[dict] | None) -> str:
     """The cards of careers in this turn (career resources Coach is grounded in, or careers the message names),
     ready to add to Coach's context, or ''."""
