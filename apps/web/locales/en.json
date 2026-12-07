@@ -5055,7 +5055,8 @@
       "plan_with_coach": "Plan with Coach",
       "view_badge": "View badge",
       "reopen_goal": "Reopen goal",
-      "delete_goal": "Delete goal"
+      "delete_goal": "Delete goal",
+      "count_people_with_access": "{{count}} people with access"
     },
     "goals_workspace": {
       "goals": "Goals",

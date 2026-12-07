@@ -5059,7 +5059,8 @@
       "plan_with_coach": "Planear con Coach",
       "view_badge": "Ver insignia",
       "reopen_goal": "Reabrir meta",
-      "delete_goal": "Eliminar meta"
+      "delete_goal": "Eliminar meta",
+      "count_people_with_access": "{{count}} personas con acceso"
     },
     "goals_workspace": {
       "goals": "Metas",
