@@ -7,7 +7,7 @@ import CardEditor from '../CardEditor'
 import { CoachBrief, whoDecides } from '../CoachTab'
 import { beatKinds } from '../ScriptRail'
 import { answer, answerText, done, progress, quickReply, say, start } from '../previewPlayer'
-import { answersOf, blankCard, cardHeading, copyBeat, forSave, LOOKS, moveBeat, moveSection, newBeat, newSection, removeBeat, withAnswer } from '../script'
+import { answersOf, blankCard, cardHeading, copyBeat, forSave, insertBeat, LOOKS, moveBeat, moveSection, newBeat, newSection, removeBeat, withAnswer } from '../script'
 import ResultCard, { sampleAnswers } from '../../result/ResultCard'
 import ResultMoment from '../../result/ResultMoment'
 import { ResultAnswers, ResultCardEditor, ResultSectionSidebar } from '../ResultTab'
@@ -32,6 +32,23 @@ describe('CH-70 the script of beats', () => {
     expect(copied[2].id).not.toBe('t1')
     expect(removeBeat(script.beats, 0).map((beat) => beat.id)).toEqual(['t1', 'a1', 'a2'])
     expect(new Set([newBeat('ask').id, newBeat('ask').id]).size).toBe(2)
+  })
+})
+
+describe('DEV-327 Add a beat never lands after The end', () => {
+  const end: MomentBeat = { ...moment, id: 'm9', title: 'The end', moment: 'end' }
+  const beats = [moment, teach, ask, end]
+  test('a new beat goes right after the selected beat', () => {
+    const made = insertBeat(beats, words, 0)
+    expect(made.beats.map((beat) => beat.id)).toEqual(['m1', 'a2', 't1', 'a1', 'm9'])
+    expect(made.at).toBe(1)
+  })
+  test('with The end selected, or nothing selected, it goes just before The end', () => {
+    expect(insertBeat(beats, words, 3).beats.map((beat) => beat.id)).toEqual(['m1', 't1', 'a1', 'a2', 'm9'])
+    expect(insertBeat(beats, words, -1).at).toBe(3)
+  })
+  test('a script without an End moment still adds after the selection', () => {
+    expect(insertBeat([moment, teach], words, 1).beats.map((beat) => beat.id)).toEqual(['m1', 't1', 'a2'])
   })
 })
 
