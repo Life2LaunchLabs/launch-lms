@@ -6994,7 +6994,10 @@
       "invited_name_as_a_commenter": "Invitaste a {{name}} a comentar",
       "nothing_about_title_yet_anything": "Todavía no hay nada sobre {{title}}. Lo que escribas aquí será sobre eso.",
       "message_valueabout_title": "Escribir a {{value}}sobre {{title}}",
-      "show_messages_about_title": "Mostrar mensajes sobre {{title}}"
+      "show_messages_about_title": "Mostrar mensajes sobre {{title}}",
+      "reply_everyone": "Todo el grupo ve tu respuesta",
+      "reply_staff_post": "Aquí solo publica el personal. Pregunta en el hilo de tu propio plan.",
+      "reply_staff": "Solo el personal ve tu respuesta, no el resto del grupo"
     },
     "feed": {
       "write_a": "Escribe un",
@@ -7029,7 +7032,8 @@
       "what_s_going_on": "¿Qué está pasando?",
       "what_happened": "Qué pasó",
       "also_block": "También bloquear",
-      "v_them": "ellos"
+      "v_them": "ellos",
+      "nothing_here_yet": "Todavía no hay nada aquí."
     }
   },
   "badges": {

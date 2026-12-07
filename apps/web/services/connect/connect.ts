@@ -195,6 +195,8 @@ export interface Chat extends ChatSummary {
   topics: ChatTopic[]
   /** Whether you can write messages only staff read here (staff, in a learner's or a group's chat). */
   can_post_staff_only?: boolean
+  /** A group's assignment thread: who reads a learner's reply (staff alone, everyone, or only staff post). */
+  group_replies?: 'staff' | 'everyone' | 'staff_post' | null
 }
 
 /** Who reads a message: everyone in the chat, or the organization's staff alone. */

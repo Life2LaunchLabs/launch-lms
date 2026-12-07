@@ -6990,7 +6990,10 @@
       "invited_name_as_a_commenter": "Invited {{name}} as a commenter",
       "nothing_about_title_yet_anything": "Nothing about {{title}} yet. Anything you write here is about it.",
       "message_valueabout_title": "Message {{value}}about {{title}}",
-      "show_messages_about_title": "Show messages about {{title}}"
+      "show_messages_about_title": "Show messages about {{title}}",
+      "reply_everyone": "Everyone in the group sees your reply",
+      "reply_staff_post": "Only staff post here. Ask in your own plan’s thread.",
+      "reply_staff": "Only staff see your reply, not the rest of the group"
     },
     "feed": {
       "write_a": "Write a",
@@ -7025,7 +7028,8 @@
       "what_s_going_on": "What’s going on?",
       "what_happened": "What happened",
       "also_block": "Also block",
-      "v_them": "them"
+      "v_them": "them",
+      "nothing_here_yet": "Nothing here yet."
     }
   },
   "badges": {

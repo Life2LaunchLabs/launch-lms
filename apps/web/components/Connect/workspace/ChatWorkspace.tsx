@@ -233,7 +233,7 @@ export default function ChatWorkspace({ source, orgslug, token, initialFilter = 
     {chat && composerOff ? <div className="mx-auto w-full max-w-[47.5rem] shrink-0 px-3 pb-3 sm:px-6 sm:pb-5">{composerOff}</div>
       : chat ? <div className="mx-auto w-full max-w-[47.5rem] shrink-0 px-3 pb-3 sm:px-6 sm:pb-5">
       {room === 'staff' ? <p className="mb-1.5 flex items-center gap-1.5 px-1 text-xs text-muted-foreground"><Lock size={12} aria-hidden="true" />{tr('connect.chat_workspace.staff_room_line', 'Only staff see this. Learners never do.')}</p>
-        : source.audience ? <AudienceLine audience={source.audience} /> : null}
+        : source.audience ? <AudienceLine audience={source.audience} /> : chat.group_replies && !chat.can_post_staff_only ? <ReplyReadersLine replies={chat.group_replies} /> : null}
       {chat.can_post_staff_only && !room ? <ComposeModeToggle mode={mode} onChange={setMode} /> : null}
       <TagComposer ref={composer} topics={live} people={mentionable} orgs={orgs} token={token} resources={Boolean(isStaff)}
         placeholder={staffOnly ? tr('connect.chat_workspace.only_staff_will_see_this', 'Only staff will see this') : step ? tr('goals.goal_chat.comment_on_title', 'Comment on {{title}}', { title: step.title }) : plan ? tr('connect.chat_workspace.message_valueabout_title', 'Message {{value}}about {{title}}', { value: title ? `${title} ` : '', title: plan.title }) : `Message ${title || chat.title}`} disabled={reason || undefined} onSend={(body) => send(body)} />
@@ -246,6 +246,15 @@ export default function ChatWorkspace({ source, orgslug, token, initialFilter = 
 /** Above the composer of an assignment's chat: who reads what's written here. */
 function AudienceLine({ audience }: { audience: ChatAudience }) {
   const { icon: Icon, text } = AUDIENCE[audience]
+  return <p className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-semibold text-muted-foreground"><Icon size={12} aria-hidden="true" />{text}</p>
+}
+
+/** Above a learner's composer in their group's thread: who reads their reply (DEV-336, CN-92). */
+function ReplyReadersLine({ replies }: { replies: 'staff' | 'everyone' | 'staff_post' }) {
+  const text = replies === 'everyone' ? tr('connect.chat_workspace.reply_everyone', 'Everyone in the group sees your reply')
+    : replies === 'staff_post' ? tr('connect.chat_workspace.reply_staff_post', 'Only staff post here. Ask in your own plan’s thread.')
+    : tr('connect.chat_workspace.reply_staff', 'Only staff see your reply, not the rest of the group')
+  const Icon = replies === 'everyone' ? Users : Lock
   return <p className="flex items-center gap-1.5 px-1 pb-1.5 text-xs font-semibold text-muted-foreground"><Icon size={12} aria-hidden="true" />{text}</p>
 }
 
