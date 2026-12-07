@@ -138,7 +138,7 @@ export interface ManagedGoal { goal_uuid: string; title: string; status: GoalSta
 export interface ManagedUser { user: StaffPerson; assignments: Array<AssignmentSummary & { goal: ManagedGoal }>; goals: ManagedGoal[] }
 export type BulkResult = { user_id: number | null; goal_uuid: string; step_uuid: string; status: StepStatus | 'skipped'; reason?: string }
 type StepOutcome = { user: StaffPerson | null; goal_uuid: string; step_uuid: string }
-export interface RemindResult { reminded: StepOutcome[]; skipped: Array<StepOutcome & { reason: string }> }
+export interface RemindResult { reminded: StepOutcome[]; skipped: Array<StepOutcome & { reason: string; last_reminded_at?: string | null }> }
 export interface SettleResult { settled: StepOutcome[]; skipped: Array<StepOutcome & { reason: string }>; left: StepOutcome[] }
 
 export const inboxKey = (orgId: number) => goalAdminUrl('/inbox', orgId)

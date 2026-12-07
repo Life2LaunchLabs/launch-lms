@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, col, select
 
 from src.db.conversations import ConversationMember, ConversationMessage, ConversationMessageRef
-from src.db.goals import Goal, GoalAssignment, GoalStep
+from src.db.goals import Goal, GoalAssignment, GoalStep, StepProgress
 from src.db.users import PublicUser, User
 from src.services.connect import chats, cohort, visibility
 from src.services.goals import assignment_status
@@ -79,8 +79,13 @@ def _past_due(db: Session, assignment: GoalAssignment, goal: Goal, viewer_id: in
     learner = next((item for item in board.learners if item.goal.id == goal.id), None)
     if not learner:
         return []
-    return [{"kind": "past_due", "step_key": key, "step_uuid": learner.steps[key].step_uuid, "title": learner.steps[key].title, "due_date": learner.closes.get(key)}
-            for key, name in learner.cells.items() if name == "behind" and key in learner.steps]
+    keys = [key for key, name in learner.cells.items() if name == "behind" and key in learner.steps]
+    # When staff last nudged them about each step, so a sent reminder still shows after a reload (FEED-738).
+    ids = [int(learner.steps[key].id) for key in keys]  # type: ignore[arg-type]
+    reminded = {int(row.step_id): row.last_reminded_at for row in db.exec(select(StepProgress).where(col(StepProgress.step_id).in_(ids or [0]))).all()}
+    return [{"kind": "past_due", "step_key": key, "step_uuid": learner.steps[key].step_uuid, "title": learner.steps[key].title, "due_date": learner.closes.get(key),
+             "last_reminded_at": reminded.get(int(learner.steps[key].id))}  # type: ignore[arg-type]
+            for key in keys]
 
 
 def learner_thread(db: Session, current_user: PublicUser, org_id: int, assignment_uuid: str, user_uuid: str, step_key: str | None = None,
