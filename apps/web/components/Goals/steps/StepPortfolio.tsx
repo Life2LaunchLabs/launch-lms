@@ -53,6 +53,19 @@ function Thumb({ item, onRemove }: { item: Media; onRemove?: () => void }) {
   </span>
 }
 
+/** Whether the step is handed in and waiting on a reviewer rather than done (DEV-333). */
+const waitsOnReview = (step: Step) => step.status === 'submitted' || (step.review_required && step.status !== 'completed' && step.status !== 'excused')
+
+/** The portfolio question's heading: "Step done!", or handed in and who reviews it when it waits on review (DEV-333). */
+export function askWords(step: Step): { title: string; description: string } {
+  if (!waitsOnReview(step)) return { title: tr('goals.step_portfolio.step_done', 'Step done!'), description: tr('goals.step_portfolio.put_it_in', 'Put it in your portfolio?') }
+  const name = step.reviewer?.name
+  return {
+    title: tr('goals.step_portfolio.handed_in', 'Handed in'),
+    description: name ? tr('goals.step_portfolio.name_will_review_put_it_in', '{{name}} will review it. Put it in your portfolio?', { name }) : tr('goals.step_portfolio.waits_for_review_put_it_in', 'It waits for review. Put it in your portfolio?'),
+  }
+}
+
 /**
  * On a done step that names an outcome: where it went, or a way to put it in the portfolio now
  * (PN-36). ``asking`` opens the "Step done!" question right after the learner completes it (PN-31).
@@ -116,7 +129,7 @@ function PortfolioSheets({ goal, step, kind, view, color, setView, token, orgslu
 
   if (view === 'ask') return <EditSheet open onOpenChange={(open) => { if (!open) onClose() }} color={color} title={<span className="flex flex-col items-center gap-2 text-center">
     <span className="grid h-12 w-12 place-items-center rounded-full bg-emerald-600 text-white shadow-[0_3px_0_theme(colors.emerald.800)]"><Check size={24} strokeWidth={3} aria-hidden="true" /></span>
-    {tr('goals.step_portfolio.step_done', 'Step done!')}</span>} description={<span className="block text-center">{tr('goals.step_portfolio.put_it_in', 'Put it in your portfolio?')}</span>}>
+    {askWords(step).title}</span>} description={<span className="block text-center">{askWords(step).description}</span>}>
     <div className="flex flex-col gap-2 rounded-2xl bg-muted/60 p-3">
       {shownMedia.length ? <div className="flex gap-2 overflow-x-auto">{shownMedia.slice(0, 4).map((item) => <Thumb key={item.asset_uuid} item={item} />)}</div> : null}
       <p className="font-bold">{step.title}</p>
