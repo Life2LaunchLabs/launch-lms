@@ -46,7 +46,7 @@ export interface ConnectHome {
 /** A room All threads can be narrowed to (CN-20). Coach shows Coach's rooms. */
 export type ThreadRoomFilter = 'main' | 'team' | 'staff' | 'coach'
 
-export interface OrgPage { org: OrgSummary & { description: string; inbox_uuid: string | null }; plans: Array<{ goal_uuid: string; title: string; status: string; icon?: string | null }>; threads: ThreadRow[] }
+export interface OrgPage { org: OrgSummary & { description: string; inbox_uuid: string | null }; /** Only on a learner's team here: helps on their plans, has none of their own. */ helping?: boolean; plans: Array<{ goal_uuid: string; title: string; status: string; icon?: string | null }>; threads: ThreadRow[] }
 /** What a learner gave a member of their team (CN-56): their private portfolio and plans. Null off their team. */
 export interface TeamGiven {
   portfolio: { username: string; can_comment: boolean } | null

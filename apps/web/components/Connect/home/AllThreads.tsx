@@ -27,6 +27,9 @@ const NARROW: Array<{ key: Narrow; label: () => string; kinds?: ThreadKind[] }> 
   { key: 'groups', label: () => tr('connect.threads.groups', 'Groups'), kinds: ['group', 'inbox'] },
 ]
 
+/** The narrowing chips: staff have no team in Connect, so they get no Your team chip (FEED-745). */
+export const narrowsFor = (staff: boolean) => staff ? NARROW.filter((item) => item.key !== 'team') : NARROW
+
 function readRoom(rooms: ThreadRoomFilter[]): ThreadRoomFilter {
   try {
     const saved = window.localStorage.getItem(STORE) as ThreadRoomFilter | null
@@ -57,6 +60,7 @@ export default function AllThreads({ orgslug, staff: staffProp }: { orgslug: str
   React.useEffect(() => setRoom(readRoom(rooms)), [staff]) // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (next: ThreadRoomFilter) => { setRoom(next); try { window.localStorage.setItem(STORE, next) } catch { /* private window */ } }
   const [narrow, setNarrow] = React.useState<Narrow>('all')
+  React.useEffect(() => { if (staff && narrow === 'team') setNarrow('all') }, [staff, narrow])
   const label = (key: ThreadRoomFilter) => key === 'main' ? tr('connect.threads.main', 'Main thread') : key === 'team' ? tr('connect.threads.my_team', 'My team') : key === 'staff' ? tr('connect.threads.staff_only', 'Staff only') : tr('connect.threads.coach', 'Coach')
   const filtered = (rows: ThreadRow[]) => {
     const pick = NARROW.find((item) => item.key === narrow)
@@ -78,7 +82,7 @@ export default function AllThreads({ orgslug, staff: staffProp }: { orgslug: str
       <CoachRooms orgId={org?.id} token={token} onOpenRoom={(context) => hub?.open({ room: context.key })} onOpenChat={(conversation) => hub?.open({ conversation })} />
     </div> : <>
       <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" role="group" aria-label={tr('connect.threads.show', 'Show')}>
-        {NARROW.map((item) => <button key={item.key} type="button" aria-pressed={narrow === item.key} onClick={() => setNarrow(item.key)}
+        {narrowsFor(staff).map((item) => <button key={item.key} type="button" aria-pressed={narrow === item.key} onClick={() => setNarrow(item.key)}
           className={cn('h-9 shrink-0 rounded-full px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]', narrow === item.key ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground')}>{item.label()}</button>)}
       </div>
       <div className="mt-4">

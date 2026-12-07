@@ -261,6 +261,14 @@ def test_an_organizations_notice_is_a_message_from_it():
         # Delivered once, however often the list loads.
         chats.list_chats(db, _user(LEARNER))
         assert len(chats.get_chat(db, _user(LEARNER), chat["conversation_uuid"])["messages"]) == 2
+        # Anyone else who sees that invitation (staff, in the organization's chats) reads it as sent to the learner (FEED-735).
+        from src.db.conversations import ConversationMessage
+
+        card_message = db.exec(select(ConversationMessage).where(ConversationMessage.kind == "card")).first()
+        assert chats._message_dict(db, card_message, LEARNER)["preview"] == f"{org.name} invited you to join as Learner."
+        theirs = chats._message_dict(db, card_message, ADMIN)
+        assert theirs["preview"].startswith(f"{org.name} invited ") and " you " not in theirs["preview"]
+        assert theirs["preview"] == f"{org.name} invited {theirs['card']['for_name'] or 'them'} to join as Learner."
 
 
 def test_a_resource_tag_shows_its_title_and_link_when_the_sender_can_see_it():

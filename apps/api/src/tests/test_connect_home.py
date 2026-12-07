@@ -122,6 +122,10 @@ def test_cn13_an_organization_shows_its_details_and_the_learners_threads_with_it
         page = home.organization(db, _user(LEARNER), "org_1")
         assert page["org"]["name"] == "Studio" and [plan["goal_uuid"] for plan in page["plans"]] == [goal.goal_uuid]
         assert {row["context"]["kind"] for row in page["threads"]} == {"plan", "group", "inbox"}
+        assert page["helping"] is False
+        # Someone on the learner's team only helps here: the page says so, so it can fit them (FEED-729).
+        theirs = home.organization(db, _user(PARENT), "org_1")
+        assert theirs["helping"] is True and theirs["plans"] == [] and theirs["org"]["inbox_uuid"] is None
         # Someone with nothing to do with the organization gets nothing.
         assert _denied(home.organization, db, _user(STRANGER), "org_1") == 404
 

@@ -157,14 +157,22 @@ def _sender(db: Session, message: ConversationMessage, viewer_id: int, cache: di
     return people.person(db, message.sender_user_id)
 
 
+def _invitation_preview(body: str, card: dict | None) -> str:
+    """An invitation's line in a thread list reads as sent to whoever it was for, not to the viewer (FEED-735)."""
+    if not body or not card or card.get("type") != "invitation" or card.get("for_me", True):
+        return body
+    return body.replace(" invited you ", f" invited {card.get('for_name') or 'them'} ", 1)
+
+
 def _message_dict(db: Session, message: ConversationMessage, viewer_id: int, cache: dict | None = None) -> dict:
     from src.services.connect import inbox, reactions, workspace
     from src.services.school import support
 
     refs = workspace.resolve(db, message.refs, {} if cache is None else cache, viewer_id)
+    card = support.live(db, inbox.live(db, message.card, viewer_id), viewer_id)
     return {
-        "message_uuid": message.message_uuid, "kind": message.kind, "body": message.body, "card": support.live(db, inbox.live(db, message.card, viewer_id), viewer_id), "refs": refs,
-        "preview": workspace.plain(db, message.body, message.refs, viewer_id) if message.refs else message.body,
+        "message_uuid": message.message_uuid, "kind": message.kind, "body": message.body, "card": card, "refs": refs,
+        "preview": workspace.plain(db, message.body, message.refs, viewer_id) if message.refs else _invitation_preview(message.body, card),
         "sender": _sender(db, message, viewer_id, cache), "mine": message.sender_user_id == viewer_id,
         "staff_only": message.visibility == visibility.STAFF, "room": message.visibility, "creation_date": message.creation_date, "update_date": message.update_date,
         "reactions": reactions.of(db, int(message.id), viewer_id, (cache or {}).get(REACTIONS)),  # type: ignore[arg-type]

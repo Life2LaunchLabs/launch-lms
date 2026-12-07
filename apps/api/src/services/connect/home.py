@@ -199,7 +199,7 @@ def organizations(db: Session, user_id: int, rows: list[dict] | None = None) -> 
             inbox = school_chats.school_chat(db, org_id, user_id)
         fallback = "Helping on a plan" if not learner_here else "Ask us anything" if platform and org_id == platform.id else ""
         line = " · ".join(part for part in (f"{plans} plan{'' if plans == 1 else 's'}" if plans else None, f"{new} new" if new else None) if part)
-        out.append({**summary, "plans": plans, "unread": new, "line": line or fallback, "inbox_uuid": inbox.conversation_uuid if inbox else None})
+        out.append({**summary, "plans": plans, "unread": new, "line": line or fallback, "inbox_uuid": inbox.conversation_uuid if inbox else None, "helping": not learner_here})
     return out
 
 
@@ -232,8 +232,9 @@ def organization(db: Session, current_user: PublicUser, org_uuid: str) -> dict:
     if not org or org.id not in {item["id"] for item in organizations(db, user_id)}:
         raise HTTPException(status_code=404, detail="Organization not found")
     plans = [{"goal_uuid": goal.goal_uuid, "title": goal.title, "status": _value(goal.status), "icon": (goal.details or {}).get("icon")} for goal in _plans_from(db, int(org.id), user_id)]  # type: ignore[arg-type]
-    inbox = next((item["inbox_uuid"] for item in organizations(db, user_id) if item["id"] == org.id), None)
-    return {"org": {**org_summary(db, int(org.id)), "description": org.description or "", "inbox_uuid": inbox}, "plans": plans, "threads": threads(db, current_user, org_uuid=org_uuid)["threads"]}  # type: ignore[arg-type,dict-item]
+    mine = next((item for item in organizations(db, user_id) if item["id"] == org.id), {})
+    # Someone on a learner's team only helps on their plans here: no inbox, and no plans of their own (FEED-729).
+    return {"org": {**org_summary(db, int(org.id)), "description": org.description or "", "inbox_uuid": mine.get("inbox_uuid")}, "helping": bool(mine.get("helping")), "plans": plans, "threads": threads(db, current_user, org_uuid=org_uuid)["threads"]}  # type: ignore[arg-type,dict-item]
 
 
 def person(db: Session, current_user: PublicUser, username: str) -> dict:
