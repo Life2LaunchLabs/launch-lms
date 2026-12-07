@@ -275,7 +275,17 @@ def get_chat(db: Session, current_user: PublicUser, conversation_uuid: str, befo
         **_chat_dict(db, conversation, member), "can_post": workspace.can_post(db, conversation, current_user.id) and not blocked_by,
         "policy_block": blocked_by,
         **messages_of(db, conversation, current_user.id, before, goal_uuid, step_uuid, audience),
+        # A group's assignment thread: who reads a learner's reply, so the composer can say so (DEV-336, CN-92).
+        "group_replies": _group_replies(db, conversation),
     }
+
+
+def _group_replies(db: Session, conversation: Conversation) -> str | None:
+    from src.services.connect import cohort, group_thread
+
+    if conversation.kind != cohort.COHORT:
+        return None
+    return group_thread.mode(cohort.assignment_of(db, conversation))
 
 
 def open_direct(db: Session, current_user: PublicUser, payload: DirectChatOpen) -> dict:

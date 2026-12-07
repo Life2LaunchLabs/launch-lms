@@ -112,6 +112,7 @@ export default function ChatPane({ orgslug, chatUuid, listHref: list, personHref
   return <>
     <ChatWorkspace source={{ chatUuid }} orgslug={orgslug} token={token} initialFilter={initialFilter} onChat={onChat} blocked={blocked} stepHref={learnerStepHref(orgslug)} timeline={timeline}
       empty={opened?.kind === 'direct' ? person ? <>Say hi to {person.name}. They&rsquo;ll see your first message as a request unless you already share a goal.</> : null
+        : opened?.kind === 'cohort' ? tr('connect.chat_pane.nothing_here_yet', 'Nothing here yet.')
         : opened ? <>{tr('connect.chat_pane.nothing_here_yet_say_hi', 'Nothing here yet. Say hi to')}{' '}{opened.title || tr('connect.chat_pane.the_group', 'the group')}{tr('connect.chat_pane.everyone_in_this_chat_sees', ': everyone in this chat sees what you send.')}</> : null}
       header={(chat, mutate) => chat ? <>
         {/* Bare, a direct chat keeps its options in a slim row above the messages. */}
