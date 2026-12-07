@@ -21,4 +21,11 @@ describe('PH-06 each step says in one line why it is on the phase page', () => {
     expect(dayName('2026-12-04', today)).toBe(new Date(2026, 11, 4, 12).toLocaleDateString(undefined, { weekday: 'short' }))
     expect(dayName('2027-02-12', today)).toContain('12')
   })
+
+  test('dev331 today, tomorrow and yesterday read as words, so a step due today says Due today', () => {
+    expect(dayName('2026-12-02', today)).toBe('today')
+    expect(dayName('2026-12-03', today)).toBe('tomorrow')
+    expect(stepReason(step('due', '2026-12-02'), today)).toBe('Due today')
+    expect(stepReason(step('overdue', '2026-12-01'), today)).toBe('Overdue · was due yesterday')
+  })
 })

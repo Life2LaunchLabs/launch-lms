@@ -11,7 +11,7 @@ import { templateKeys, templatesApi } from '@services/goals/templates'
 import { BadgeMedal } from '@components/Badges/BadgeMedal'
 import type { ConfigPanelProps, StepCardProps, StepDefinition } from './registry'
 import { CardNote, Feedback, FinishControls, StepIntro } from './shared'
-import { scoreLine, triesLine } from './activityResult'
+import { resultShort, scoreLine, triesLine } from './activityResult'
 
 import { tr } from '@/lib/tr'
 // Activity and Badge steps finish on their own: a run, an award. Portfolio steps (./portfolio) too, on a portfolio change.
@@ -86,7 +86,8 @@ export const activity: StepDefinition<'activity'> = {
   get hint() { return tr('goals.linked.an_interactive_lesson_or_quiz', 'An interactive lesson or quiz played in the app.') },
   get example() { return tr('lit.linked.needs_vs_wants_sorting_game', 'Needs vs wants sorting game') },
   icon: Play,
-  statusLine: (step) => step.status === 'in_progress' ? `${Math.round(step.fraction * 100)}% through` : null,
+  // After a finished try the card says how it went, not how far through the pages they got (DEV-329).
+  statusLine: (step) => resultShort(step.reference?.result) ?? (step.status === 'in_progress' ? tr('goals.linked.percent_through', '{{round}}% through', { round: Math.round(step.fraction * 100) }) : null),
   CardBody: ActivityCard,
   ConfigPanel: ActivityConfigPanel,
   defaultConfig: () => ({ activity_uuid: '' }),

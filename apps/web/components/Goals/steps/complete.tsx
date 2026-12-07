@@ -23,12 +23,6 @@ import { tr } from '@/lib/tr'
 
 // A Complete… step (PB-32): done somewhere else in the app, and finished on its own when the app sees it done.
 
-const TARGETS = () => ({
-  budget: tr('goals.complete.budget', 'the budget'),
-  resources: tr('goals.complete.resources', 'the resources'),
-  next_phase: tr('goals.complete.next_phase', 'the plan for the next phase'),
-})
-
 /** What finishes the step, in a sentence. */
 export function completeLine(step: Step<'complete'>): string {
   const config = step.config
@@ -42,7 +36,13 @@ export function completeLine(step: Step<'complete'>): string {
     const count = config.count || 1
     return tr('goals.complete.when_portfolio', 'Done when your portfolio has {{count}} {{what}}', { count, what: count === 1 ? words.one : words.many })
   }
-  return tr('goals.complete.when_phase', 'Done when you finish {{what}}', { what: TARGETS()[config.target || 'budget'] })
+  // Says what to do there, as the progress line under it does (DEV-331).
+  if (config.target === 'resources') {
+    const count = Math.max(1, config.count || 1)
+    return count === 1 ? tr('goals.complete.when_resources_one', 'Done when you save 1 resource to this phase') : tr('goals.complete.when_resources', 'Done when you save {{count}} resources to this phase', { count })
+  }
+  if (config.target === 'next_phase') return tr('goals.complete.when_next_phase', 'Done when you plan the next phase on your roadmap')
+  return tr('goals.complete.when_budget', 'Done when you set up this phase’s budget')
 }
 
 /** Where a phase step is done (PN-75): the phase's budget, its suggestions to save, or the roadmap for the next phase. */

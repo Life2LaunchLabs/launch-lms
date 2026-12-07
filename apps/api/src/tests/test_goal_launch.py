@@ -90,7 +90,9 @@ def test_goal_answers_need_the_learners_own_goal_and_known_values():
         assert applied == [] and [item["reason"] for item in skipped] == ["Unknown size", "That template isn't available", "Unknown goal field", "A goal needs a title"]
         with pytest.raises(HTTPException):
             launch.view(db, _user(OTHER), started["goal"]["goal_uuid"])
-        # Drafts are listed so they can be finished.
+        # Drafts the learner named are listed so they can be finished; an unnamed one isn't (DEV-328).
+        assert all(item["goal_uuid"] != started["goal"]["goal_uuid"] for item in goals.list_my_goals(db, _user(LEARNER)))
+        launch.apply_variables(db, run, [{"target": "goal.title", "value": "Get into college"}])
         assert next(item for item in goals.list_my_goals(db, _user(LEARNER)) if item["goal_uuid"] == started["goal"]["goal_uuid"])["status"] == "draft"
 
 

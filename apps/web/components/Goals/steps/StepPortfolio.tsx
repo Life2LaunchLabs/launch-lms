@@ -4,7 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
 import toast from 'react-hot-toast'
-import { Briefcase, Check, FileText, Loader2, Plus, X } from 'lucide-react'
+import { Briefcase, Check, Eye, FileText, Loader2, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
@@ -55,7 +55,8 @@ function Thumb({ item, onRemove }: { item: Media; onRemove?: () => void }) {
 
 /**
  * On a done step that names an outcome: where it went, or a way to put it in the portfolio now
- * (PN-36). ``asking`` opens the "Step done!" question right after the learner completes it (PN-31).
+ * (PN-36). ``asking`` opens the "Step done!" question right after the learner completes it (PN-31), or "Handed in"
+ * when it waits on review (DEV-333).
  */
 export function StepPortfolio({ goal, step, token, orgslug, viewerUserId, asking, onAsked }: {
   goal: Goal; step: Step; token?: string; orgslug: string; viewerUserId?: number; asking?: boolean; onAsked?: () => void
@@ -78,6 +79,25 @@ export function StepPortfolio({ goal, step, token, orgslug, viewerUserId, asking
     </p> : <Button type="button" variant="surface" className="self-start" onClick={() => open('ask')}><Briefcase size={15} />{tr('goals.step_portfolio.put_it_in_your_portfolio', 'Put it in your portfolio')}</Button>}
     {view ? <PortfolioSheets goal={goal} step={step} kind={kind} view={view} color={color} setView={setView} token={token} orgslug={orgslug} viewerUserId={viewerUserId} onClose={close} /> : null}
   </>
+}
+
+/** Handed in and waiting on review: not done yet, so the question doesn't say it is (DEV-333). */
+const waitsOnReview = (step: Step) => step.status === 'submitted' || step.state === 'waiting'
+
+export function AskTitle({ step }: { step: Step }) {
+  if (waitsOnReview(step)) return <span className="flex flex-col items-center gap-2 text-center">
+    <span className="grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground"><Eye size={24} strokeWidth={2.5} aria-hidden="true" /></span>
+    {tr('goals.step_portfolio.handed_in', 'Handed in')}</span>
+  return <span className="flex flex-col items-center gap-2 text-center">
+    <span className="grid h-12 w-12 place-items-center rounded-full bg-emerald-600 text-white shadow-[0_3px_0_theme(colors.emerald.800)]"><Check size={24} strokeWidth={3} aria-hidden="true" /></span>
+    {tr('goals.step_portfolio.step_done', 'Step done!')}</span>
+}
+
+/** The question under the title: who reviews a handed-in step, then whether it goes in the portfolio. */
+export function askLine(step: Step) {
+  if (!waitsOnReview(step)) return tr('goals.step_portfolio.put_it_in', 'Put it in your portfolio?')
+  return step.reviewer?.name ? tr('goals.step_portfolio.reviewer_will_review', '{{name}} will review it. Put it in your portfolio?', { name: step.reviewer.name })
+    : tr('goals.step_portfolio.waiting_review_put_it_in', 'It’s waiting for review. Put it in your portfolio?')
 }
 
 function PortfolioSheets({ goal, step, kind, view, color, setView, token, orgslug, viewerUserId, onClose }: {
@@ -114,9 +134,7 @@ function PortfolioSheets({ goal, step, kind, view, color, setView, token, orgslu
     } catch { /* toast shown */ }
   }
 
-  if (view === 'ask') return <EditSheet open onOpenChange={(open) => { if (!open) onClose() }} color={color} title={<span className="flex flex-col items-center gap-2 text-center">
-    <span className="grid h-12 w-12 place-items-center rounded-full bg-emerald-600 text-white shadow-[0_3px_0_theme(colors.emerald.800)]"><Check size={24} strokeWidth={3} aria-hidden="true" /></span>
-    {tr('goals.step_portfolio.step_done', 'Step done!')}</span>} description={<span className="block text-center">{tr('goals.step_portfolio.put_it_in', 'Put it in your portfolio?')}</span>}>
+  if (view === 'ask') return <EditSheet open onOpenChange={(open) => { if (!open) onClose() }} color={color} title={<AskTitle step={step} />} description={<span className="block text-center">{askLine(step)}</span>}>
     <div className="flex flex-col gap-2 rounded-2xl bg-muted/60 p-3">
       {shownMedia.length ? <div className="flex gap-2 overflow-x-auto">{shownMedia.slice(0, 4).map((item) => <Thumb key={item.asset_uuid} item={item} />)}</div> : null}
       <p className="font-bold">{step.title}</p>

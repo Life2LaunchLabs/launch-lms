@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { phaseHref, phaseProgress } from '@components/Goals/steps/complete'
+import { completeLine, phaseHref, phaseProgress } from '@components/Goals/steps/complete'
 import type { Step } from '@services/goals/types'
 
 function phaseStep(reference: Step<'complete'>['reference'], target: 'budget' | 'resources' | 'next_phase' = 'resources'): Step<'complete'> {
@@ -23,5 +23,14 @@ describe('PN-75 a finish-elsewhere step on the phase', () => {
 
   test('without a roadmap it says to start one first', () => {
     expect(phaseProgress(phaseStep({ target: 'budget', phase_id: null, phase_title: '', needed: 1, have: 0 }, 'budget'))).toContain('Start your roadmap first')
+  })
+})
+
+describe('DEV-331 a phase step says what to do, not only which page to visit', () => {
+  test('resources, next phase and budget read as actions', () => {
+    expect(completeLine(phaseStep(null))).toBe('Done when you save 2 resources to this phase')
+    expect(completeLine({ ...phaseStep(null), config: { kind: 'phase', target: 'resources', count: 1 } } as unknown as Step<'complete'>)).toBe('Done when you save 1 resource to this phase')
+    expect(completeLine(phaseStep(null, 'next_phase'))).toBe('Done when you plan the next phase on your roadmap')
+    expect(completeLine(phaseStep(null, 'budget'))).toBe('Done when you set up this phase’s budget')
   })
 })

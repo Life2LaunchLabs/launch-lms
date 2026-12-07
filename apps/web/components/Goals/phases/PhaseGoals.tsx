@@ -20,6 +20,10 @@ const atNoon = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`)
 export function dayName(date: string, today = new Date()): string {
   const day = atNoon(date)
   const days = Math.round((day.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime()) / 86_400_000)
+  // Today and the days either side read as words, not a weekday (DEV-331).
+  if (days === 0) return tr('goals.phase_goals.today', 'today')
+  if (days === 1) return tr('goals.phase_goals.tomorrow', 'tomorrow')
+  if (days === -1) return tr('goals.phase_goals.yesterday', 'yesterday')
   return Math.abs(days) < 7 ? day.toLocaleDateString(undefined, { weekday: 'short' }) : day.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
@@ -35,12 +39,13 @@ export function stepReason(step: PhaseGoalStep, today = new Date()): string {
 function PhaseGoal({ row, color, orgslug }: { row: PhaseGoalRow; color: string; orgslug: string }) {
   const router = useRouter()
   const plan = routePaths.org.plan(row.goal_uuid)
-  return <section aria-label={row.title} data-plan="" style={planVars(color)} className="grid gap-2">
-    <div className="grid gap-0.5">
+  return <section aria-label={row.title} data-plan="" style={planVars(color)} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+    {/* minmax(0,1fr): a long goal name truncates instead of widening the page on a phone (DEV-330). */}
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5">
       <PhaseGoalHeader name={row.title} done={row.progress.done} total={row.progress.total} onOpen={() => router.push(getUriWithOrg(orgslug, plan))} />
       {row.given_by ? <span className="pl-1 text-xs font-bold text-muted-foreground">{tr('goals.phase_goals.from', 'From {{name}}', { name: row.given_by })}</span> : null}
     </div>
-    {row.steps.length ? <ul className="grid gap-2">{row.steps.map((step) => <li key={step.step_uuid}>
+    {row.steps.length ? <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">{row.steps.map((step) => <li key={step.step_uuid}>
       <PhaseStepCard title={step.title} meta={stepReason(step)} icon={KIND_ICONS[step.type] || ClipboardText} attention={step.reason === 'sent_back' || step.reason === 'overdue'}
         onOpen={() => router.push(getUriWithOrg(orgslug, `${plan}?step=${encodeURIComponent(step.step_uuid)}`))} />
     </li>)}</ul> : <p className="pl-1 text-sm font-semibold text-muted-foreground">{tr('goals.phase_goals.nothing_waiting', 'Nothing waiting on you here right now.')}</p>}
