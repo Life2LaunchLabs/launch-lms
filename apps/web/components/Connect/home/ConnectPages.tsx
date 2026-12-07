@@ -27,6 +27,12 @@ function Failed({ retry }: { retry: () => void }) {
   return <p className="rounded-2xl border border-border p-6 text-center text-sm text-muted-foreground">{tr('connect.page.didnt_load', 'This page didn’t load.')} <button type="button" className="font-semibold underline" onClick={retry}>{tr('connect.connect_view.try_again', 'Try again')}</button></p>
 }
 
+/** The line under an organization's name: the plans it gave you, or for someone on a learner's team, the plans they help on, as listed (FEED-729). */
+export function orgPlanLine(helping: boolean, plans: number, listed: number) {
+  if (helping) return listed === 1 ? tr('connect.org.helping_one', 'Helping on 1 plan') : tr('connect.org.helping_count', 'Helping on {{count}} plans', { count: listed })
+  return plans === 1 ? tr('connect.org.plan_count', '1 plan from them') : tr('connect.org.plans_count', '{{count}} plans from them', { count: plans })
+}
+
 /** An organization from the learner's side (CN-13): its details and their threads with it. */
 export function ConnectOrgPage({ orgslug, orgUuid }: { orgslug: string; orgUuid: string }) {
   const token = useConnectToken()
@@ -34,6 +40,7 @@ export function ConnectOrgPage({ orgslug, orgUuid }: { orgslug: string; orgUuid:
   const plans = data?.threads.filter((row) => row.context.kind === 'plan' || row.context.kind === 'group_plan') || []
   const groups = data?.threads.filter((row) => row.context.kind === 'group') || []
   const inbox = data?.threads.filter((row) => row.context.kind === 'inbox') || []
+  const plansTitle = data?.helping ? tr('connect.org.plans_you_help', 'Plans you help on') : tr('connect.org.your_plans', 'Your plans here')
   return <div className="mx-auto w-full max-w-[760px] px-4 pb-24 pt-3 md:px-6 md:pt-8" data-connect-org>
     <Back orgslug={orgslug} />
     {error && !data ? <div className="mt-4"><Failed retry={() => mutate()} /></div> : !data ? <Skeleton className="mt-4 h-96 rounded-3xl" /> : <>
@@ -42,7 +49,7 @@ export function ConnectOrgPage({ orgslug, orgUuid }: { orgslug: string; orgUuid:
           : <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-lg font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">{initials(data.org.name)}</span>}
         <span className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight">{data.org.name}</h1>
-          <p className="text-sm text-muted-foreground">{data.plans.length === 1 ? tr('connect.org.plan_count', '1 plan from them') : tr('connect.org.plans_count', '{{count}} plans from them', { count: data.plans.length })}</p>
+          <p className="text-sm text-muted-foreground">{orgPlanLine(Boolean(data.helping), data.plans.length, plans.length)}</p>
         </span>
       </header>
       {data.org.description && data.org.description !== data.org.name ? <p className="mb-7 text-sm leading-6 text-muted-foreground">{data.org.description}</p> : null}
@@ -53,9 +60,9 @@ export function ConnectOrgPage({ orgslug, orgUuid }: { orgslug: string; orgUuid:
           <span className="min-w-0 flex-1"><span className="block font-semibold">{tr('connect.org.ask', 'Ask {{org}} a question', { org: data.org.name })}</span><span className="block text-xs text-muted-foreground">{tr('connect.org.ask_line', 'A real person on their staff answers. Your team can’t see it.')}</span></span>
           <ChevronRight size={18} className="text-muted-foreground" aria-hidden="true" />
         </Link> : null}
-        <section aria-label={tr('connect.org.your_plans', 'Your plans here')}>
-          <SectionHeader title={tr('connect.org.your_plans', 'Your plans here')} />
-          <ThreadList rows={plans} orgslug={orgslug} label={tr('connect.org.your_plans', 'Your plans here')} empty={<p className="rounded-3xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{tr('connect.org.no_plans', 'No plan threads with them yet.')}</p>} />
+        <section aria-label={plansTitle}>
+          <SectionHeader title={plansTitle} />
+          <ThreadList rows={plans} orgslug={orgslug} label={plansTitle} empty={<p className="rounded-3xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{tr('connect.org.no_plans', 'No plan threads with them yet.')}</p>} />
         </section>
         {groups.length ? <section aria-label={tr('connect.org.groups', 'Groups and announcements')}>
           <SectionHeader title={tr('connect.org.groups', 'Groups and announcements')} />
@@ -65,7 +72,8 @@ export function ConnectOrgPage({ orgslug, orgUuid }: { orgslug: string; orgUuid:
           <SectionHeader title={tr('connect.org.inbox', 'Your inbox with them')} />
           <ThreadList rows={inbox} orgslug={orgslug} label={tr('connect.org.inbox', 'Your inbox with them')} />
         </section> : null}
-        <p className="flex items-start gap-2 rounded-2xl bg-muted/70 px-4 py-3 text-[13px] leading-5 text-muted-foreground"><Info size={15} className="mt-0.5 shrink-0" aria-hidden="true" />{tr('connect.org.where_to_ask', 'Questions for a teacher go in the plan’s thread, so the right staff see them.')}</p>
+        {/* Someone on a learner's team has no room with staff in a plan's thread, so the line isn't for them (FEED-729). */}
+        {data.helping ? null : <p className="flex items-start gap-2 rounded-2xl bg-muted/70 px-4 py-3 text-[13px] leading-5 text-muted-foreground"><Info size={15} className="mt-0.5 shrink-0" aria-hidden="true" />{tr('connect.org.where_to_ask', 'Questions for a teacher go in the plan’s thread, so the right staff see them.')}</p>}
       </div>
     </>}
   </div>
