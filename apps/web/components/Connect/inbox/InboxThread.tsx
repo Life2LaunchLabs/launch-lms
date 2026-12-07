@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from '@components/ui/skeleton'
 import { PersonAvatar } from '@components/Goals/share/PersonAvatar'
 import { OrgMark } from '@components/Connect/ConnectOrgs'
-import { MessageText } from '@components/Connect/workspace/tags'
+import { MessageText, OWN_BUBBLE_TAGS } from '@components/Connect/workspace/tags'
 import { chatTime } from '@components/Connect/chatTime'
 import { connectApi, type ChatMessage } from '@services/connect/connect'
 import { EARLIER, topicApi, topicKeys, type Inbox, type InboxTopic, type InboxTopicRow } from '@services/connect/topics'
@@ -212,7 +212,7 @@ export function MessageList({ messages, label, byline }: {
           {!mine ? <span className="w-7 shrink-0">{first ? <PersonAvatar user={message.sender as any} size="xs" /> : null}</span> : null}
           <div className={cn('flex max-w-[80%] flex-col', mine ? 'items-end' : 'items-start')}>
             {first && !mine ? <span className="mb-0.5 px-1 text-xs text-muted-foreground">{message.sender?.name}{extra ? ` · ${extra}` : ''}</span> : null}
-            <div className={cn('rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed', mine ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-muted text-foreground')} title={chatTime(message.creation_date)}>
+            <div className={cn('rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed', mine ? cn('bg-blue-600 text-white dark:bg-blue-500', OWN_BUBBLE_TAGS) : 'bg-muted text-foreground')} title={chatTime(message.creation_date)}>
               <MessageText body={message.body} refs={message.refs} />
             </div>
           </div>
