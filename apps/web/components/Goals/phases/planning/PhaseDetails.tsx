@@ -2,18 +2,19 @@
 /* eslint-disable no-unused-vars -- parameter names in function types */
 
 import React from 'react'
-import { Briefcase, CalendarDays, ChevronLeft, ChevronRight, Eye, Home, MapPin, Search, Users, type LucideIcon } from 'lucide-react'
+import { Briefcase, CalendarDays, ChevronLeft, ChevronRight, Eye, Home, MapPin, Search, type LucideIcon } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@components/ui/dialog'
 import type { Phase } from '@services/life/life'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
-import { activityText, householdLabel, livingLabel } from '../setup'
+import { activityText } from '../setup'
+import { residenceLabel } from '../residence'
 import { detailItems } from './areas'
 import { sheetLook } from './PlanThisPhase'
 
 /** What the details list opens: one of the phase's details, its name, or the facts about jobs and pay. */
-export type DetailKey = 'name' | 'date' | 'place' | 'living' | 'household' | 'doing' | 'insights'
+export type DetailKey = 'name' | 'date' | 'place' | 'residence' | 'doing' | 'insights'
 
 function Row({ icon: Icon, label, value, missing, onOpen }: { icon: LucideIcon; label: string; value: string; missing?: string; onOpen: () => void }) {
   return <li><button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-raised">
@@ -30,7 +31,8 @@ function Row({ icon: Icon, label, value, missing, onOpen }: { icon: LucideIcon; 
 const group = 'divide-y divide-border overflow-hidden rounded-[18px] border border-border bg-card'
 
 /**
- * The phase's details, changed from one place (PH-15): when, where, how they live, who they provide for and their
+ * The phase's details, changed from one place (PH-15): when, where, their residence (the home, who lives there and who
+ * pays the bills) and their
  * experiences (PH-16), then the facts about jobs and pay and the photo. Each says when it is still to set up; a
  * tap opens it right here, and changes go to the budget as they always have.
  */
@@ -51,7 +53,7 @@ export default function PhaseDetails({ phase, span, open, editing, onEdit, onClo
   const doing = (phase.activities || []).map(activityText).filter(Boolean).join(', ')
   const heading = editing ? ({
     name: tr('goals.phase_page.phase_name', 'Phase name'), date: tr('goals.phase_page.when', 'When?'), place: tr('goals.phase_insights.where', 'Where'),
-    living: tr('goals.phase_page.how_you_live', 'How you live'), household: tr('goals.phase_page.who_you_re_providing_for', 'Who you’re providing for'),
+    residence: tr('plans.details.residence', 'Home'),
     doing: tr('plans.details.experiences', 'Experiences'), insights: tr('plans.details.jobs_and_pay', 'Jobs and pay here'),
   })[editing] : phase.title
   return <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
@@ -63,13 +65,12 @@ export default function PhaseDetails({ phase, span, open, editing, onEdit, onClo
       </div>
       {editing ? <div className="grid gap-3">
         {editor(editing)}
-        {editing === 'name' || editing === 'insights' ? null : <Button size="sm" variant="surface" className="w-fit" onClick={() => onDoneEditing(editing)}>{tr('goals.routine_action.done', 'Done')}</Button>}
+        {editing === 'name' || editing === 'insights' || editing === 'residence' ? null : <Button size="sm" variant="surface" className="w-fit" onClick={() => onDoneEditing(editing)}>{tr('goals.routine_action.done', 'Done')}</Button>}
       </div> : <>
         <ul className={group}>
           <Row icon={CalendarDays} label={tr('plans.details.when', 'When')} value={span} missing={set.date ? undefined : tr('plans.details.pick_when', 'Pick when it is')} onOpen={() => onEdit('date')} />
           <Row icon={MapPin} label={tr('plans.details.where', 'Where')} value={phase.place_label || ''} missing={set.place ? undefined : tr('plans.details.add_where', 'Add where you live')} onOpen={() => onEdit('place')} />
-          <Row icon={Home} label={tr('goals.phase_page.how_you_live', 'How you live')} value={livingLabel(phase.living)} missing={set.living ? undefined : tr('plans.details.add_living', 'Add how you live')} onOpen={() => onEdit('living')} />
-          <Row icon={Users} label={tr('goals.phase_page.who_you_re_providing_for', 'Who you’re providing for')} value={householdLabel(phase.household)} missing={set.household ? undefined : tr('plans.details.add_household', 'Say who you provide for')} onOpen={() => onEdit('household')} />
+          <Row icon={Home} label={tr('plans.details.residence', 'Home')} value={residenceLabel(phase)} missing={set.residence ? undefined : tr('plans.details.add_residence', 'Add your home and who lives there')} onOpen={() => onEdit('residence')} />
           <Row icon={Briefcase} label={tr('plans.details.experiences', 'Experiences')} value={doing} missing={set.doing ? undefined : tr('plans.details.add_experience', 'Add a job, school or project')} onOpen={() => onEdit('doing')} />
         </ul>
         <h3 className="px-0.5 pt-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{tr('plans.details.about', 'About this phase')}</h3>

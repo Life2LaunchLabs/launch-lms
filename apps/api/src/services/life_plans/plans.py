@@ -63,9 +63,11 @@ class Tax(Doc):
 
 
 class Household(Doc):
-    """Who the phase's budget provides for besides the learner: a partner, and kids by age (0-17)."""
+    """Who the phase's budget provides for besides the learner: a partner, kids by age (0-17) and other grown-ups
+    the learner pays for (a parent, family)."""
     partner: bool = False
     kids: list[int] = Field(default_factory=list, max_length=8)
+    others: int = Field(default=0, ge=0, le=8)
 
     @field_validator("kids")
     @classmethod
@@ -73,6 +75,18 @@ class Household(Doc):
         if any(a < 0 or a > 17 for a in v):
             raise ValueError("Kids' ages are 0 to 17.")
         return v
+
+
+class Home(Doc):
+    """What the home in a phase is: some number of bedrooms (0 is a studio, 4 is four or more), or a dorm."""
+    kind: Literal["place", "dorm"] = "place"
+    bedrooms: int | None = Field(default=None, ge=0, le=4)
+
+
+class Housemate(Doc):
+    """Someone living with the learner in a phase, kept loose on purpose: who they are to the learner, and a kid's age."""
+    who: Literal["partner", "roommate", "parent", "family", "kid"]
+    age: int | None = Field(default=None, ge=0, le=17)
 
 
 class Activity(Doc):
@@ -123,6 +137,11 @@ class Phase(Doc):
     living: str | None = Field(default=None, max_length=20)
     # Who the budget provides for; None is just the learner.
     household: Household | None = None
+    # The residence: what the home is, who lives there (none is on their own) and who pays the bills. The web
+    # works `living` and `household` out from it, so the budget reads what it always has.
+    home: Home | None = None
+    people: list[Housemate] = Field(default_factory=list, max_length=12)
+    pays: Literal["me", "split", "others"] | None = None
     # Places still being weighed (place keys); `place` is the one picked.
     places: list[str] = Field(default_factory=list, max_length=12)
     # Where it sits among the options after the same phase: 0 is the learner's first choice.

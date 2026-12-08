@@ -28,7 +28,7 @@ type Sheet = { kind: 'values' } | { kind: 'note'; option: string; prompt?: strin
 /**
  * PL-14 comparison at a fork (TR-21 to TR-23): the options after one phase side by side, with what changes in each,
  * money, getting in, how each fits the learner's values (they rate it), skills, what's still to fill in and their
- * notes. Ranking stays on the map; choosing finishes Valuing in the threshold. Full screen on a phone; beside the
+ * notes. Ranking happens here (Rank); choosing finishes Valuing in the threshold. Full screen on a phone; beside the
  * map on a computer.
  */
 export default function OptionsCompare({ doc, phaseId, options: unranked, orgslug, token, onBack, onRank, onLiving, className }: {

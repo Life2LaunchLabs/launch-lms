@@ -133,7 +133,8 @@ def _food(q: EstimateQuery, index: dict) -> dict | None:
     """Groceries for the household: USDA's cost for each person (adults and teens averaged over women
     and men, since we don't ask), added up, times USDA's household-size adjustment."""
     plan = q.dims.get("plan") or "moderate"
-    adults = max(1, min(2, int(q.dims.get("adults") or 1)))
+    # A partner and other grown-ups the learner pays for (a parent, family) eat too.
+    adults = max(1, min(6, int(q.dims.get("adults") or 1)))
     kids = [int(a) for a in (q.dims.get("kids") or [])]
 
     def cost(group: str) -> tuple[EstimateFact, EstimateSource] | None:

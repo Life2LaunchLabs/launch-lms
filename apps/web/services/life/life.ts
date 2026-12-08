@@ -39,8 +39,14 @@ export interface PhaseTax { filing?: 'single' | 'joint'; rate?: number | null }
 export interface Starting { savings?: Record<string, number>; debts?: Record<string, number> }
 /** What a learner does in a phase. `career` is an O*NET code; `schools` are ones still being weighed. */
 export interface Activity { kind: 'learning' | 'working' | 'looking' | 'caring' | 'gap' | 'other'; level?: string | null; school?: string | null; school_id?: string | null; schools?: string[]; field?: string | null; career?: string | null; career_title?: string | null; employer?: string | null; apprentice?: boolean }
-/** A partner, and kids by age (0-17). */
-export interface Household { partner?: boolean; kids?: number[] }
+/** A partner, kids by age (0-17) and other grown-ups the learner pays for (a parent, family). */
+export interface Household { partner?: boolean; kids?: number[]; others?: number }
+/** What the home is: some number of bedrooms (0 is a studio), or a dorm. */
+export interface Home { kind: 'place' | 'dorm'; bedrooms?: number | null }
+/** Someone living with the learner in a phase, kept loose on purpose: who they are to the learner, and a kid's age. */
+export interface Housemate { who: 'partner' | 'roommate' | 'parent' | 'family' | 'kid'; age?: number | null }
+/** Who pays the home's bills: the learner for everyone, split with the others, or someone else (the learner covers their own costs). */
+export type BillPayer = 'me' | 'split' | 'others'
 export interface Phase {
   id: string; title: string; kind: string; place?: string | null; place_label?: string
   /** How long it lasts. Its start is when the phase before it ends, so this moves everything after it. */
@@ -57,9 +63,14 @@ export interface Phase {
   /** A dashed idea on the map: quick to add and remove. */
   idea?: boolean
   activities?: Activity[]
+  /** How they live, as the budget reads it; worked out from the residence (home, people, pays) once that is set. */
   living?: string | null
-  /** Who the budget provides for besides the learner; none is just the learner. */
+  /** Who the budget provides for besides the learner; none is just the learner. Worked out from the residence too. */
   household?: Household | null
+  /** The residence: what the home is, who lives there and who pays the bills. No people is living alone. */
+  home?: Home | null
+  people?: Housemate[]
+  pays?: BillPayer | null
   /** Place keys still being weighed; `place` is the one picked. */
   places?: string[]
   /** Where it sits among the options after the same phase: 0 is the learner's first choice. */

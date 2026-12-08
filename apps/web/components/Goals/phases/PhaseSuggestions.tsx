@@ -4,7 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import useSWR from 'swr'
-import { Bookmark, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Bookmark, ChevronRight } from 'lucide-react'
 import { useOrg } from '@components/Contexts/OrgContext'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
@@ -13,6 +13,7 @@ import ResourceSheet, { type SheetContext } from '@components/Discover/ResourceS
 import { ResourceTile } from '@components/Discover/ResourceShelves'
 import { Shelf } from '@components/Discover/PlanArt'
 import { Skeleton } from '@components/ui/skeleton'
+import { Segmented } from '@components/Plans/builder-parts'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { recommendApi, type PhaseSuggestions, type Suggestion } from '@services/recommend/recommend'
 import type { Resource } from '@services/resources/resources'
@@ -103,50 +104,59 @@ export function PhaseSuggestionsCard({ phaseId, orgslug }: { phaseId: string; or
   </section>
 }
 
-/** See more: a Discover-style page of shelves for one phase, each titled with its reason, and what's saved to it. */
+/**
+ * A phase's resources: a back arrow, the title and one wide switch between Browse (shelves picked for this phase,
+ * each saying why it's here) and Saved (the phase's own list in the Library).
+ */
 export function PhaseSuggestionsPage({ phaseId, orgslug }: { phaseId: string; orgslug: string }) {
   const { data, isLoading, error, contextFor, opened, mutate } = usePhaseSuggestions(phaseId)
   const params = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
   const open = params.get('r') || ''
-  const setOpen = React.useCallback((uuid: string) => {
+  const tab: 'browse' | 'saved' = params.get('tab') === 'saved' ? 'saved' : 'browse'
+  const setParam = React.useCallback((key: string, value: string) => {
     const next = new URLSearchParams(params.toString())
-    if (uuid) next.set('r', uuid.replace(/^resource_/, '')); else next.delete('r')
+    if (value) next.set(key, value); else next.delete(key)
     router.replace(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false })
   }, [params, pathname, router])
+  const setOpen = React.useCallback((uuid: string) => setParam('r', uuid.replace(/^resource_/, '')), [setParam])
   const last = React.useRef('')
   React.useEffect(() => {
     if (open && data && last.current !== open) { last.current = open; opened(open) }
     if (!open) last.current = ''
   }, [data, open, opened])
   const back = getUriWithOrg(orgslug, routePaths.org.phase(phaseId))
-  const shelves = [
-    ...(data?.list?.items.length ? [{ key: 'list', title: tr('goals.phase_suggestions.saved_for_this_phase', 'Saved for this phase'), why: tr('goals.phase_suggestions.in_your_library_list', 'Your Library list “{{name}}”', { name: data.list.name }), items: data.list.items }] : []),
-    ...(data?.shelves || []),
-  ]
+  const shelves = data?.shelves || []
+  const saved = data?.list?.items || []
   return <GeneralWrapperStyled>
-    <main className="flex flex-col gap-8 pb-16 pt-2 text-foreground">
-      <div className="flex flex-col gap-1.5">
-        <Link href={back} className="inline-flex w-fit items-center gap-1 text-sm font-bold text-[var(--org-primary-color)]"><ChevronLeft size={16} aria-hidden="true" />{data?.context.label || tr('goals.phase_suggestions.back_to_phase', 'Back to the phase')}</Link>
-        <h1 className="m-0 text-3xl font-extrabold tracking-tight">{tr('goals.phase_suggestions.for_this_phase', 'For this phase')}</h1>
-        <p className="m-0 max-w-prose text-[15px] text-muted-foreground">{tr('goals.phase_suggestions.lead', 'Picked from your plan, what you’ve saved and what you’re into. Each shelf says why it’s here.')}</p>
+    <main className="mx-auto flex w-full max-w-[1056px] flex-col gap-5 pb-16 text-foreground">
+      <div className="flex flex-col gap-2">
+        <Link href={back} aria-label={tr('goals.phase_suggestions.back_to_phase', 'Back to the phase')} className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand"><ArrowLeft size={22} aria-hidden="true" /></Link>
+        <h1 className="m-0 text-3xl font-extrabold tracking-tight">{tr('goals.phase_suggestions.resources', 'Resources')}</h1>
       </div>
+      <Segmented size="lg" className="w-full md:max-w-[420px]" label={tr('goals.phase_suggestions.resources', 'Resources')} value={tab} onChange={(v) => setParam('tab', v === 'saved' ? 'saved' : '')}
+        options={[{ value: 'browse', label: tr('goals.phase_suggestions.browse', 'Browse') }, { value: 'saved', label: data?.list?.count ? tr('goals.phase_suggestions.saved_count', 'Saved ({{count}})', { count: data.list.count }) : tr('goals.phase_suggestions.saved', 'Saved') }] as const} />
       {isLoading ? [0, 1, 2].map((i) => <div key={i} className="flex flex-col gap-3.5" aria-busy="true">
         <Skeleton className="h-6 w-56" />
         <div className="flex gap-[18px] overflow-hidden">{[0, 1, 2, 3].map((j) => <div key={j} className="flex w-[256px] shrink-0 flex-col gap-2.5"><Skeleton className="aspect-[16/10] w-full rounded-2xl" /><Skeleton className="h-4 w-3/4" /></div>)}</div>
       </div>) : null}
       {error ? <p role="alert" className="rounded-2xl bg-muted p-6 text-sm font-medium">{tr('goals.phase_suggestions.couldn_t_load', 'Suggestions couldn’t load. Try again in a moment.')}</p> : null}
-      {data && !shelves.length ? <p className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center font-bold text-muted-foreground">
-        {tr('goals.phase_suggestions.nothing_yet', 'Nothing to suggest yet. Tell us more about this phase (what you’re doing and where) and suggestions will follow.')}
-      </p> : null}
-      {shelves.map((shelf) => <section key={shelf.key} aria-label={shelf.title} className="flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="m-0 text-xl font-extrabold tracking-tight">{shelf.title}</h2>
-          <p className="m-0 min-w-0 text-sm font-semibold text-muted-foreground">{shelf.why}</p>
-        </div>
-        <Shelf label={shelf.title}>{shelf.items.map((item) => <ResourceTile key={item.resource_uuid} resource={item as unknown as Resource} orgslug={orgslug} />)}</Shelf>
-      </section>)}
+      {data && tab === 'browse' ? <div className="flex flex-col gap-8 pt-1">
+        {!shelves.length ? <p className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center font-bold text-muted-foreground">
+          {tr('goals.phase_suggestions.nothing_yet', 'Nothing to suggest yet. Tell us more about this phase (what you’re doing and where) and suggestions will follow.')}
+        </p> : null}
+        {shelves.map((shelf) => <section key={shelf.key} aria-label={shelf.title} className="flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className="m-0 text-xl font-extrabold tracking-tight">{shelf.title}</h2>
+            <p className="m-0 min-w-0 text-sm font-semibold text-muted-foreground">{shelf.why}</p>
+          </div>
+          <Shelf label={shelf.title}>{shelf.items.map((item) => <ResourceTile key={item.resource_uuid} resource={item as unknown as Resource} orgslug={orgslug} />)}</Shelf>
+        </section>)}
+      </div> : null}
+      {data && tab === 'saved' ? (saved.length
+        ? <ul aria-label={tr('goals.phase_suggestions.saved', 'Saved')} className="grid grid-cols-1 gap-x-[18px] gap-y-6 pt-1 sm:grid-cols-2 lg:grid-cols-3">{saved.map((item) => <li key={item.resource_uuid} className="min-w-0"><ResourceTile resource={item as unknown as Resource} orgslug={orgslug} fill /></li>)}</ul>
+        : <p className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center font-bold text-muted-foreground">{tr('goals.phase_suggestions.nothing_saved', 'Nothing saved for this phase yet. Save something from Browse and it lands here.')}</p>) : null}
       {open ? <ResourceSheet resourceUuid={open} orgslug={orgslug} context={contextFor(open)} onOpen={setOpen} onClose={() => { setOpen(''); void mutate() }} /> : null}
     </main>
   </GeneralWrapperStyled>

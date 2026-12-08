@@ -19,8 +19,7 @@ export function detailItems(phase: Phase) {
   return [
     { key: 'date' as const, done: !phase.undated },
     { key: 'place' as const, done: Boolean(phase.place || phase.places?.length) },
-    { key: 'living' as const, done: Boolean(phase.living) },
-    { key: 'household' as const, done: phase.household != null },
+    { key: 'residence' as const, done: Boolean(phase.home || phase.living) },
     { key: 'doing' as const, done: Boolean(phase.activities?.length) },
   ]
 }
@@ -43,7 +42,7 @@ export interface PlanningInput {
 }
 
 /**
- * The four planning areas of a phase, as their cards show them. Details: how many of its five are set, and once
+ * The four planning areas of a phase, as their cards show them. Details: how many of its four are set, and once
  * all are it leaves the row (PH-12). Budget: started, money coming in, costs going out; once planned, what is left
  * each month. Threshold: how many of its five sections are open; once an option is chosen, its name. Resources never has progress:
  * new picks, else what was saved (PH-13).

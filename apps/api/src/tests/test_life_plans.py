@@ -389,6 +389,17 @@ def test_a_phase_keeps_the_learners_own_cover_photo():
         _doc(phases=[{"id": "p1", "title": "High school", "months": 12, "cover": {"url": "javascript:alert(1)"}}])
 
 
+
+def test_a_phase_keeps_its_residence_home_people_and_who_pays():
+    doc = _doc(phases=[{"id": "p1", "title": "College", "months": 12, "home": {"kind": "place", "bedrooms": 2},
+                        "people": [{"who": "roommate"}, {"who": "kid", "age": 4}], "pays": "split", "household": {"kids": [4], "others": 1}}])
+    p = doc.phases[0]
+    assert (p.home.bedrooms, [x.who for x in p.people], p.pays, p.household.others) == (2, ["roommate", "kid"], "split", 1)
+    for bad in ({"people": [{"who": "kid", "age": 30}]}, {"people": [{"who": "landlord"}]}, {"home": {"kind": "place", "bedrooms": 9}}, {"pays": "nobody"}):
+        with pytest.raises(ValueError):
+            _doc(phases=[{"id": "p1", "title": "College", "months": 12, **bad}])
+
+
 def _map_doc(**phases):
     base = {"version": 1, "start": "2020-09"}
     return plan_service.LifePlanDocument.model_validate({**base, "phases": list(phases.values())})
