@@ -2845,6 +2845,11 @@
 [data-plan] { --plan-accent: var(--plan-accent-light); }
 .dark [data-plan], .dark[data-plan] { --plan-accent: var(--plan-accent-dark); }
 
+/* A threshold section's color (D-34 to D-42): --th is the section color, --th-ink its text shade per theme,
+   --th-tint the soft fill it sits on. */
+[data-th] { --th-ink: var(--th-ink-light); --th-tint: color-mix(in srgb, var(--th) 13%, hsl(var(--card))); }
+.dark [data-th], .dark[data-th] { --th-ink: var(--th-ink-dark); --th-tint: color-mix(in srgb, var(--th) 20%, hsl(var(--card))); }
+
 /* ─── Weekly goal: green on the way there, gold once the learner goes past it ───
    Gold is flat like a cartoon gold bar: a yellow face over an orange side, with a
    wide and a thin pale slash across it that sweep in once when it turns gold. */

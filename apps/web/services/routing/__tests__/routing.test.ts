@@ -958,3 +958,17 @@ test('a student signed in from Canvas stays on the org address inside the Canvas
   const tab = resolveRequestRouting({ ...base, hasSession: true, canvasSession: false })
   assert.equal(new URL(String(tab.destination)).pathname, '/api/auth/handoff/start')
 })
+
+test('request policy serves the design system catalog from its root route, not an org page (DEV-345)', () => {
+  const decision = resolveRequestRouting({
+    requestUrl: 'https://launchlms.test/design-system',
+    pathname: '/design-system',
+    search: '',
+    host: 'launchlms.test',
+    hasSession: true,
+    instanceInfo,
+    resolvedCustomDomainOrgSlug: null,
+    orgSubdomainAccess: null,
+  })
+  assert.equal(decision.action, 'next')
+})

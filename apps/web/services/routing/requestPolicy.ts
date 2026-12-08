@@ -181,7 +181,8 @@ export function resolveRequestRouting(
     }
   }
 
-  if (pathname === '/welcome' || pathname === '/data' || pathname === '/privacy' || pathname === '/terms') {
+  // The design system catalog lives at the root (app/design-system), not under an org: it shows only where it's switched on.
+  if (pathname === '/welcome' || pathname === '/data' || pathname === '/privacy' || pathname === '/terms' || pathname === '/design-system') {
     return {
       action: 'next',
     }
