@@ -62,7 +62,6 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   const viewerUserId = session?.data?.user?.id !== undefined ? Number(session.data.user.id) : undefined
   const [selectedUuid, setSelectedUuid] = React.useState(initialGoalUuid || '')
   const [selectedStepUuid, setSelectedStepUuid] = React.useState('')
-  const [panelHost, setPanelHost] = React.useState<HTMLElement | null>(null)
   useCoachCatchUp(token)
 
   // Coach's "Start a goal" lands here; the learner sets the goal up in the launch flow.
@@ -198,7 +197,7 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
     let body: React.ReactNode = null
     if (!goal) { /* the placeholder shows until it arrives */ }
     else if (celebrating) { /* the story opens; the placeholder shows until it does */ }
-    else body = <GoalPath cards panelHost={panelHost} goal={goal} color={color} badge={badge} selectedUuid={selectedStepUuid} onSelect={setSelectedStepUuid}
+    else body = <GoalPath cards goal={goal} color={color} badge={badge} selectedUuid={selectedStepUuid} onSelect={setSelectedStepUuid}
       own={goal.ownership === 'personal' && can(goal, 'delete_plan')} viewer={{ orgslug, token, viewerUserId }}
       perspective={!isSubject && can(goal, 'complete_restricted_objectives') ? 'staff' : 'learner'} />
     content = <Reveal ready={ready} fallback={<GoalPathSkeleton />}>{body}</Reveal>
@@ -212,10 +211,10 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   </LayoutGroup>
   const coachBar = goal && goal.ownership === 'personal' && goal.status === 'active' && viewerUserId !== undefined && goal.owner?.id === viewerUserId && !celebrating ? <GoalCoachBar goalUuid={goal.goal_uuid} token={token} /> : null
 
-  // One goal (DEV-323): the plan header (D-33) over a centered column of its steps; on a wide screen the right panel
-  // holds the open step's tray, or the goal at a glance.
+  // One goal (DEV-323): the plan header (D-33) over a centered column of its steps. No right panel (Henry, 2026-12-08):
+  // a step opens its tray as a sheet on a phone and a centered modal wider.
   if (selectedUuid) return <GeneralWrapperStyled wide>
-    <main className="-m-6 [--plan-header-h:104px] sm:[--plan-header-h:112px] md:[--plan-header-h:124px] lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
+    <main className="-m-6 [--plan-header-h:104px] sm:[--plan-header-h:112px] md:[--plan-header-h:124px]">
       <div className="min-w-0 pb-16">
         {/* The header stays pinned, back and switcher in reach, while the path scrolls under it. Past phone width it's
             a rounded card inset from the content area's edges, so it sits inside the frame's curved corner. */}
@@ -236,7 +235,6 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
           {content}
         </div>)}
       </div>
-      <aside ref={setPanelHost} aria-label={tr('goals.goals_workspace.goal_panel', 'Goal panel')} className="hidden border-l border-border bg-card lg:sticky lg:top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] lg:block lg:h-[calc(100dvh-var(--test-persona-bar-h,0px)-var(--join-banner-h,0px))] lg:self-start lg:overflow-y-auto" />
     </main>
   </GeneralWrapperStyled>
 
