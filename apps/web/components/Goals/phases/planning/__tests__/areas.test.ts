@@ -13,11 +13,13 @@ describe('phase planning cards (PL-10)', () => {
     expect(areas.map((item) => item.area)).toEqual(['details', 'budget', 'next', 'resources'])
     expect(area(areas, 'details').progress).toEqual({ done: 2, total: 5 })
     expect(area(areas, 'budget').progress).toEqual({ done: 0, total: 3 })
-    expect(area(areas, 'next').progress).toEqual({ done: 0, total: 2 })
+    // D-29: the Threshold card counts its five sections, Communication open from the start (TR-03).
+    expect(area(areas, 'next').progress).toEqual({ done: 1, total: 5 })
+    expect(area(planningAreas({ ...none, phase: phase(), next: { options: 2, open: 3 } }), 'next').progress).toEqual({ done: 3, total: 5 })
     expect(plannedCount(areas)).toEqual({ done: 0, total: 3 })
   })
 
-  test('PH-12 a planned budget shows what is left each month, and a picked next phase its name', () => {
+  test('PH-12 TR-11 a planned budget shows what is left each month, and the option chosen in the threshold its name', () => {
     const areas = planningAreas({ phase: phase({ lines: [{} as never] }), money: { inn: 1210, out: 900 }, next: { options: 2, picked: 'College' }, resources: { fresh: 0, saved: 0 } })
     expect(area(areas, 'budget').line).toBe('+$310/mo')
     expect(area(areas, 'budget').progress).toBe(undefined as never)

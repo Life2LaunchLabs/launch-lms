@@ -19,7 +19,7 @@ export default function PhasePartsSpecimens({ Specimen }: { Specimen: SpecimenFr
     </Specimen>
     <Specimen title="Phase planning card (D-29)" source={`${base}PlanningCard.tsx`}>
       <div className="grid gap-4">
-        <div className="flex gap-3 overflow-x-auto pb-2"><PlanningCard area="details" progress={{ done: 3, total: 5 }} /><PlanningCard area="budget" line="+$310/mo" /><PlanningCard area="next" progress={{ done: 1, total: 3 }} /><PlanningCard area="resources" line="3 new" /><PlanningCard area="notes" line="2 notes" note="Ask about the pool job before May. Mom says" /></div>
+        <div className="flex gap-3 overflow-x-auto pb-2"><PlanningCard area="details" progress={{ done: 3, total: 5 }} /><PlanningCard area="budget" line="+$310/mo" /><PlanningCard area="next" progress={{ done: 2, total: 5 }} /><PlanningCard area="resources" line="3 new" /><PlanningCard area="notes" line="2 notes" note="Ask about the pool job before May. Mom says" /></div>
         <div className="flex gap-3 overflow-x-auto pb-2"><PlanningCard area="budget" progress={{ done: 1, total: 4 }} /><PlanningCard area="next" line="College" /><PlanningCard area="resources" line="6 saved" /><PlanningCard area="notes" line="Add a note" /></div>
       </div>
     </Specimen>
