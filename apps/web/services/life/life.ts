@@ -44,7 +44,7 @@ export interface Household { partner?: boolean; kids?: number[]; others?: number
 /** What the home is: some number of bedrooms (0 is a studio), or a dorm. */
 export interface Home { kind: 'place' | 'dorm'; bedrooms?: number | null }
 /** Someone living with the learner in a phase, kept loose on purpose: who they are to the learner, and a kid's age. */
-export interface Housemate { who: 'partner' | 'roommate' | 'parent' | 'family' | 'kid'; age?: number | null }
+export interface Housemate { who: 'partner' | 'roommate' | 'parent' | 'family' | 'kid'; age?: number | null; /** They pay toward the bills. */ pays?: boolean }
 /** Who pays the home's bills: the learner for everyone, split with the others, or someone else (the learner covers their own costs). */
 export type BillPayer = 'me' | 'split' | 'others'
 export interface Phase {
@@ -71,6 +71,8 @@ export interface Phase {
   home?: Home | null
   people?: Housemate[]
   pays?: BillPayer | null
+  /** The learner's share of the bills in percent when it isn't an even split among everyone paying. */
+  my_share?: number | null
   /** Place keys still being weighed; `place` is the one picked. */
   places?: string[]
   /** Where it sits among the options after the same phase: 0 is the learner's first choice. */

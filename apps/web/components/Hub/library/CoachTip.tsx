@@ -32,15 +32,15 @@ export function CoachTip({ text, pointer = 'up', emote = 'idle', onMore, onDismi
   id?: string
 }) {
   return <div role="status" id={id} data-coach-tip data-pointer={pointer} style={style}
-    className={`relative flex w-[300px] max-w-[calc(100vw-24px)] items-start gap-2.5 rounded-2xl bg-foreground p-2.5 text-background shadow-[0_6px_16px_rgba(0,0,0,0.18)] ${className}`}>
+    className={`relative flex w-[300px] max-w-[calc(100vw-24px)] items-start gap-2.5 rounded-2xl border border-border bg-card p-2.5 text-foreground shadow-[0_6px_16px_rgba(0,0,0,0.18)] ${className}`}>
     <CoachFace emote={emote} size={32} />
     <div className="min-w-0 flex-1 text-[13px] font-semibold leading-[18px] tracking-[-0.02em]">
       <p className="[word-break:break-word]">{text}</p>
-      {onMore ? <button type="button" onClick={onMore} className="mt-1.5 rounded text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background">{tr('coach.tip.tell_me_more', 'Tell me more')}</button> : null}
+      {onMore ? <button type="button" onClick={onMore} className="mt-1.5 rounded text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{tr('coach.tip.tell_me_more', 'Tell me more')}</button> : null}
     </div>
-    {onDismiss ? <button type="button" onClick={onDismiss} aria-label={tr('coach.tip.dismiss', 'Dismiss tip')} className="-m-1 shrink-0 rounded p-1 text-background/80 hover:text-background focus-visible:outline-2 focus-visible:outline-background">
+    {onDismiss ? <button type="button" onClick={onDismiss} aria-label={tr('coach.tip.dismiss', 'Dismiss tip')} className="-m-1 shrink-0 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
       <X size={16} weight="bold" aria-hidden="true" />
     </button> : null}
-    {pointer !== 'none' ? <svg aria-hidden="true" viewBox="0 0 20 10" className="absolute fill-foreground" style={pointerPlace[pointer]}><path d="M0 10L10 0L20 10H0Z" /></svg> : null}
+    {pointer !== 'none' ? <svg aria-hidden="true" viewBox="0 0 20 10" className="absolute fill-card stroke-border [stroke-dasharray:28.3_100]" style={pointerPlace[pointer]}><path d="M0 10L10 0L20 10H0Z" /></svg> : null}
   </div>
 }

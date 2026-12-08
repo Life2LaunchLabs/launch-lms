@@ -57,7 +57,7 @@ function PhaseGoal({ row, color, orgslug, threshold }: { row: PhaseGoalRow; colo
 
 /**
  * The phase page's main column (PH-03 to PH-10): the learner's open goals in the phase, each with the steps that
- * need them, Add a goal always under them, and the finished goals in one closed group below.
+ * need them, Add a goal under them (the empty card offers its own ways in, so not with it), and the finished goals in one closed group below.
  */
 export default function PhaseGoals({ rows, finished, colorOf, orgslug, onAdd, busy, empty, threshold }: {
   rows: PhaseGoalRow[]
@@ -73,9 +73,9 @@ export default function PhaseGoals({ rows, finished, colorOf, orgslug, onAdd, bu
 }) {
   return <div className="flex flex-col gap-7">
     {rows.length ? rows.map((row) => <PhaseGoal key={row.goal_uuid} row={row} color={colorOf(row.goal_uuid)} orgslug={orgslug} threshold={threshold?.has(row.goal_uuid)} />) : empty}
-    <button type="button" onClick={onAdd} disabled={busy} className="inline-flex w-fit items-center gap-2 rounded-lg px-1 text-[15px] font-bold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--brand))] disabled:opacity-60">
+    {rows.length || !empty ? <button type="button" onClick={onAdd} disabled={busy} className="inline-flex w-fit items-center gap-2 rounded-lg px-1 text-[15px] font-bold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--brand))] disabled:opacity-60">
       <Plus size={16} weight="bold" aria-hidden="true" />{busy ? tr('goals.phase_page.starting', 'Starting…') : tr('goals.phase_goals.add_a_goal', 'Add a goal')}
-    </button>
+    </button> : null}
     {finished.length ? <details className="group rounded-[18px] bg-card shadow-[0_0_0_1.5px_hsl(var(--border))]">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
         {tr('goals.phase_goals.finished_count', 'Finished ({{count}})', { count: finished.length })}

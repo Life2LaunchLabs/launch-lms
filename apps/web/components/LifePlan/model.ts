@@ -93,6 +93,13 @@ export interface LineValue {
 }
 
 /** Costs a household splits: the line's `share` setting divides them. */
+/** A `share` that isn't a whole number of people is the learner's own part of the bills (1.67 is 60%), set on the phase's home. */
+export const sharePercent = (share: unknown) => { const n = Number(share); return n > 0 && !Number.isInteger(n) ? Math.round(100 / n) : null }
+/** A setting's choices, with an uneven split the learner set on the phase's home added so it shows. */
+export function choicesWith(key: string, choices: [unknown, string][], value: unknown): [unknown, string][] {
+  const pct = key === 'share' ? sharePercent(value) : null
+  return pct ? [...choices, [value, `Your ${pct}%`]] : choices
+}
 export const SHARED_METRICS = ['rent', 'utilities']
 
 export function lineValue(line: Line, est: Estimate | null | undefined): LineValue {
