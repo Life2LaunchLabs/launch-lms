@@ -215,15 +215,17 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   // One goal (DEV-323): the plan header (D-33) over a centered column of its steps; on a wide screen the right panel
   // holds the open step's tray, or the goal at a glance.
   if (selectedUuid) return <GeneralWrapperStyled wide>
-    <main className="-m-6 [--plan-header-h:104px] sm:[--plan-header-h:112px] lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
+    <main className="-m-6 [--plan-header-h:104px] sm:[--plan-header-h:112px] md:[--plan-header-h:124px] lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="min-w-0 pb-16">
-        {/* The header stays pinned, back and switcher in reach, while the path scrolls under it. */}
-        <div data-plan="" style={planVars(color)} className="sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] z-30">
+        {/* The header stays pinned, back and switcher in reach, while the path scrolls under it. Past phone width it's
+            a rounded card inset from the content area's edges, so it sits inside the frame's curved corner. */}
+        <div data-plan="" style={planVars(color)} className="sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] z-30 bg-background md:px-3 md:pt-3">
           {header ? <PlanHeader eyebrow={backPhase?.title || goalSource(header)} title={header.organization ? <Tx text={header.title} /> : header.title}
             onBack={backToPhase || clear} backLabel={tr('goals.goals_workspace.back_to', 'Back to {{title}}', { title: backPhase ? backPhase.title : tr('lit.goals_workspace.plans', 'Plans') })}
             progress={goal?.progress || summary?.progress}
-            end={<GoalSwitcher round goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase} onBackToPhase={backToPhase} />} />
-            : <Skeleton className="h-[104px] rounded-none sm:h-[112px]" />}
+            end={<GoalSwitcher round goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase} onBackToPhase={backToPhase} />}
+            className="md:rounded-[20px]" />
+            : <Skeleton className="h-[104px] rounded-none sm:h-[112px] md:rounded-[20px]" />}
         </div>
         {providers(<div className="mx-auto flex w-full max-w-[592px] flex-col gap-3 px-4 pt-3">
           {/* Why the goal matters, the learner's own words from setting it up, stays in view under the header. */}

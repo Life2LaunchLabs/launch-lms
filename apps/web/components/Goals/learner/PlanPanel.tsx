@@ -65,7 +65,8 @@ function WideTray({ label, uuid, children }: { label: string; uuid: string; chil
 
 /**
  * The step tray (frames C and D): the open step's head over its card. On a phone it's a sheet from the bottom;
- * beside the goal's column on a wide screen it fills the right panel.
+ * beside the goal's column on a wide screen it fills the right panel. Wider than a phone but with no room for the
+ * panel (Coach open beside the page, say), it's a modal in the middle of the screen: no bottom sheets on desktop.
  */
 export function StepTray({ goal, step, color, wide, menu, onClose, children }: {
   goal: Goal; step: Step; color: string; wide: boolean; menu?: React.ReactNode; onClose: () => void; children: React.ReactNode
@@ -78,8 +79,8 @@ export function StepTray({ goal, step, color, wide, menu, onClose, children }: {
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-[var(--z-modal)] bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content data-plan="" data-step-tray={step.step_uuid} style={planVars(color)} aria-describedby={undefined}
-        className="fixed inset-x-0 bottom-0 z-[var(--z-modal)] flex max-h-[88svh] flex-col overflow-y-auto rounded-t-[28px] bg-card px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom sm:inset-x-auto sm:left-1/2 sm:w-[520px] sm:-translate-x-1/2">
-        <span aria-hidden="true" className="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-border" />
+        className="fixed inset-x-0 bottom-0 z-[var(--z-modal)] flex max-h-[88svh] flex-col overflow-y-auto rounded-t-[28px] bg-card px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[min(720px,calc(100dvh-4rem))] sm:w-[520px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[28px] sm:p-6 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95">
+        <span aria-hidden="true" className="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-border sm:hidden" />
         <TrayHead goal={goal} step={step} menu={menu} onClose={onClose} Title={DialogPrimitive.Title} />
         <div className="mt-4 flex flex-col gap-3">{children}</div>
       </DialogPrimitive.Content>
