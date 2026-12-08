@@ -36,7 +36,7 @@ export function stepReason(step: PhaseGoalStep, today = new Date()): string {
 }
 
 /** One open goal: its name and progress (opens the plan), then the steps that need the learner (PH-04, PH-05). */
-function PhaseGoal({ row, color, orgslug }: { row: PhaseGoalRow; color: string; orgslug: string }) {
+function PhaseGoal({ row, color, orgslug, threshold }: { row: PhaseGoalRow; color: string; orgslug: string; threshold?: boolean }) {
   const router = useRouter()
   const plan = routePaths.org.plan(row.goal_uuid)
   return <section aria-label={row.title} data-plan="" style={planVars(color)} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
@@ -44,6 +44,8 @@ function PhaseGoal({ row, color, orgslug }: { row: PhaseGoalRow; color: string; 
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5">
       <PhaseGoalHeader name={row.title} done={row.progress.done} total={row.progress.total} onOpen={() => router.push(getUriWithOrg(orgslug, plan))} />
       {row.given_by ? <span className="pl-1 text-xs font-bold text-muted-foreground">{tr('goals.phase_goals.from', 'From {{name}}', { name: row.given_by })}</span> : null}
+      {/* TR-12: a goal to finish before the move is marked as part of the threshold. */}
+      {threshold ? <span className="ml-1 w-fit rounded-[10px] bg-[#e8efff] px-2 py-[3px] text-[11px] font-bold text-[#2f5bd0] dark:bg-[#2b5be0]/25 dark:text-[#8db8ff]">{tr('goals.phase_goals.threshold', 'Part of your threshold')}</span> : null}
     </div>
     {row.steps.length ? <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">{row.steps.map((step) => <li key={step.step_uuid}>
       <PhaseStepCard title={step.title} meta={stepReason(step)} icon={KIND_ICONS[step.type] || ClipboardText} attention={step.reason === 'sent_back' || step.reason === 'overdue'}
@@ -57,7 +59,7 @@ function PhaseGoal({ row, color, orgslug }: { row: PhaseGoalRow; color: string; 
  * The phase page's main column (PH-03 to PH-10): the learner's open goals in the phase, each with the steps that
  * need them, Add a goal always under them, and the finished goals in one closed group below.
  */
-export default function PhaseGoals({ rows, finished, colorOf, orgslug, onAdd, busy, empty }: {
+export default function PhaseGoals({ rows, finished, colorOf, orgslug, onAdd, busy, empty, threshold }: {
   rows: PhaseGoalRow[]
   finished: GoalSummary[]
   colorOf: (uuid: string) => string // eslint-disable-line no-unused-vars -- a parameter name in a function type
@@ -66,9 +68,11 @@ export default function PhaseGoals({ rows, finished, colorOf, orgslug, onAdd, bu
   busy?: boolean
   /** What shows when the phase has no open goals. */
   empty?: React.ReactNode
+  /** Goals to finish before the move out of this phase (TR-12). */
+  threshold?: Set<string>
 }) {
   return <div className="flex flex-col gap-7">
-    {rows.length ? rows.map((row) => <PhaseGoal key={row.goal_uuid} row={row} color={colorOf(row.goal_uuid)} orgslug={orgslug} />) : empty}
+    {rows.length ? rows.map((row) => <PhaseGoal key={row.goal_uuid} row={row} color={colorOf(row.goal_uuid)} orgslug={orgslug} threshold={threshold?.has(row.goal_uuid)} />) : empty}
     <button type="button" onClick={onAdd} disabled={busy} className="inline-flex w-fit items-center gap-2 rounded-lg px-1 text-[15px] font-bold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--brand))] disabled:opacity-60">
       <Plus size={16} weight="bold" aria-hidden="true" />{busy ? tr('goals.phase_page.starting', 'Starting…') : tr('goals.phase_goals.add_a_goal', 'Add a goal')}
     </button>
