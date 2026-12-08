@@ -20,7 +20,7 @@ describe('TR-13 goals suggested from what changes in the choice', () => {
   test('moving out suggests saving for a deposit, and a job suggests applying', () => {
     const ideas = goalIdeas(senior, phase({ living: 'own', activities: [{ kind: 'working', career_title: 'Electricians' }] }))
     expect(ideas[0]).toBe('Save for a deposit and first month')
-    expect(ideas).toContain('Apply for electricians jobs')
+    expect(ideas).toContain('Find openings for electricians and apply')
     expect(ideas.length <= 4).toBe(true)
   })
 })

@@ -44,7 +44,7 @@ export function AnalysisSection({ t, readOnly, onExplain, onCoach, onAdd, onOpen
     {empty ? <p className="text-[13px] leading-snug text-muted-foreground">{tr('plans.threshold.analysis_empty', 'What do you need to know before you choose? Write your questions here, or start with a suggestion. Blanks in your {{phase}} will show up too.', { phase: phaseTitle.toLowerCase() })}</p> : null}
     {!empty ? <div className="grid">
       {t.questions.map((q) => <QuestionRow key={q.id} question={q.text} answer={q.answer || null} onOpen={readOnly ? undefined : () => onOpenQuestion(q.id)} />)}
-      {t.from_phase.map((ask) => <QuestionRow key={ask.key} question={ask.text} fromPhase={tr('plans.threshold.from_phase', 'From {{phase}} · {{fill}}', { phase: phaseTitle.toLowerCase(), fill: fills[ask.key] })} onOpen={readOnly ? undefined : () => onFillPhase(ask.key)} />)}
+      {t.from_phase.map((ask) => <QuestionRow key={ask.key} question={ask.text} fromPhase={tr('plans.threshold.from_phase', 'From {{phase}} · {{fill}}', { phase: phaseTitle, fill: fills[ask.key] })} onOpen={readOnly ? undefined : () => onFillPhase(ask.key)} />)}
     </div> : null}
     {!readOnly && t.suggested?.length ? <div className="grid gap-1.5" data-th="" style={thresholdVars('analysis')}>
       <p className="flex items-center gap-1.5 text-[13px] font-bold text-[var(--th-ink)]"><Lightbulb size={16} weight="duotone" aria-hidden="true" />{tr('plans.threshold.suggested', 'Suggested for you')}</p>

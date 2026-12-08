@@ -42,7 +42,7 @@ export function goalIdeas(current: Phase, choice: Phase): string[] {
   if (choice.place && choice.place !== current.place) ideas.push(tr('plans.threshold.idea.place', 'Find a place to live in {{place}}', { place: choice.place_label || choice.place }))
   for (const a of choice.activities || []) {
     if (a.kind === 'learning') ideas.push(a.school ? tr('plans.threshold.idea.apply_school', 'Apply to {{school}}', { school: a.school }) : tr('plans.threshold.idea.pick_school', 'Pick a school and apply'))
-    if (a.kind === 'working') ideas.push(a.career_title ? tr('plans.threshold.idea.apply_job', 'Apply for {{job}} jobs', { job: lower(a.career_title.split(/,| and /)[0].trim()) }) : tr('plans.threshold.idea.find_job', 'Find a job to start with'))
+    if (a.kind === 'working') ideas.push(a.career_title ? tr('plans.threshold.idea.apply_job', 'Find openings for {{job}} and apply', { job: lower(a.career_title.split(/,| and /)[0].trim()) }) : tr('plans.threshold.idea.find_job', 'Find a job to start with'))
   }
   ideas.push(tr('plans.threshold.idea.getting_around', 'Work out how I’ll get around'))
   return [...new Set(ideas)].slice(0, 4)
