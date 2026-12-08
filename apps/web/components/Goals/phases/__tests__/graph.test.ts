@@ -27,13 +27,13 @@ describe('a plan as a map', () => {
     expect(doc.phases[0].months).toBe(12)
   })
 
-  test('now is the latest real phase; ideas and what follows them are never now', () => {
+  test('TR-19 now is the latest phase that has started; a phase an older plan marked as an idea counts like any other', () => {
     const doc = map()
     expect(current(doc, today)?.id).toBe('hs')
     expect(whenOf(doc, doc.phases.find((p) => p.id === 'ms')!, today)).toBe('done')
     expect(whenOf(doc, doc.phases.find((p) => p.id === 'ap')!, today)).toBe('next')
     expect(whenOf(doc, doc.phases.find((p) => p.id === 'el')!, today)).toBe('later')
-    expect(current(doc, new Date(2032, 0, 1))?.id).toBe('hs')
+    expect(current(doc, new Date(2032, 0, 1))?.id).toBe('el')
   })
 
   test('routes end where they end, and two ways into one phase are told apart', () => {
@@ -55,7 +55,7 @@ describe('a plan as a map', () => {
     expect(doc.phases[0].title).toBe('Elementary school')
     const d = addBetween(doc, 'tr', 'el', { title: 'Internship' }); doc = d.doc
     expect(doc.phases.find((p) => p.id === 'el')!.after).toEqual([d.id, 'ap'])
-    expect(doc.phases.find((p) => p.id === d.id)!.idea).toBe(true)
+    expect(doc.phases.find((p) => p.id === d.id)!.idea).toBe(undefined)
   })
 
   test('joining up and splitting apart', () => {
@@ -109,14 +109,14 @@ describe('a plan as a map', () => {
     expect(years()).toEqual([['College', 4], ['Graduate school', 2], ['Veterinarian', 3]])
   })
 
-  test('careers add their usual route as ideas, ending in the career', () => {
+  test('careers add their usual route, ending in the career', () => {
     const emt = routesFor({ code: '29-2042.00', title: 'Emergency Medical Technicians', job_zone: 3 })
     expect(emt.map((r) => r.steps.map((s) => s.title))).toEqual([['Certificate program', 'Emergency Medical Technician'], ['2-year degree', 'Emergency Medical Technician'], ['Entry job', 'Emergency Medical Technician']])
     const elec = routesFor({ code: '47-2111.00', title: 'Electricians', job_zone: 3 })
     expect(elec[0].steps[0].title).toBe('Electrician apprentice')
     const r = addRoute(map(), 'hs', emt[0].steps)
     const added = r.ids.map((id) => r.doc.phases.find((p) => p.id === id)!)
-    expect(added.map((p) => [p.title, p.starts, p.idea])).toEqual([['Certificate program', '2027-07', true], ['Emergency Medical Technician', '2028-07', true]])
+    expect(added.map((p) => [p.title, p.starts, p.idea])).toEqual([['Certificate program', '2027-07', undefined], ['Emergency Medical Technician', '2028-07', undefined]])
     expect(added[1].activities?.[0]).toEqual({ kind: 'working', career: '29-2042.00', career_title: 'Emergency Medical Technicians' })
     expect(added[1].after).toEqual([added[0].id])
   })

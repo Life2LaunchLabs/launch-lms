@@ -13,7 +13,7 @@ import type { Attached, ThresholdCheckIn, ThresholdQuestion } from '@services/li
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 
-const Sheet = ({ open, onClose, title, lead, children }: { open: boolean; onClose: () => void; title: string; lead?: string; children: React.ReactNode }) =>
+export const Sheet = ({ open, onClose, title, lead, children }: { open: boolean; onClose: () => void; title: string; lead?: string; children: React.ReactNode }) =>
   <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
     <DialogContent className={cn(sheetLook, 'max-w-[420px] gap-4')}>
       <div className="grid gap-1 pr-10">

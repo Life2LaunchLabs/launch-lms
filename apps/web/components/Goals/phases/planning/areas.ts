@@ -69,9 +69,9 @@ export function plannedCount(areas: AreaState[]) {
   return { done: counted.filter((item) => item.planned).length, total: counted.length }
 }
 
-/** The phase the learner picked to come next: the only real one after it, or the first choice when they ranked. */
+/** The phase the learner picked to come next: the only one after it that isn't a skip (TR-19: no phase is a mere idea). */
 export function pickedNext(after: Phase[]): Phase | null {
-  const real = after.filter((p) => !p.idea && !p.pass)
+  const real = after.filter((p) => !p.pass)
   if (real.length === 1) return real[0]
   return null
 }

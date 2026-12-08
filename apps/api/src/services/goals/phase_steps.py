@@ -42,12 +42,12 @@ def phase_of(db: Session, goal: Goal) -> dict | None:
     now = (headed(db, int(goal.subject_user_id)) or {}).get("now")
     if now:
         return next((phase for phase in phases if phase["id"] == now.get("id")), None)
-    real = [phase for phase in phases if not phase.get("pass") and not phase.get("idea")]
+    real = [phase for phase in phases if not phase.get("pass")]
     return real[0] if real else None
 
 
 def _next_phase(phases: list[dict], phase_id: str) -> bool:
-    """A real phase comes after this one, straight or past a skip."""
+    """A phase comes after this one, straight or past a skip. Every phase counts (TR-19: there are no ideas)."""
     after = {phase_id}
     skips = {phase["id"] for phase in phases if phase.get("pass")}
     for _ in range(len(phases)):
@@ -55,7 +55,7 @@ def _next_phase(phases: list[dict], phase_id: str) -> bool:
         if reached <= after:
             break
         after |= reached
-    return any(not phase.get("pass") and not phase.get("idea") and after & set(phase.get("after") or []) for phase in phases)
+    return any(not phase.get("pass") and after & set(phase.get("after") or []) for phase in phases)
 
 
 def _saved(db: Session, user_id: int, phase_id: str, since: str | None) -> int:

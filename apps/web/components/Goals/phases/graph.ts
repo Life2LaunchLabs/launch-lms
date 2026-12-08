@@ -103,9 +103,9 @@ export function normalize(doc: LifeDoc, shown: Shown = getShown()): LifeDoc {
 
 export const byId = (doc: LifeDoc, id: string | null | undefined) => doc.phases.find((p) => p.id === id)
 const starts = (p: Phase) => (p.starts ? mi(p.starts) : 0)
-/** What comes straight after a phase: earliest first, real phases before ideas at the same month. */
+/** What comes straight after a phase: the learner's ranking first, then earliest first. */
 /** Options in the learner's order (rank, their first choice first), then by when they start. */
-const byChoice = (a: Phase, b: Phase) => (a.rank ?? 99) - (b.rank ?? 99) || starts(a) - starts(b) || Number(!!a.idea) - Number(!!b.idea)
+const byChoice = (a: Phase, b: Phase) => (a.rank ?? 99) - (b.rank ?? 99) || starts(a) - starts(b)
 export const kids = (doc: LifeDoc, id: string) => doc.phases.filter((p) => p.after?.includes(id)).sort(byChoice)
 export const parents = (doc: LifeDoc, p: Phase) => (p.after || []).map((id) => byId(doc, id)).filter(Boolean) as Phase[]
 export const roots = (doc: LifeDoc) => doc.phases.filter((p) => !p.after?.length).sort((a, b) => starts(a) - starts(b))
@@ -150,9 +150,9 @@ export function routeName(route: Phase[], all: Phase[][]): string {
   return i >= 0 ? `${end.title} via ${route[i].title}` : end.title
 }
 
-/** Real phases: not ideas, and reached through real phases. Only a real phase can be "now". */
+/** Real phases: reached from the start. TR-19: every phase is just a phase; an older plan's `idea` mark means nothing now. */
 export function isReal(doc: LifeDoc, p: Phase, seen = new Set<string>()): boolean {
-  if (p.idea || seen.has(p.id)) return false
+  if (seen.has(p.id)) return false
   seen.add(p.id)
   return !p.after?.length || parents(doc, p).some((x) => isReal(doc, x, seen))
 }
@@ -208,14 +208,28 @@ export function wayOf(doc: LifeDoc, shown: Shown = getShown()): Set<string> {
 /* ---------- changing the map ---------- */
 
 export interface RouteStep { title: string; years?: number; activities?: Activity[]; living?: string | null }
-export interface NewPhase { title: string; idea?: boolean; activities?: Activity[]; living?: string | null; place?: string | null; place_label?: string; kind?: string; months?: number }
+export interface NewPhase { title: string; activities?: Activity[]; living?: string | null; place?: string | null; place_label?: string; kind?: string; months?: number }
 function make(base: Phase | undefined, x: NewPhase, after: string[], start: number): Phase {
   return {
-    id: phaseId(), title: x.title.trim() || tr('lit.graph.new_phase', 'New phase'), kind: x.kind || kindOf(x.activities), idea: x.idea ?? true,
+    id: phaseId(), title: x.title.trim() || tr('lit.graph.new_phase', 'New phase'), kind: x.kind || kindOf(x.activities),
     place: x.place !== undefined ? x.place : base?.place ?? null, place_label: x.place_label !== undefined ? x.place_label : base?.place_label || '',
     living: x.living !== undefined ? x.living : base?.living ?? null, activities: x.activities || [],
     months: x.months || 12, lines: [], goals: [], after, starts: ym(start),
   }
+}
+
+/**
+ * TR-19: a new next phase starts as a copy of the phase it follows, so the learner changes only what will be
+ * different: where they live, what they do, who's in the household and the budget. Its goals, cover and dates
+ * stay its own.
+ */
+export function copyDetails(from: Phase, to: Phase): Phase {
+  to.place = from.place ?? null; to.place_label = from.place_label || ''; to.living = from.living ?? null
+  to.activities = structuredClone(from.activities || []); to.kind = from.kind
+  if (from.household) to.household = structuredClone(from.household)
+  if (from.tax) to.tax = structuredClone(from.tax)
+  to.lines = (from.lines || []).map((line, i) => ({ ...structuredClone(line), id: `${to.id}-${i}` }))
+  return to
 }
 const kindOf = (acts?: Activity[]) => { const a = acts?.[0]; return !a ? 'other' : a.kind === 'learning' ? 'school' : a.kind === 'working' ? 'work' : a.kind }
 
@@ -324,7 +338,7 @@ export function rejoinOf(doc: LifeDoc, options: Phase[]): Phase | undefined {
   return common.find((p) => !common.some((q) => q !== p && below(doc, q.id).has(p.id)))
 }
 
-/** Another option in a split: beside the other options, as a dashed idea. */
+/** Another option in a split: beside the other options. */
 export function addOption(doc: LifeDoc, key: string, x: NewPhase): { doc: LifeDoc; id: string } {
   const next = clone(doc)
   const after = key.startsWith('g:') ? key.slice(2).split(',') : [key]

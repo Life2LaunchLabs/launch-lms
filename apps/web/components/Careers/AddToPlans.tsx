@@ -99,7 +99,7 @@ export default function AddToPlans({ career, token, orgslug, after: wanted, reso
             <span className="text-[14px] font-extrabold">{tr('careers.add_to_plans.after_which_phase', 'After which phase?')}</span>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tr('careers.add_to_plans.after_which_phase_2', 'After which phase')}>
               {plan.phases.filter((phase) => !phase.pass).map((phase) => <button key={phase.id} type="button" role="radio" aria-checked={phase.id === chosen} onClick={() => setAfter(phase.id)}
-                className={cn('flex flex-col items-start rounded-2xl border-2 px-3 py-1.5 text-left text-[13px] font-extrabold', phase.id === chosen ? 'border-[var(--org-primary-color)] bg-[color-mix(in_srgb,var(--org-primary-color)_12%,transparent)]' : 'border-border bg-card', phase.idea && 'border-dashed')}>
+                className={cn('flex flex-col items-start rounded-2xl border-2 px-3 py-1.5 text-left text-[13px] font-extrabold', phase.id === chosen ? 'border-[var(--org-primary-color)] bg-[color-mix(in_srgb,var(--org-primary-color)_12%,transparent)]' : 'border-border bg-card')}>
                 {phase.title}{phase.starts ? <small className="text-[11px] font-bold text-muted-foreground">{monthText(phase.starts)}</small> : null}
               </button>)}
             </div>
@@ -119,7 +119,7 @@ export default function AddToPlans({ career, token, orgslug, after: wanted, reso
               {option.why ? <span className="text-[12.5px] text-muted-foreground">{option.why}</span> : null}
             </button>)}
           </div>
-          <p className="m-0 text-[12.5px] text-muted-foreground">{tr('careers.add_to_plans.these_go_on_your_map', 'These go on your map as dashed ideas: quick to add, quick to drop. Rename them, pick a school, or fill them in later. Training lengths come from what O*NET lists for this career.')}</p>
+          <p className="m-0 text-[12.5px] text-muted-foreground">{tr('careers.add_to_plans.these_go_on_your_map', 'These go on your map as new phases. Rename them, pick a school, or fill them in later. Training lengths come from what O*NET lists for this career.')}</p>
           {!plan ? <button type="button" onClick={() => void saveOnly()} disabled={keeping || busy}
             className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--org-primary-color)] text-sm font-extrabold uppercase tracking-wide text-[var(--org-on-primary-color)] shadow-[0_4px_0_color-mix(in_srgb,var(--org-primary-color)_68%,#000)] disabled:opacity-50">
             {keeping ? <Loader2 size={16} className="animate-spin" /> : <Bookmark size={16} className={cn(saved && 'fill-current')} aria-hidden="true" />}{saved ? tr('careers.add_to_plans.saved_done', 'Saved. Done') : tr('careers.add_to_plans.save_it_for_now', 'Save it for now')}
@@ -130,7 +130,7 @@ export default function AddToPlans({ career, token, orgslug, after: wanted, reso
               className={cn('flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-extrabold uppercase tracking-wide disabled:opacity-50', plan
                 ? 'bg-[var(--org-primary-color)] text-[var(--org-on-primary-color)] shadow-[0_4px_0_color-mix(in_srgb,var(--org-primary-color)_68%,#000)]'
                 : 'border-2 border-border bg-card text-foreground hover:bg-muted')}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <GitBranch size={16} />}{!plan ? tr('careers.add_to_plans.start_my_plan', 'Start my plan') : wanted ? tr('careers.add_to_plans.add_as_ideas', 'Add as ideas') : tr('careers.add_to_plans.place_on_my_map', 'Place on my map')}
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <GitBranch size={16} />}{!plan ? tr('careers.add_to_plans.start_my_plan', 'Start my plan') : wanted ? tr('careers.add_to_plans.add_to_my_map', 'Add to my map') : tr('careers.add_to_plans.place_on_my_map', 'Place on my map')}
             </button>
           </div>
         </>}

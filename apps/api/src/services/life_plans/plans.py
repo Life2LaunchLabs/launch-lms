@@ -117,7 +117,7 @@ class Phase(Doc):
     after: list[str] = Field(default_factory=list, max_length=8)
     # A skip: an option with no phase of its own that takes no time ("pass" in the document). Never shown as a phase.
     skip: bool = Field(default=False, alias="pass")
-    # A dashed idea on the map: quick to add and remove, not yet part of the plan.
+    # Retired (TR-19: every phase is just a phase, more or less filled in). Kept so older plans still load.
     idea: bool = False
     activities: list[Activity] = Field(default_factory=list, max_length=8)
     living: str | None = Field(default=None, max_length=20)
@@ -410,7 +410,7 @@ def _headed_on_map(phases: list[dict], current: int) -> dict:
     dated = [phase for phase in phases if phase.get("starts") and not phase.get("pass")]
     begins = {phase["id"]: _month_index(phase["starts"]) for phase in dated}
     after = {phase["id"]: [pid for pid in through(phase.get("after") or []) if pid in begins] for phase in dated}
-    kids = {pid: sorted((p for p in dated if pid in after[p["id"]]), key=lambda p: (bool(p.get("idea")), begins[p["id"]])) for pid in begins}
+    kids = {pid: sorted((p for p in dated if pid in after[p["id"]]), key=lambda p: begins[p["id"]]) for pid in begins}
 
     def card(phase: dict) -> dict:
         start = begins[phase["id"]]
@@ -422,10 +422,10 @@ def _headed_on_map(phases: list[dict], current: int) -> dict:
     real: dict[str, bool] = {}
 
     def is_real(pid: str) -> bool:
-        # Real: not an idea, and reached by real phases (a phase after an idea is still a maybe).
+        # Real: reached from the start (TR-19: no phase is a mere idea any more).
         if pid not in real:
             real[pid] = False
-            real[pid] = not by_id[pid].get("idea") and (not after[pid] or any(is_real(parent) for parent in after[pid]))
+            real[pid] = pid in by_id and (not after[pid] or any(is_real(parent) for parent in after[pid]))
         return real[pid]
 
     started = sorted((p for p in dated if begins[p["id"]] <= current and is_real(p["id"])), key=lambda p: begins[p["id"]])

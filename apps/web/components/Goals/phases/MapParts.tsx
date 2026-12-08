@@ -78,8 +78,7 @@ export function PhaseCard({ p, env, opt, edges, onOpen, onMenu, onLift, onLiftMo
         holding && 'scale-[.97]', env.held.has(p.id) && 'opacity-35')}>
       <PhaseCover phase={p} photos={env.photos} past={wh === 'done'} className="absolute inset-0 -z-20 h-full w-full" />
       <Shade />
-      {wh === 'now' ? <span className="absolute left-3.5 top-3 rounded-full bg-[var(--org-primary-color)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[var(--org-on-primary-color,#fff)]">{tr('goals.map_parts.you_re_here', 'You’re here')}</span>
-        : p.idea ? <span className="absolute left-3.5 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-slate-900">{tr('goals.phase_page.idea', 'Idea')}</span> : null}
+      {wh === 'now' ? <span className="absolute left-3.5 top-3 rounded-full bg-[var(--org-primary-color)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[var(--org-on-primary-color,#fff)]">{tr('goals.map_parts.you_re_here', 'You’re here')}</span> : null}
       <span className="grid min-w-0 gap-0.5 px-4 pb-3">
         <b className="truncate text-[clamp(21px,3vw,25px)] font-extrabold leading-tight tracking-tight">{p.title}</b>
         <small className="truncate text-[12.5px] font-bold opacity-90">{[p.undated ? monthText(p.starts!) : `${monthText(p.starts!)} · ${lengthText(lenOf(p))}`, p.place_label?.split(',')[0]].filter(Boolean).join(' · ')}</small>

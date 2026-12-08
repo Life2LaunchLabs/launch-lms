@@ -39,9 +39,9 @@ describe('phase planning cards (PL-10)', () => {
     expect(resources(3, 0).progress).toBe(undefined as never)
   })
 
-  test('PH-17 the next phase is picked when only one real option follows', () => {
+  test('PH-17 TR-19 the next phase is picked when only one option follows, a skip not counting', () => {
     expect(pickedNext([phase({ id: 'a', title: 'College' })])?.title).toBe('College')
-    expect(pickedNext([phase({ id: 'a', title: 'College' }), phase({ id: 'b', title: 'Work', idea: true })])?.title).toBe('College')
-    expect(pickedNext([phase({ id: 'a', title: 'College', idea: true }), phase({ id: 'b', title: 'Work', idea: true })])).toBe(null)
+    expect(pickedNext([phase({ id: 'a', title: 'College' }), phase({ id: 'b', title: 'Skip', pass: true })])?.title).toBe('College')
+    expect(pickedNext([phase({ id: 'a', title: 'College' }), phase({ id: 'b', title: 'Work', idea: true })])).toBe(null)
   })
 })

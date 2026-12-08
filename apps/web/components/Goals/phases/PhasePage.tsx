@@ -153,7 +153,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
 
   const remove = async () => {
     const goals = here.length ? ` Its ${here.length === 1 ? 'goal moves' : `${here.length} goals move`} to the phase you’re in.` : ''
-    if (!phase.idea && !(await ask.confirm({ title: tr('goals.phase_page.remove_title', 'Remove "{{title}}"?', { title: phase.title }), body: `Its budget and the one-time money in it go too.${goals}`, action: tr('lit.phase_page.remove_phase', 'Remove phase'), danger: true }))) return
+    if (!(await ask.confirm({ title: tr('goals.phase_page.remove_title', 'Remove "{{title}}"?', { title: phase.title }), body: `Its budget and the one-time money in it go too.${goals}`, action: tr('lit.phase_page.remove_phase', 'Remove phase'), danger: true }))) return
     const saved = await change((next) => { Object.assign(next, removePhase(normalize(next), phase.id)) })
     if (saved) router.push(getUriWithOrg(orgslug, routePaths.org.plans()))
   }
@@ -208,7 +208,6 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
               {/* Details stays here once it's done and leaves the planning row (PH-12). */}
               <DropdownMenuItem onSelect={() => setDetails({ editing: null })}>{tr('plans.planning.details', 'Details')}</DropdownMenuItem>
               <DropdownMenuSeparator />
-              {phase.idea ? <DropdownMenuItem onSelect={() => { void edit((p) => { p.idea = false }) }}>{tr('goals.phase_page.make_it_real', 'Make it real')}</DropdownMenuItem> : null}
               <DropdownMenuItem asChild><Link href={mapHref}>{tr('goals.phase_page.add_a_phase_on_the', 'Add a phase on the map')}</Link></DropdownMenuItem>
               <DropdownMenuItem disabled={viewerUserId === undefined || uploading} onSelect={() => fileInput.current?.click()}>{phase.cover ? tr('goals.phase_page.change_your_photo', 'Change your photo') : tr('goals.phase_page.use_your_own_photo', 'Use your own photo')}</DropdownMenuItem>
               {phase.cover ? <DropdownMenuItem onSelect={() => { void edit((p) => { p.cover = null }) }}>{phase.place && photos?.[phase.place] ? tr('lit.phase_page.use_the_photo_of', 'Use the photo of ') + (phase.place_label || 'the place') : tr('goals.phase_page.remove_your_photo', 'Remove your photo')}</DropdownMenuItem> : null}
@@ -281,7 +280,7 @@ function careerGaps(doc: LifeDoc, phase: Phase, careers: Career[]): { title: str
     const c = careers.find((x) => x.code === a.career)
     if (!c?.job_zone || a.apprentice || !prev) continue
     const name = c.title.split(/,| and /)[0].trim()
-    const school = (title: string, level: string) => (d: LifeDoc) => addBetween(d, prev.id, phase.id, { title, idea: true, activities: [{ kind: 'learning', level, schools: [] }], living: level === 'uni' ? 'dorm' : prev.living }).doc
+    const school = (title: string, level: string) => (d: LifeDoc) => addBetween(d, prev.id, phase.id, { title, activities: [{ kind: 'learning', level, schools: [] }], living: level === 'uni' ? 'dorm' : prev.living }).doc
     if (c.job_zone >= 4 && !learned((lv) => lv === 'uni' || lv === 'grad')) out.push({ title: `${name}s usually need a ${c.job_zone >= 5 ? 'graduate' : 'bachelor’s'} degree`, body: `Your way here goes from ${prev.title} straight to this job.`, fix: school(tr('lit.graph.college', 'College'), 'uni') })
     else if (c.job_zone === 3 && !learned((lv) => !!lv && !['middle', 'high'].includes(lv))) out.push({ title: `${name}s usually need training after high school`, body: 'A certificate, a 2-year degree or an apprenticeship.', fix: school(tr('lit.phase_page.training', 'Training'), 'trade') })
   }
