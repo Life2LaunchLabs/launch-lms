@@ -22,7 +22,7 @@ const SHARED = ['own', 'roommates', 'partner']
 export function shareSettings(living: string | null | undefined, share?: number, household?: Household | null, home?: Home | null) {
   const n = share ?? (living === 'roommates' ? 2 : living === 'partner' ? 2 : 1)
   const kids = household?.kids?.length || 0
-  const bedrooms = home?.kind === 'place' && home.bedrooms != null ? home.bedrooms : (living === 'partner' ? 1 : Math.max(1, n)) + Math.ceil(kids / 2)
+  const bedrooms = home?.kind === 'place' && home.bedrooms != null ? home.bedrooms : (living === 'partner' ? 1 : Math.max(1, Math.round(n))) + Math.ceil(kids / 2)
   return { share: n, bedrooms: Math.min(4, bedrooms) }
 }
 
@@ -104,7 +104,8 @@ export function planRows(base: Phase | null, now: Phase, catalog?: Catalog): Row
     if (!catalog?.items.find((i) => i.key === l.item)?.metric) continue
     const picked: Record<string, any> = s ? Object.fromEntries(PICKED.filter((k) => k in s.settings).map((k) => [k, s.settings[k]])) : {}
     // A new way of living (roommates to your own place) starts the split over; otherwise the split is the learner's.
-    const moved = base && (base.living !== now.living || JSON.stringify(base.household || null) !== JSON.stringify(now.household || null) || JSON.stringify(base.home || null) !== JSON.stringify(now.home || null))
+    const moved = base && (base.living !== now.living || JSON.stringify(base.household || null) !== JSON.stringify(now.household || null) || JSON.stringify(base.home || null) !== JSON.stringify(now.home || null)
+      || (base.my_share ?? null) !== (now.my_share ?? null) || JSON.stringify(base.people || []) !== JSON.stringify(now.people || []))
     if (s && moved) for (const k of ['share', 'bedrooms']) if (k in s.settings) picked[k] = s.settings[k]
     rows.push({ id: `ch:${l.id}`, kind: 'change', item: l.item, cat: l.cat, side: l.side, title: l.title, line: l, next: { ...l, settings: { ...l.settings, ...picked } } })
   }

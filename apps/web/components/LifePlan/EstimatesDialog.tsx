@@ -11,7 +11,7 @@ import { Skeleton } from '@components/ui/skeleton'
 import { lifeApi, type Catalog, type Estimate, type Line, type Phase } from '@services/life/life'
 import { activityText, householdLabel, livingLabel } from '@components/Goals/phases/setup'
 import { cn } from '@/lib/utils'
-import { estimateQuery, lineValue, money, toMonthly } from './model'
+import { choicesWith, estimateQuery, lineValue, money, toMonthly } from './model'
 import { applyRows, planRows, shareSettings, type Row } from './prefill'
 
 import { tr } from '@/lib/tr'
@@ -206,7 +206,7 @@ function RowView({ x, on, info, amount, loading, catalog, onToggle, onInfo, onKn
     {!gone && next && (shareSetting || planSetting || r.item === 'job') ? <div className="flex flex-wrap gap-1.5 pb-1.5 pl-[30px]">
       {shareSetting ? <label className="relative inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold hover:ring-1 hover:ring-[var(--org-primary-color)]">
         <select aria-label={tr('budget.estimates_dialog.split_with', 'Split with')} value={Number(next.settings.share || 1)} onChange={(e) => onKnob({ share: Number(e.target.value) })} className="cursor-pointer appearance-none bg-transparent pr-4 outline-none">
-          {shareSetting.choices!.map(([v, t]) => <option key={String(v)} value={v}>{t}</option>)}
+          {choicesWith('share', shareSetting.choices!, Number(next.settings.share || 1)).map(([v, t]) => <option key={String(v)} value={Number(v)}>{t}</option>)}
         </select><ChevronDown className="pointer-events-none absolute right-2 size-3" />
       </label> : null}
       {planSetting ? <label className="relative inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold hover:ring-1 hover:ring-[var(--org-primary-color)]">

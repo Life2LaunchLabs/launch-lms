@@ -10,6 +10,7 @@ import PhaseCover from './PhaseCover'
 import type { Moving } from './dragPage'
 import { byId, endOf, lenOf, mi, monthText, optionsOf, whenOf, type RouteStep } from './graph'
 import { lengthText, spanText } from './PhaseTime'
+import { TRAY_TINT } from '@components/Plans/compare/BranchRow'
 
 import { tr } from '@/lib/tr'
 export interface Env { base: LifeDoc; photos?: Record<string, PlacePhoto>; wide: boolean; moving: Moving | null; held: Set<string>; later: (p: Phase) => boolean }
@@ -67,18 +68,20 @@ export function useHoldDrag(enabled: boolean, onLift: (x: number, y: number) => 
  * A phase's card. Tap it to open the phase; the dots open its menu. Press and hold (touch) or drag it
  * (mouse) to move it. `opt` marks it as a place to drop a new option beside it while something moves.
  */
-export function PhaseCard({ p, env, opt, edges, onOpen, onMenu, onLift, onLiftMove, onLiftEnd }: { p: Phase; env: Env; opt?: string; edges?: { before: boolean; after: boolean }; onOpen: () => void; onMenu: () => void; onLift: (x: number, y: number) => void; onLiftMove: (x: number, y: number) => void; onLiftEnd: () => void }) {
+export function PhaseCard({ p, env, opt, edges, tray, onOpen, onMenu, onLift, onLiftMove, onLiftEnd }: { p: Phase; env: Env; opt?: string; edges?: { before: boolean; after: boolean }; tray?: React.ReactNode; onOpen: () => void; onMenu: () => void; onLift: (x: number, y: number) => void; onLiftMove: (x: number, y: number) => void; onLiftEnd: () => void }) {
   const wh = whenOf(env.base, p)
   const { holding, ...drag } = useHoldDrag(env.later(p) && !env.moving, onLift, onLiftMove, onLiftEnd)
 
-  return <div className="relative">
+  // The phase the learner is in, with its threshold: the card keeps its size, and a light accent frame runs a little
+  // past its sides and top and down into the threshold tray (TR-20).
+  const card = <div className="relative">
     <button type="button" data-card={p.id} data-when={wh} data-held={(env.held.has(p.id) && !env.moving?.loose) || undefined} data-opt={opt} data-before={edges?.before || undefined} data-after={edges?.after || undefined} data-title={p.title} onClick={onOpen} title={`${p.title} · ${spanText(env.base, p)}`}
       {...drag}
       className={cn(CARD, '[-webkit-touch-callout:none] transition-[transform,opacity,box-shadow] duration-200 data-[hot]:scale-[.96] data-[hot]:shadow-[0_0_0_4px_hsl(var(--foreground))] data-[edge=t]:shadow-[0_-8px_0_-2px_hsl(var(--foreground))] data-[edge=b]:shadow-[0_8px_0_-2px_hsl(var(--foreground))]',
         holding && 'scale-[.97]', env.held.has(p.id) && 'opacity-35')}>
       <PhaseCover phase={p} photos={env.photos} past={wh === 'done'} className="absolute inset-0 -z-20 h-full w-full" />
       <Shade />
-      {wh === 'now' ? <span className="absolute left-3.5 top-3 rounded-full bg-[var(--org-primary-color)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[var(--org-on-primary-color,#fff)]">{tr('goals.map_parts.you_re_here', 'You’re here')}</span> : null}
+      {wh === 'now' && !tray ? <span className="absolute left-3.5 top-3 rounded-full bg-[var(--org-primary-color)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[var(--org-on-primary-color,#fff)]">{tr('goals.map_parts.you_re_here', 'You’re here')}</span> : null}
       <span className="grid min-w-0 gap-0.5 px-4 pb-3">
         <b className="truncate text-[clamp(21px,3vw,25px)] font-extrabold leading-tight tracking-tight">{p.title}</b>
         <small className="truncate text-[12.5px] font-bold opacity-90">{[p.undated ? monthText(p.starts!) : `${monthText(p.starts!)} · ${lengthText(lenOf(p))}`, p.place_label?.split(',')[0]].filter(Boolean).join(' · ')}</small>
@@ -87,6 +90,8 @@ export function PhaseCard({ p, env, opt, edges, onOpen, onMenu, onLift, onLiftMo
     {env.moving ? null : <button type="button" onClick={onMenu} aria-label={tr('goals.map_parts.more_for_title', 'More for {{title}}', { title: p.title })}
       className="absolute right-2 top-2 grid size-10 place-items-center rounded-full text-white"><span className="grid size-8 place-items-center rounded-full bg-black/35 backdrop-blur"><MoreHorizontal size={16} aria-hidden="true" /></span></button>}
   </div>
+  if (!tray) return card
+  return <div className="-mx-1.5 -mt-1.5 rounded-[28px] px-1.5 pt-1.5" style={{ background: TRAY_TINT }}>{card}{tray}</div>
 }
 
 /** Put a split's options in order: the first is the one you'd pick. */

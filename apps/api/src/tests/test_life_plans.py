@@ -392,10 +392,12 @@ def test_a_phase_keeps_the_learners_own_cover_photo():
 
 def test_a_phase_keeps_its_residence_home_people_and_who_pays():
     doc = _doc(phases=[{"id": "p1", "title": "College", "months": 12, "home": {"kind": "place", "bedrooms": 2},
-                        "people": [{"who": "roommate"}, {"who": "kid", "age": 4}], "pays": "split", "household": {"kids": [4], "others": 1}}])
+                        "people": [{"who": "roommate", "pays": True}, {"who": "kid", "age": 4}], "pays": "split", "my_share": 60, "household": {"kids": [4], "others": 1}}])
     p = doc.phases[0]
     assert (p.home.bedrooms, [x.who for x in p.people], p.pays, p.household.others) == (2, ["roommate", "kid"], "split", 1)
-    for bad in ({"people": [{"who": "kid", "age": 30}]}, {"people": [{"who": "landlord"}]}, {"home": {"kind": "place", "bedrooms": 9}}, {"pays": "nobody"}):
+    assert ([x.pays for x in p.people], p.my_share) == ([True, False], 60)
+    for bad in ({"people": [{"who": "kid", "age": 30}]}, {"people": [{"who": "landlord"}]}, {"home": {"kind": "place", "bedrooms": 9}}, {"pays": "nobody"},
+                {"my_share": 0}, {"my_share": 101}):
         with pytest.raises(ValueError):
             _doc(phases=[{"id": "p1", "title": "College", "months": 12, **bad}])
 

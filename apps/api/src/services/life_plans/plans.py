@@ -87,6 +87,8 @@ class Housemate(Doc):
     """Someone living with the learner in a phase, kept loose on purpose: who they are to the learner, and a kid's age."""
     who: Literal["partner", "roommate", "parent", "family", "kid"]
     age: int | None = Field(default=None, ge=0, le=17)
+    # They pay toward the home's bills.
+    pays: bool = False
 
 
 class Activity(Doc):
@@ -142,6 +144,8 @@ class Phase(Doc):
     home: Home | None = None
     people: list[Housemate] = Field(default_factory=list, max_length=12)
     pays: Literal["me", "split", "others"] | None = None
+    # The learner's own share of the bills, in percent, when they split them unevenly; None is an even split.
+    my_share: int | None = Field(default=None, ge=1, le=100)
     # Places still being weighed (place keys); `place` is the one picked.
     places: list[str] = Field(default_factory=list, max_length=12)
     # Where it sits among the options after the same phase: 0 is the learner's first choice.

@@ -197,7 +197,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
     <main className="mx-auto flex w-full max-w-[720px] flex-col gap-4 pb-16">
       {/* On a phone the photo runs wall to wall and stays put while the page is pulled up over it. */}
       <div className="relative -mx-6 -mt-6 md:mx-0 md:mt-0">
-        <PhaseHeader title={phase.title} when={whenLabel(time)} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
+        <PhaseHeader title={phase.title} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
           photoUrl={coverOf(phase, photos)?.url} onBack={() => router.push(mapHref)}
           credit={<PhotoCredit phase={phase} photos={photos} className="bottom-10 right-3 md:bottom-3" />}
           menu={<DropdownMenu>
