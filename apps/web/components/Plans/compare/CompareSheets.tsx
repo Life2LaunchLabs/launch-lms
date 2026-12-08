@@ -103,7 +103,7 @@ export function FillSheet({ open, kind, option, current, livingNow, onClose, onS
         </button>)}
       </div>
       : <Textarea value={value} onChange={(e) => setValue(e.target.value)} maxLength={300} rows={3} placeholder={tr('plans.compare.getting_in_placeholder', 'Apply by March 1, a math test, an interview…')} aria-label={tr('plans.compare.gap.getting_in', 'What it takes to get in')} />}
-    <p className="text-xs text-muted-foreground">{tr('plans.compare.saved_to', 'It’s saved to {{option}} on your map.', { option })}</p>
+    <p className="text-xs text-muted-foreground">{kind === 'living' ? tr('plans.compare.saved_to', 'It’s saved to {{option}} on your map.', { option }) : tr('plans.compare.saved_with', 'It’s saved with {{option}} in your comparison.', { option })}</p>
     <Button onClick={() => void save()} disabled={busy || !value.trim()}>{tr('plans.compare.save', 'Save')}</Button>
   </Sheet>
 }

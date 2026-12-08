@@ -53,7 +53,7 @@ export function OptionTiles({ bandKey, label, options, shown, isSkip, chip, onSh
   onRemoveSkip?: () => void
 }) {
   const ranks = [...options].filter((p) => !isSkip(p)).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))
-  const btn = 'inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand'
+  const btn = 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand'
   return <div data-band-key={bandKey} className="grid gap-2.5 rounded-[18px] py-1 transition-colors data-[hot]:bg-foreground/10">
     <div role="tablist" aria-label={label} className="-my-1 flex min-w-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none]"
       ref={(el) => { const c = el?.querySelector<HTMLElement>('[aria-selected="true"]'); if (el && c && (c.offsetLeft < el.scrollLeft || c.offsetLeft + c.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollTo({ left: c.offsetLeft - 8, behavior: 'smooth' }) }}>
@@ -69,7 +69,7 @@ export function OptionTiles({ bandKey, label, options, shown, isSkip, chip, onSh
         </button>
       })}
     </div>
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {ranks.length > 1 ? <button type="button" className={btn} onClick={onCompare}><Scales size={18} aria-hidden="true" />{tr('plans.branch.compare', 'Compare')}</button> : null}
       {ranks.length > 1 ? <button type="button" className={btn} onClick={onRank}>{tr('plans.branch.rank', 'Rank')}</button> : null}
       <button type="button" className={btn} onClick={onAdd}><Plus size={14} weight="bold" aria-hidden="true" />{tr('plans.branch.option', 'Option')}</button>

@@ -368,7 +368,7 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
 
   const fork = comparing ? kids(doc, comparing).filter((q) => !q.pass) : []
   const compare = comparing && fork.length ? <OptionsCompare doc={doc} phaseId={comparing} options={fork} orgslug={orgslug} token={token} onBack={() => setComparing(null)} onRank={() => setRanking({ key: comparing, options: fork })}
-    onLiving={async (id, living) => { await apply((d) => { byId(d, id)!.living = living; return d }) }} className={beside ? 'sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto pb-8' : undefined} /> : null
+    onLiving={async (id, living) => { await apply((d) => { byId(d, id)!.living = living; return d }) }} className={beside ? 'sticky top-4 -mx-4 max-h-[calc(100dvh-2rem)] overflow-y-auto px-4 pb-8' : undefined} /> : null
   if (compare && !beside) return <>{compare}{ranking ? <RankSheet options={ranking.options} onClose={() => setRanking(null)} onSave={(order) => { setRanking(null); void apply((d) => rank(d, order)) }} /> : null}</>
 
   const picked = (key: string, options: Phase[]) => options.find((q) => q.id === shown[key]) || options[0]
