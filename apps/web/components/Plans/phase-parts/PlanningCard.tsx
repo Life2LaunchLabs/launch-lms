@@ -13,7 +13,7 @@ const LINE = 'var(--plan-accent)'
 const FAINT = 'hsl(var(--edge))'
 
 const areaLabel = (area: PlanningArea) => ({
-  details: tr('plans.planning.details', 'Details'), budget: tr('plans.planning.budget', 'Budget'), next: tr('plans.planning.next', 'What’s next'),
+  details: tr('plans.planning.details', 'Details'), budget: tr('plans.planning.budget', 'Budget'), next: tr('plans.planning.threshold', 'Threshold'),
   resources: tr('plans.planning.resources', 'Resources'), notes: tr('plans.planning.notes', 'Notes'),
 })[area]
 
@@ -26,7 +26,7 @@ function Marks({ area, note }: { area: PlanningArea; note?: string }) {
 }
 
 /**
- * D-29 Phase planning card: one size, for Details, Budget, What's next, Resources and Notes. While planning it
+ * D-29 Phase planning card: one size, for Details, Budget, Threshold, Resources and Notes. While planning it
  * shows progress (done of total); once planned it shows one line of what came of it. Resources and Notes never
  * have a bar, only a line.
  */

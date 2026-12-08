@@ -40,7 +40,6 @@ import PhaseInsights, { useCareers } from './PhaseInsights'
 import { usePhaseSuggestions } from './PhaseSuggestions'
 import PlanThisPhase from './planning/PlanThisPhase'
 import PhaseDetails, { type DetailKey } from './planning/PhaseDetails'
-import WhatsNext from './planning/WhatsNext'
 import { monthly, pickedNext, planningAreas, type AreaKey } from './planning/areas'
 import useLifePlan from './useLifePlan'
 import { thresholdApi, thresholdKey } from '@services/life/thresholds'
@@ -55,7 +54,7 @@ const due = (date?: string | null) => (date ? new Date(`${date.slice(0, 10)}T12:
 
 
 /**
- * One phase: its picture, then planning the phase (Details, Budget, What's next, Resources) kept apart from its
+ * One phase: its picture, then planning the phase (Details, Budget, Threshold, Resources) kept apart from its
  * goals and above them (PH-11), then the goals. The details are changed from one place (PH-15).
  */
 export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phaseId: string }) {
@@ -82,7 +81,6 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   const fileInput = React.useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = React.useState(false)
   const [details, setDetails] = React.useState<{ editing: DetailKey | null } | null>(null)
-  const [nextOpen, setNextOpen] = React.useState(false)
   const actDraft = React.useRef<Activity | null>(null)
   const suggestions = usePhaseSuggestions(phaseId)
   // Estimates: open to start the budget, or after a pick changed (base = the phase before). `waiting` keeps a change put off with Not now.
@@ -162,17 +160,19 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   const planWithCoach = hub ? () => hub.open({ starter: planStarter(phase, phase.undated ? undefined : spanText(doc, phase)) }) : undefined
   const gaps = careerGaps(doc, phase, careers)
   const nexts = kids(doc, phase.id)
+  // D-29: the Threshold card shows the option chosen in the threshold, or the only one there is (TR-11, PH-17).
+  const chosen = threshold?.choice ? threshold.options.find((o) => o.id === threshold.choice)?.title : null
   const picked = pickedNext(nexts)
   const lineHere = byId(line, phase.id) || phase
   const areas = planningAreas({
-    phase, money: monthly(line, lineHere, projection), next: { options: nexts.filter((p) => !p.pass).length, picked: picked?.title },
+    phase, money: monthly(line, lineHere, projection), next: { options: nexts.filter((p) => !p.pass).length, picked: chosen || picked?.title, open: threshold?.unlocked.length },
     resources: { fresh: (suggestions.data?.picks || []).filter((item) => !item.is_saved).length, saved: suggestions.data?.list?.count || 0 },
   })
   const budgetHref = getUriWithOrg(orgslug, routePaths.org.phaseBudget(phase.id))
   const openArea = (area: AreaKey) => {
     if (area === 'details') setDetails({ editing: null })
     else if (area === 'budget') { if (phase.lines.length) router.push(budgetHref); else setEst({ mode: 'start', base: null }) }
-    else if (area === 'next') setNextOpen(true)
+    else if (area === 'next') router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(phase.id)))
     else router.push(getUriWithOrg(orgslug, routePaths.org.phaseSuggestions(phase.id)))
   }
   // An editor in the details sheet goes back to the list when it's done (PH-15).
@@ -262,7 +262,6 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
     {ask.dialog}
     <PhaseDetails phase={phase} span={phase.undated ? '' : spanText(doc, phase)} open={!!details} editing={details?.editing ?? null} onEdit={(key) => setDetails({ editing: key })} onClose={() => setDetails(null)}
       editor={editorFor} onPhoto={() => fileInput.current?.click()} onDoneEditing={(key) => { if (key === 'doing' && actDraft.current) addActivity(actDraft.current); else closeEditor() }} />
-    <WhatsNext open={nextOpen} onClose={() => setNextOpen(false)} options={nexts.filter((p) => !p.pass)} picked={picked} mapHref={mapHref} phaseTitle={phase.title} />
     {est ? <EstimatesDialog open mode={est.mode} base={est.base} auto={est.auto} phase={byId(doc, phase.id) || phase} catalog={catalog} token={token}
       onApply={applyEstimates} onClose={(empty) => { if (!empty && !applied.current && est.mode === 'change' && !est.auto && est.base) setWaiting((w) => w ?? est.base); applied.current = false; setEst(null) }} /> : null}
   </GeneralWrapperStyled>

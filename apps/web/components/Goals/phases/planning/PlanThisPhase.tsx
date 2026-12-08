@@ -17,7 +17,7 @@ const Cards = ({ areas, onOpen, className }: { areas: AreaState[]; onOpen: (area
 </ul>
 
 /**
- * "Plan this phase", above the goals (PH-11): Details, Budget, What's next and Resources as one-size cards. On a
+ * "Plan this phase", above the goals (PH-11): Details, Budget, Threshold and Resources as one-size cards. On a
  * phone the row scrolls sideways and See all shows every area at once; on a computer they all fit in one row (PH-14).
  */
 export default function PlanThisPhase({ areas, title, when, onOpen }: { areas: AreaState[]; title: string; when?: string; onOpen: (area: AreaKey) => void }) {

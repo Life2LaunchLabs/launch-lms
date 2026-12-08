@@ -1,3 +1,4 @@
+import { THRESHOLD_SECTIONS } from '@components/Plans/threshold-parts/sections'
 import type { LifeDoc, Phase } from '@services/life/life'
 import { money, phaseOffset, type Projection } from '@components/LifePlan/model'
 import { tr } from '@/lib/tr'
@@ -36,14 +37,15 @@ export interface PlanningInput {
   phase: Phase
   money: { inn: number; out: number } | null
   /** The phases that could come after this one; `picked` is the one the learner is going for. */
-  next: { options: number; picked?: string | null }
+  /** The threshold out of the phase (D-29, TR-01): how many of its five sections are open, and the option chosen. */
+  next: { options: number; picked?: string | null; open?: number }
   resources: { fresh: number; saved: number }
 }
 
 /**
  * The four planning areas of a phase, as their cards show them. Details: how many of its five are set, and once
  * all are it leaves the row (PH-12). Budget: started, money coming in, costs going out; once planned, what is left
- * each month. What's next: options on the map, one picked; once picked, its name. Resources never has progress:
+ * each month. Threshold: how many of its five sections are open; once an option is chosen, its name. Resources never has progress:
  * new picks, else what was saved (PH-13).
  */
 export function planningAreas({ phase, money: m, next, resources }: PlanningInput): AreaState[] {
@@ -51,11 +53,10 @@ export function planningAreas({ phase, money: m, next, resources }: PlanningInpu
   const detailsDone = details.filter((item) => item.done).length
   const budgetSteps = [phase.lines.length > 0, !!m && m.inn >= 1, !!m && m.out >= 1]
   const budgetDone = budgetSteps.filter(Boolean).length
-  const nextDone = [next.options > 0, !!next.picked].filter(Boolean).length
   return [
     detailsDone === details.length ? { area: 'details', planned: true, line: tr('plans.planning.all_set', 'All set') } : { area: 'details', planned: false, progress: { done: detailsDone, total: details.length } },
     budgetDone === budgetSteps.length && m ? { area: 'budget', planned: true, line: tr('plans.planning.per_month', '{{amount}}/mo', { amount: money(m.inn - m.out, { sign: true }) }) } : { area: 'budget', planned: false, progress: { done: budgetDone, total: budgetSteps.length } },
-    next.picked ? { area: 'next', planned: true, line: next.picked } : { area: 'next', planned: false, progress: { done: nextDone, total: 2 } },
+    next.picked ? { area: 'next', planned: true, line: next.picked } : { area: 'next', planned: false, progress: { done: Math.max(1, Math.min(THRESHOLD_SECTIONS.length, next.open || 1)), total: THRESHOLD_SECTIONS.length } },
     { area: 'resources', planned: true, line: resources.fresh ? tr('plans.planning.new', '{{count}} new', { count: resources.fresh }) : resources.saved ? tr('plans.planning.saved', '{{count}} saved', { count: resources.saved }) : tr('plans.planning.find_some', 'Find some') },
   ]
 }
