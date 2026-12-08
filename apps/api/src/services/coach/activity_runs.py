@@ -109,7 +109,7 @@ def _claims_card(reply: str) -> bool:
     return bool(_CARD_CLAIM.search(reply or ""))
 
 
-async def _say(db: Session, user_id: int, script: dict, state: dict, text: str, again: bool = False) -> dict:
+async def say(db: Session, user_id: int, script: dict, state: dict, text: str, again: bool = False) -> dict:
     """The learner types in the chat: Coach answers, and may fill the live card, show a card again or move on."""
     beat = thread.current(script, state)
     if beat is None:
@@ -216,7 +216,7 @@ async def act(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: 
         state = thread.show_again(script, state, body.beat_id or "")
     elif body.action == "retry":
         said = side.take_failure(state)
-        state = await _say(db, current_user.id, script, state, said, again=True)
+        state = await say(db, current_user.id, script, state, said, again=True)
     elif body.action == "skip":
         state = side.skip(script, state)
     elif body.action == "back":
@@ -224,7 +224,7 @@ async def act(db: Session, current_user: PublicUser, goal_uuid: str, step_uuid: 
     elif body.action == "say":
         if not (body.text or "").strip():
             raise HTTPException(status_code=422, detail="Write a message")
-        state = await _say(db, current_user.id, script, state, body.text.strip())
+        state = await say(db, current_user.id, script, state, body.text.strip())
     if state.get("finished") and not state.get("kept"):
         _finish(db, current_user, run, step, activity, script, state)
         state["kept"] = True

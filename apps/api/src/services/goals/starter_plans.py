@@ -2,11 +2,13 @@
 
 Written as on the v0.13.0 starter plans page. They live in the platform's owner organization with fixed template
 uuids ``starter_plan_a`` … ``starter_plan_p`` (one letter per plan on that page), which onboarding looks up
-(PN-70, PN-71). Each is two stages, five or six steps, opens with the pathway profiler and ends with What's next,
+(PN-70, PN-71). Each is two stages, opens with Welcome (the sign-up chat with Coach, already done for anyone who
+had it, Henry 2026-12-08) and then the pathway profiler, has five or six steps after Welcome, ends with What's next,
 sets no due dates, and uses only the PN-75 finish-elsewhere targets (PN-73 to PN-76).
 
 They're seeded once as drafts, on startup, when missing. After that they're ordinary plans the platform admins
-edit and publish (PN-77): a sync never rewrites one, and nothing publishes them until the Product lead asks.
+edit and publish (PN-77): a sync never rewrites one, and nothing publishes them until the Product lead asks. The one
+exception is Welcome: a sync puts it first in a draft made before it existed, once (``WELCOME_ADDED``).
 What's next is a placeholder activity for now; the Product lead gives its details mid cycle.
 """
 
@@ -67,6 +69,29 @@ def _elsewhere(key: str, title: str, description: str, target: str, count: int =
             "config": {"kind": "phase", "target": target, "count": count, "only_new": False, "coach_note": coach_note}}
 
 
+WELCOME_ADDED = "welcome_added"
+
+
+def _welcome() -> dict:
+    return {"key": "welcome", "type": "activity", "title": "Welcome",
+            "description": "Meet Coach: what to call you, where you are in life and what's on your mind. Done if you did it when you signed up.",
+            "config": {"builtin": "welcome"}}
+
+
+def _has_welcome(document: dict) -> bool:
+    return any(step.get("type") == "activity" and (step.get("config") or {}).get("builtin") == "welcome"
+               for stage in document.get("stages") or [] for step in stage.get("steps") or [])
+
+
+def _with_welcome(document: dict) -> dict:
+    """The document with Welcome as the very first step, unless it has one."""
+    if _has_welcome(document) or not document.get("stages"):
+        return document
+    stages = [dict(stage) for stage in document["stages"]]
+    stages[0]["steps"] = [_welcome(), *(stages[0].get("steps") or [])]
+    return {**document, "stages": stages}
+
+
 def _profiler() -> dict:
     return {"key": "pathway", "type": "activity", "title": "Pathway profiler",
             "description": "About 5 minutes rating activity cards and a few quick picks. Finishing it opens your portfolio at What I'm like, with the new result marked.",
@@ -81,7 +106,8 @@ def _whats_next() -> dict:
 
 def _plan(letter: str, title: str, description: str, icon: str, stages: list[tuple[str, list[dict]]]) -> dict:
     keyed = [{"key": f"stage_{index + 1}", "title": name, "steps": steps} for index, (name, steps) in enumerate(stages)]
-    return {"letter": letter, "icon": icon, "document": {"template": {"title": title, "description": description, "instructions": "", "step_order": "any"}, "stages": keyed}}
+    document = {"template": {"title": title, "description": description, "instructions": "", "step_order": "any"}, "stages": keyed}
+    return {"letter": letter, "icon": icon, "document": _with_welcome(document)}
 
 
 def _careers(title: str) -> list[dict]:
@@ -240,11 +266,13 @@ def sync_starter_plans(db: Session) -> list[GoalTemplate]:
     made: list[GoalTemplate] = []
     for plan in plans():
         uuid = template_uuid(plan["letter"])
-        if db.exec(select(GoalTemplate).where(GoalTemplate.template_uuid == uuid)).first():
+        existing = db.exec(select(GoalTemplate).where(GoalTemplate.template_uuid == uuid)).first()
+        if existing:
+            _add_welcome(db, existing)
             continue
         now = templates._now()
         template = GoalTemplate(template_uuid=uuid, org_id=int(org.id), title="", document={}, icon=plan["icon"], color=templates._next_color(db, int(org.id)),  # type: ignore[arg-type]
-                                draft={"semver": "1.0.0", "note": "Starter plan", "base_version_uuid": None, "started_at": now, "started_by_user_id": None},
+                                draft={"semver": "1.0.0", "note": "Starter plan", "base_version_uuid": None, "started_at": now, "started_by_user_id": None, WELCOME_ADDED: True},
                                 creation_date=now, update_date=now)
         db.add(template)
         db.flush()
@@ -252,6 +280,20 @@ def sync_starter_plans(db: Session) -> list[GoalTemplate]:
         made.append(template)
     db.commit()
     return made
+
+
+def _add_welcome(db: Session, template: GoalTemplate) -> None:
+    """Welcome goes first in a starter plan's draft made before it existed, once: an admin who takes it out keeps it out."""
+    from src.services.goals import templates
+
+    draft = dict(template.draft or {})
+    # Only a plan never published: once published, it changes only when an admin edits it.
+    if not draft or draft.get(WELCOME_ADDED) or template.published_version_id:
+        return
+    if not _has_welcome(template.document or {}):
+        templates._store(db, template, templates._validated(db, template, _with_welcome(template.document or {})))
+    template.draft = {**draft, WELCOME_ADDED: True}
+    db.add(template)
 
 
 def sync_starter_plans_on_startup(engine) -> None:

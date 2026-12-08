@@ -245,6 +245,11 @@ def _auto(db: Session, step: GoalStep, target: StepStatus) -> None:
     set_status(db, goal, step, target, actor_user_id=goal.subject_user_id, method=CompletionMethod.AUTO)
 
 
+def complete_automatically(db: Session, step: GoalStep) -> None:
+    """Done because something outside the plan happened (e.g. the Welcome step, goals/welcome_step.py)."""
+    _auto(db, step, StepStatus.COMPLETED)
+
+
 def end_routines(db: Session, goal: Goal, today: date | None = None) -> None:
     """End the goal's running routines whose end date (their own or their stage's) has passed."""
     from src.services.goals.schedule import stage_ends

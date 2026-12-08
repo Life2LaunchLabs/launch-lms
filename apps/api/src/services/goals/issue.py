@@ -206,6 +206,9 @@ def issue_goal(
     from src.services.requirement_tracking import track_goal
 
     track_goal(db, goal)  # its learner is tracked on what the plan counts toward
+    from src.services.goals.welcome_step import on_goal_issued
+
+    on_goal_issued(db, goal)  # a starter plan's Welcome step is already done for someone welcomed
     access.log(db, goal, actor_user_id, "goal.issued", {"source": _source_value(source), "template_uuid": template.template_uuid, "version": version.number})
     return goal
 

@@ -17,7 +17,7 @@ from src.services.goals.types.step import Outcome
 class ActivityConfig(Config):
     activity_uuid: str = Field(min_length=1)
     # A built-in activity (C-7): the assessment its one page asks, set when the step is made with it.
-    builtin: Literal["interest_quiz", "picture_sort", "pathway_profiler"] | None = None
+    builtin: Literal["interest_quiz", "picture_sort", "pathway_profiler", "welcome"] | None = None
     # A coach activity (CO-6): its activity holds a script of beats Coach runs, set when the step is made with it.
     coach: bool | None = None
     # A coach activity can name what it goes into when it's finished (CH-16): a portfolio project or experience made

@@ -73,7 +73,8 @@ function ActivityConfigPanel({ config, onChange }: ConfigPanelProps<'activity'>)
 }
 
 /** The built-in activities a plan can add (PB-31, PN-78). */
-export const BUILTINS = (): Array<['interest_quiz' | 'picture_sort' | 'pathway_profiler', string, string]> => [
+export const BUILTINS = (): Array<['interest_quiz' | 'picture_sort' | 'pathway_profiler' | 'welcome', string, string]> => [
+  ['welcome', tr('goals.linked.welcome', 'Welcome'), tr('goals.linked.welcome_hint', 'Built in: the sign-up chat with Coach; already done for anyone who had it')],
   ['pathway_profiler', tr('goals.linked.pathway_profiler', 'Pathway profiler'), tr('goals.linked.pathway_profiler_hint', 'Built in: where the learner is headed after school')],
   ['interest_quiz', tr('goals.linked.interest_quiz', 'Interest quiz'), tr('goals.linked.interest_quiz_hint', 'Built in: what kinds of work the learner enjoys')],
   ['picture_sort', tr('goals.linked.picture_sort', 'Picture sort'), tr('goals.linked.picture_sort_hint', 'Built in: sort pictures of work into like and not for me')],
