@@ -21,12 +21,13 @@ def test_pn70_there_are_16_starter_plans_one_per_letter_on_the_starter_plans_pag
     assert all(plan["icon"] in GOAL_ICONS for plan in plans)
 
 
-def test_pn73_each_is_two_stages_of_five_or_six_steps_opening_with_the_profiler_and_ending_with_whats_next():
+def test_pn73_each_is_two_stages_opening_with_welcome_then_the_profiler_five_or_six_steps_after_welcome_ending_with_whats_next():
     for plan in starter_plans.plans():
         assert len(plan["document"]["stages"]) == 2, plan["letter"]
         steps = _steps(plan)
-        assert 5 <= len(steps) <= 6, plan["letter"]
-        assert steps[0]["config"] == {"builtin": "pathway_profiler"}
+        assert steps[0]["config"] == {"builtin": "welcome"}  # Henry 2026-12-08: the sign-up chat is every starter plan's first step
+        assert 5 <= len(steps[1:]) <= 6, plan["letter"]
+        assert steps[1]["config"] == {"builtin": "pathway_profiler"}
         assert steps[-1]["key"] == "whats_next"
         assert len({step["key"] for step in steps}) == len(steps), plan["letter"]
 

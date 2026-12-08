@@ -6,6 +6,7 @@ from sqlmodel import Session
 from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user, get_current_user
+from src.services.coach import welcome
 from src.services.goals import coach_onboarding
 from src.services.orgs import onboarding
 
@@ -52,3 +53,29 @@ def api_coach_finish(payload: coach_onboarding.OnboardingAnswers, db: Session = 
     if not isinstance(user, PublicUser):
         raise HTTPException(status_code=403, detail="Onboarding is for the learner themselves")
     return coach_onboarding.finish(db, user, payload)
+
+
+# Welcome (GS-1 on the coach activity engine): the same chat, as one thread, outside any plan ------------------
+
+def _learner(user) -> PublicUser:
+    if not isinstance(user, PublicUser):
+        raise HTTPException(status_code=403, detail="Welcome is for the learner themselves")
+    return user
+
+
+@router.get("/welcome")
+def api_welcome(db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
+    """The learner's Welcome thread, and once it's finished, the first phase and plan it leads to."""
+    return welcome.view(db, _learner(user))
+
+
+@router.post("/welcome")
+async def api_welcome_act(payload: welcome.WelcomeAction, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
+    """One thing the learner does in their Welcome thread."""
+    return await welcome.act(db, _learner(user), payload)
+
+
+@router.post("/welcome/finish")
+def api_welcome_finish(payload: welcome.WelcomeFinish, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
+    """Make the first phase as the learner kept or changed it, with its starter plan. Runs once."""
+    return welcome.finish(db, _learner(user), payload)

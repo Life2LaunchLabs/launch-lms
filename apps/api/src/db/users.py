@@ -61,9 +61,10 @@ class UserRead(UserBase):
 
 
 # Keys of ``User.details`` that are the person's own: accessibility and email settings, the account's phone number,
-# its Google sign-in state (PF-3), the Coach tips they dismissed (CH-24) and what's hard about planning for them (PN-81).
+# its Google sign-in state (PF-3), the Coach tips they dismissed (CH-24), what's hard about planning for them (PN-81)
+# and their Welcome chat with Coach (GS-1).
 # Other people never see them.
-PRIVATE_DETAILS = ("accessibility", "email_notifications", "phone", "google_sign_in", "coach_tips", "planning_worries")
+PRIVATE_DETAILS = ("accessibility", "email_notifications", "phone", "google_sign_in", "coach_tips", "planning_worries", "welcome")
 
 
 class UserReadPublic(UserBase):

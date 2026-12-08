@@ -112,6 +112,13 @@ class OnboardingAnswers(BaseModel):
     phase_text: str | None = Field(default=None, max_length=120)  # what they typed for Something else
     goal: str | None = Field(default=None, max_length=40)  # a goal choice key, or "not_sure"
     goal_text: str | None = Field(default=None, max_length=200)  # what they typed for their goal
+    # The first phase as the learner kept or changed it on Welcome's ending (nothing assumed, 2026-12-08). Set
+    # ``confirmed`` with them; without it the phase gets the suggestions, as before.
+    confirmed: bool = False
+    phase_title: str | None = Field(default=None, max_length=120)
+    starts: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    months: int | None = Field(default=None, ge=1, le=120)
+    activity: dict | None = None
 
 
 def _clean(value: str | None) -> str:
@@ -194,20 +201,22 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _first_phase(db: Session, user_id: int, resolved: dict) -> str:
+def _first_phase(db: Session, user_id: int, resolved: dict, answers: OnboardingAnswers | None = None) -> str:
     """Add the learner's first phase to their life plan (making the plan if needed) and return its id."""
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == user_id)).first()
     document = dict(plan.document or {}) if plan else {}
     phases = [dict(phase) for phase in document.get("phases") or []]
     if phases:
         raise HTTPException(status_code=409, detail={"code": "onboarded", "message": "You already have a phase.", "phase_id": phases[0].get("id")})
-    month = datetime.now(UTC).strftime("%Y-%m")
     group = PHASES.get(resolved["phase_key"] or "") or {}
+    kept = answers if answers is not None and answers.confirmed else None
+    month = (kept.starts if kept and kept.starts else None) or datetime.now(UTC).strftime("%Y-%m")
+    activities = ([kept.activity] if kept.activity else []) if kept else ([group["activity"]] if group.get("activity") else [])
     phase_id = f"p{uuid4().hex[:12]}"
     phases.append({
-        "id": phase_id, "title": resolved["phase_title"], "kind": group.get("kind", "other"), "place": None, "place_label": "",
-        "months": 12, "lines": [], "goals": [], "starts": month, "after": [], "pass": False, "idea": False,
-        "activities": [group["activity"]] if group.get("activity") else [], "living": None, "places": [],
+        "id": phase_id, "title": _clean(kept.phase_title if kept else None)[:120] or resolved["phase_title"], "kind": group.get("kind", "other"),
+        "place": None, "place_label": "", "months": (kept.months if kept and kept.months else None) or 12, "lines": [], "goals": [], "starts": month,
+        "after": [], "pass": False, "idea": False, "activities": activities, "living": None, "places": [],
     })
     document = {"version": 1, "lengths": True, "debts": [], "savings": [], "assets": [], "events": [], "policies": [],
                 **document, "start": document.get("start") or month, "phases": phases}
@@ -258,7 +267,7 @@ def finish(db: Session, current_user: PublicUser, answers: OnboardingAnswers) ->
 
     user_id = int(current_user.id)  # type: ignore[arg-type]
     resolved = resolve(answers)
-    phase_id = _first_phase(db, user_id, resolved)
+    phase_id = _first_phase(db, user_id, resolved, answers)
     name = _clean(answers.name)
     if name:
         user = db.get(User, user_id)
@@ -274,5 +283,8 @@ def finish(db: Session, current_user: PublicUser, answers: OnboardingAnswers) ->
         goal.org_id = None
         db.add(goal)
         _place(db, user_id, phase_id, goal.goal_uuid)
+    from src.services.goals.welcome_step import on_welcomed
+
+    on_welcomed(db, user_id)  # every starter plan's Welcome step is done now, this plan's too
     db.commit()
     return {**resolved, "phase_id": phase_id, "goal_uuid": goal.goal_uuid if goal else None, "plan_preview": plan_preview(db, resolved["plan"], goal)}

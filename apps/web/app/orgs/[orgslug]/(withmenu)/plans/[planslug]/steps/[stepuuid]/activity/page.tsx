@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getServerSession } from '@/lib/auth/server'
 import { goalActivityApi, type GoalStepActivity } from '@services/goals/activity'
 import { getCoachThread } from '@services/coach/activityThread'
@@ -17,6 +17,10 @@ export default async function GoalStepActivityPage({ params }: { params: Promise
     data = await goalActivityApi.get(goalUuid, stepUuid, token)
   } catch {
     notFound()
+  }
+  // Welcome is played outside any plan, right after sign-up (GS-1); its step only points there.
+  if ((data.activity as any)?.settings?.welcome) {
+    redirect(`/orgs/${encodeURIComponent(orgslug)}/first-phase?next=${encodeURIComponent(`/orgs/${orgslug}/plans/${encodeURIComponent(goalUuid)}`)}`)
   }
   // A coach activity is one chat with Coach (CO-8), not pages.
   if ((data.activity as any)?.settings?.coach_script) {

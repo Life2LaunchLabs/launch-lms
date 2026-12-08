@@ -474,12 +474,12 @@ async def update_user(
         account_emails.make_main(db_session, user, str(user_object.email))
         user_data.pop("email", None)
     if isinstance(user_data.get("details"), dict):
-        # The phone and Google sign-in state are set in Settings, and planning worries in the pathway profiler (PN-81),
+        # The phone and Google sign-in state are set in Settings, planning worries in the pathway profiler (PN-81),
         # never through a profile save (PF-3).
         from src.services.pathway_profiler import WORRIES_KEY
         from src.services.users.account_settings import GOOGLE_KEY, PHONE_KEY
 
-        own = (PHONE_KEY, GOOGLE_KEY, WORRIES_KEY)
+        own = (PHONE_KEY, GOOGLE_KEY, WORRIES_KEY, "welcome")  # and the Welcome chat (GS-1, coach/welcome.KEY)
         kept = {key: value for key, value in (user.details or {}).items() if key in own}
         user_data["details"] = {**{k: v for k, v in user_data["details"].items() if k not in own}, **kept}
     for key, value in user_data.items():

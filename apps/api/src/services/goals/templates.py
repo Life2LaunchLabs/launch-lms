@@ -25,6 +25,7 @@ from src.services.goals.document import empty_document, iter_steps, validate_doc
 from src.services.coach.activity_script import SCRIPT_KEY, starter_script
 from src.services.learning import assessments
 from src.services.learning.activity_copy import activity_hash, content_hash, copy_activity
+from src.services.goals.welcome_step import BUILTIN as WELCOME
 
 
 def _now() -> str:
@@ -70,15 +71,17 @@ def _attach_activities(db: Session, template: GoalTemplate, document: dict) -> N
             _working_activity(db, template, config["activity_uuid"])
             continue
         builtin = config.get("builtin")
+        # Welcome (GS-1) is played outside any plan, right after sign-up; its step only points there (goals/welcome_step.py).
+        welcome = builtin == WELCOME
         activity = LearningActivity(
             activity_uuid=f"learning_activity_{uuid4()}", goal_template_id=template.id, org_id=template.org_id,
-            title=step.get("title") or (assessments.assessment(builtin).title if builtin else "Activity"), description=step.get("description") or "",
-            settings={SCRIPT_KEY: starter_script(step.get("title") or "")} if config.get("coach") and not builtin else {},
+            title=step.get("title") or ("Welcome" if welcome else assessments.assessment(builtin).title if builtin else "Activity"), description=step.get("description") or "",
+            settings={WELCOME: True} if welcome else {SCRIPT_KEY: starter_script(step.get("title") or "")} if config.get("coach") and not builtin else {},
             creation_date=now, update_date=now,
         )
         db.add(activity)
         db.flush()
-        if builtin:
+        if builtin and not welcome:
             # A built-in activity (C-7): one page asking the assessment, written to the portfolio when taken.
             db.add(LearningPage(activity_id=activity.id, org_id=template.org_id, page_uuid=f"learning_page_{uuid4()}", page_type=LearningPageType.STANDARD,
                                 title=assessments.assessment(builtin).title, content=assessments.page_content(builtin), creation_date=now, update_date=now))

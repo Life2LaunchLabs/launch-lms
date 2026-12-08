@@ -14,7 +14,7 @@ function partWord(part: StepPart) {
   return ''
 }
 
-const BUILT_IN: Record<string, string> = { pathway_profiler: 'Pathway profiler', interest_quiz: 'Interest quiz', picture_sort: 'Picture sort' }
+const BUILT_IN: Record<string, string> = { welcome: 'Welcome, done at sign-up', pathway_profiler: 'Pathway profiler', interest_quiz: 'Interest quiz', picture_sort: 'Picture sort' }
 
 /**
  * The line under a step in the plan builder: what it asks for and when it's due, so a builder sees the

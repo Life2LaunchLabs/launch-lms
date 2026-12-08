@@ -13,6 +13,7 @@ import { getUriWithOrg } from '@services/config/config'
 import { isGoalsKey } from '@services/goals/goals'
 import { uploadMediaAsset } from '@services/media/library'
 import { tr } from '@/lib/tr'
+import { useOnScreenKeyboard } from '@/lib/onScreenKeyboard'
 import { MomentScreen } from '../builder/BeatCanvas'
 import PreviewCard from '../builder/PreviewCard'
 import ResultCard from '../result/ResultCard'
@@ -31,7 +32,15 @@ const madeOn = (iso: string) => { const date = new Date(iso); return Number.isNa
  * at the bottom (CH-73 to CH-75), and the gallery of every card so far (CH-82, CH-88). Finished, it opens on the
  * result kept on the plan, with Do it again (CH-89). Staff who can see the plan see the same, without playing.
  */
-export default function CoachActivityThread({ orgslug, initial }: { orgslug: string; initial: CoachThreadView }) {
+/** Played outside a plan (Welcome, GS-1): who it talks to, and what happens on close, skip and finish. */
+export type ThreadHost = {
+  perform: (body: ThreadAction | { action: 'pass' }) => Promise<CoachThreadView> // eslint-disable-line no-unused-vars
+  onClose: () => void
+  onFinished: (view: CoachThreadView) => void // eslint-disable-line no-unused-vars
+  closeLabel: string
+}
+
+export default function CoachActivityThread({ orgslug, initial, host }: { orgslug: string; initial: CoachThreadView; host?: ThreadHost }) {
   const router = useRouter()
   const { mutate } = useSWRConfig()
   const session = useLHSession() as any
@@ -44,17 +53,21 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
   // Just finished with something kept: say what it made and where it went before leaving (CH-16).
   const [justMade, setJustMade] = useState(false)
   const end = useRef<HTMLDivElement>(null)
+  // Moment page rule: nothing is focused on arrival, and while the keyboard is up the thread fits above it.
+  const [typing, setTyping] = useState(false)
+  const keyboard = useOnScreenKeyboard(typing)
   const { script, state, result, can_play: canPlay } = view
   const goalHref = getUriWithOrg(orgslug, `/plans/${encodeURIComponent(view.goal.goal_uuid)}`)
   // CH-11: the activity's name and the goal it belongs to, always in view.
-  const eyebrow = `${view.activity.title} · ${view.goal.title}`
+  const eyebrow = view.goal.title ? `${view.activity.title} · ${view.goal.title}` : view.activity.title
 
-  const act = async (body: ThreadAction) => {
+  const act = async (body: ThreadAction | { action: 'pass' }) => {
     if (!token || busy) return null
     setBusy(true)
     try {
-      const next = await actInCoachThread(view.goal.goal_uuid, view.step.step_uuid, body, token)
+      const next = host ? await host.perform(body) : await actInCoachThread(view.goal.goal_uuid, view.step.step_uuid, body as ThreadAction, token)
       setView(next)
+      if (host && next.state?.finished) host.onFinished(next)
       // What Coach put on the card wins over what was tapped but not kept.
       if (body.action === 'say') setDrafts({})
       return next
@@ -68,7 +81,7 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
   useEffect(() => { if (canPlay && !state && !result) void act({ action: 'start' }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight }, [state?.thread.length])
 
-  const leave = () => { void mutate((key) => isGoalsKey(key)); router.push(goalHref) }
+  const leave = host ? host.onClose : () => { void mutate((key) => isGoalsKey(key)); router.push(goalHref) }
   const beat = currentBeat(script, state)
   const answers = { ...(state?.answers || {}) }
   for (const [beatId, draft] of Object.entries(drafts)) {
@@ -129,13 +142,16 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
   const live = liveCardEntry(script, state)
   const last = state.thread[state.thread.length - 1]
   const beatsById = Object.fromEntries(script.beats.map((item) => [item.id, item]))
-  return <div className="mx-auto flex h-[100dvh] max-w-[640px] flex-col bg-background" data-coach-thread>
+  return <div className="mx-auto flex h-[100dvh] max-w-[640px] flex-col bg-background" data-coach-thread
+    style={keyboard.height ? { position: 'fixed', insetInline: 0, top: keyboard.top, height: keyboard.height, zIndex: 50 } : undefined}>
     <header className="px-4 pt-4 md:px-6">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={leave} aria-label={tr('coach.activity.close', 'Close')} className="grid size-10 place-items-center rounded-full hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"><X size={22} weight="bold" aria-hidden="true" /></button>
+        <button type="button" onClick={leave} aria-label={host?.closeLabel || tr('coach.activity.close', 'Close')} className="grid size-10 place-items-center rounded-full hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"><X size={22} weight="bold" aria-hidden="true" /></button>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-label={tr('coach.preview.progress', 'Progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(state.progress * 100)}>
           <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${state.progress * 100}%` }} />
         </div>
+        {host && beat?.kind === 'ask' ? <button type="button" onClick={() => void act({ action: 'pass' })} disabled={busy}
+          className="text-[14px] font-semibold text-muted-foreground hover:text-foreground">{tr('coach_onboarding.skip', 'Skip')}</button> : null}
       </div>
       <p className="mt-3 truncate text-[12px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground" data-activity-eyebrow>{eyebrow}</p>
       <div className="mt-2 flex items-center justify-between"><CoachFace emote={latestFace(state.thread)} size={56} />{galleryButton}</div>
@@ -168,7 +184,7 @@ export default function CoachActivityThread({ orgslug, initial }: { orgslug: str
       {beat?.kind === 'teach' && !beat.quick_replies.some((reply) => reply.moves_on) ? <div className="flex flex-wrap gap-2">
         <CoachFollowUpChip label={tr('coach.activity.keep_going', 'Keep going')} onClick={() => void act({ action: 'next' })} />
       </div> : null}
-      <CoachReplyBar onSend={(text) => void act({ action: 'say', text })} placeholder={chatPlaceholder(beat)} disabled={busy} />
+      <CoachReplyBar onSend={(text) => void act({ action: 'say', text })} placeholder={chatPlaceholder(beat)} disabled={busy} onTyping={setTyping} />
     </div> : null}
     {gallerySheet}
   </div>
