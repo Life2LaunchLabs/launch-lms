@@ -1,7 +1,7 @@
 import { lifeUrl } from './life'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
 
-/** The five threshold sections, in order (TR-02). Each title is its method term (CASVE). */
+/** The five threshold sections, in order (TR-02). */
 export type ThresholdSection = 'communication' | 'analysis' | 'synthesis' | 'valuing' | 'execution'
 
 export type Mood = 'worried' | 'unsure' | 'okay' | 'hopeful' | 'excited'
