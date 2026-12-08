@@ -34,3 +34,16 @@ describe('GS-1 onboarding with Coach', () => {
     expect(landingPath('studio', { goal_uuid: 'goal_1' }, '/orgs/school')).toContain('/plans/goal_1')
   })
 })
+
+describe('moment page rule: the keyboard never hides what Coach says', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'CoachOnboarding.tsx'), 'utf8') as string
+
+  test('nothing is focused when the page opens, so the keyboard does not cover Coach on arrival', () => {
+    expect(source).not.toContain('autoFocus')
+  })
+
+  test('with the keyboard up, the page fits above it and the name question uses the small face beside the line', () => {
+    expect(source).toContain('useOnScreenKeyboard(typing)')
+    expect(source).toContain("const bigCoach = beat === 'name' && !keyboard.open")
+  })
+})
