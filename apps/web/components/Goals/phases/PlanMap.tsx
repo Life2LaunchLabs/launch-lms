@@ -428,13 +428,13 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const skip = options.find(skipOf), canSkip = !moving && canAddSkip(base, key)
     const side = depth || wide ? 0 : gut.l
     const from = key.startsWith('g:') ? null : byId(base, key)
-    // Beside the diamond only the options, to tap through; Compare, a new option and skips sit under them.
-    const line = <OptionTiles bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)} />
+    // One line beside the diamond: the options as chips to tap through, and a ⋮ holding Compare, a new option and skips.
     const acts = moving ? null : <OptionActions label={label} options={options} isSkip={skipOf} onCompare={() => setComparing(key)} onAdd={() => from && setAdding({ key, from: from.id })}
       onAddSkip={canSkip ? () => void addSkipTo(key) : undefined} onRemoveSkip={skip ? () => void apply((d) => remove(d, skip.id)) : undefined} />
+    const line = <OptionTiles bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)} menu={acts} />
     const paneStyle = { paddingRight: depth || wide ? 0 : gut.r }
     const out: React.ReactNode[] = [<section key={`b-${key}`} aria-label={label} className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)]', wide && !depth && 'mx-auto w-full max-w-[620px]')} style={side ? { marginLeft: -gut.l, marginRight: -gut.r } : undefined}>
-      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? <>{line}{acts}</> : <><RailRow top={begun} bottom={begun} mark="diamond">{line}</RailRow>{acts ? <RailRow top={begun} bottom={begun}>{acts}</RailRow> : null}</>}</div>
+      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? line : <RailRow top={begun} bottom={begun} mark="diamond">{line}</RailRow>}</div>
       <Carousel trayKey={key} index={i} onIndex={(j) => setShown(key, options[j].id)} rejoin={!!meet} gutter={side} inset={side + (depth ? 0 : RAIL)} moving={!!moving} rail={!depth}
         panes={options.map((q) => ({ id: q.id, node: <div style={paneStyle}>{chain(q, inner, depth + 1)}</div> }))} />
     </section>]
