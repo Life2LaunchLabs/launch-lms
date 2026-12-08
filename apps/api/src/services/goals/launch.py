@@ -265,6 +265,10 @@ def activate(db: Session, goal: Goal, actor_user_id: int) -> None:
         db.flush()
         build_stages(db, goal, version.document or {}, {}, first_position=kept)
         goal.source = GoalSource.TEMPLATE
+        from src.services.goals.welcome_step import on_goal_issued
+
+        db.flush()
+        on_goal_issued(db, goal)  # a plan that opens with Welcome has it done for someone welcomed
         access.log(db, goal, actor_user_id, "goal.template_applied", {"template_uuid": template.template_uuid, "version": version.number})
     goal.status = GoalStatus.ACTIVE
     goal.update_date = _now()

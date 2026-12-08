@@ -1,4 +1,5 @@
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
+import type { CoachThreadView, ThreadAction } from '@services/coach/activityThread'
 import { goalsUrl, goalUrl } from './goals'
 
 /** The launch flow: a draft goal, the launch activity, and the learner's run of it. */
@@ -28,4 +29,19 @@ export const goalLaunchApi = {
   /** A new draft goal, or the draft named, with its launch run. */
   start: (data: { org_id?: number | null; goal_uuid?: string }, token?: string) => call<GoalLaunch>(goalsUrl('/launch'), token, 'POST', data),
   get: (goalUuid: string, token?: string) => call<GoalLaunch>(goalUrl(goalUuid, '/launch'), token),
+}
+
+/** Setting up the draft as a coach activity (apps/api/src/services/coach/goal_setup.py). */
+export const SETUP_PLAN_CARD = 'plan_card'
+export interface GoalSetupView extends CoachThreadView {
+  /** The plans that fit, once the thread reaches the plan card. */
+  cards: { plans: LaunchTemplate[] | null }
+}
+export type GoalSetupAction = ThreadAction | { action: 'pass' | 'wrap' }
+
+export const goalSetupApi = {
+  get: (goalUuid: string, token?: string) => call<GoalSetupView>(goalUrl(goalUuid, '/setup'), token),
+  act: (goalUuid: string, body: GoalSetupAction, token?: string) => call<GoalSetupView>(goalUrl(goalUuid, '/setup'), token, 'POST', body),
+  /** The goal goes live with what was answered. */
+  finish: (goalUuid: string, token?: string) => call<{ goal_uuid: string; title: string; status: string }>(goalUrl(goalUuid, '/setup/finish'), token, 'POST', {}),
 }

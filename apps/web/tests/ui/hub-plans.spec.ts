@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { assertActualApp } from './auth'
 import { loadUiTestEnvironment } from './environment'
-import { launchGoal, nameGoal } from './goalLaunch'
+import { doneInThread, launchGoal, nameGoal, sayInThread } from './goalLaunch'
 
 const environment = loadUiTestEnvironment({ requireCredentials: false })
 
@@ -111,26 +111,28 @@ test('plans.launch: a new goal starts in the launch flow and lands with its answ
   await page.getByRole('button', { name: /create your own/i }).filter({ visible: true }).first().click()
   const goalUuid = (await (await started).json()).goal.goal_uuid
   const title = `Pick a college ${goalUuid.slice(-6)}`
-  const next = () => page.getByRole('button', { name: /^(Continue|Finish)/ }).click()
+  const pick = async (choice: RegExp) => { await page.getByRole('checkbox', { name: choice }).last().click(); await doneInThread(page) }
 
   await nameGoal(page, title)
-  await page.getByRole('textbox', { name: 'Why it matters' }).fill('I want a place that fits me.')
-  await next()
-  await page.getByRole('radio', { name: /A few months/ }).click()
-  await next()
-  await page.getByRole('radio', { name: /Just an idea/ }).click()
-  await next()
-  await page.getByRole('radio', { name: /I.ll steer/ }).click()
-  await next()
-  // The plans to start from come from the organization; nothing has to be picked.
-  await expect(page.getByText('Start from a plan?')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Start blank' })).toBeVisible()
-  await expect(page.getByText(/No plans to start from yet|stages?/).first()).toBeVisible()
+  await sayInThread(page, 'I want a place that fits me.')
+  await expect(page.locator('[data-question-card]').last()).toContainText('I want a place that fits me.')
+  await doneInThread(page)
+  // A moment between, then three quick ones.
+  await page.getByRole('button', { name: /Keep going/i }).click()
+  await pick(/A few months/)
+  await pick(/Just an idea/)
+  await pick(/I.ll steer/)
+  // The plans to start from come from the organization, on a card of their own when there are any.
+  const plans = page.locator('[data-setup-card="plans"]')
+  const ready = page.getByRole('button', { name: /Open my goal/i })
+  await expect(plans.or(ready).first()).toBeVisible()
   if (process.env.UI_TEST_CAPTURE === 'true') await page.waitForTimeout(1000)
   if (process.env.UI_TEST_CAPTURE === 'true') await page.screenshot({ path: testInfo.outputPath('plans-launch-templates.png'), fullPage: true })
-  await page.getByRole('button', { name: 'Start blank' }).click()
-  await expect(page.getByText('Your goal is ready.', { exact: false })).toBeVisible()
-  await next()
+  if (await plans.isVisible()) {
+    await plans.getByRole('radio', { name: /Start blank/ }).click()
+    await plans.getByRole('button', { name: /Looks good/ }).click()
+  }
+  await ready.click()
 
   // Finishing opens the goal with what the learner said, each part editable from its own menu.
   await expect(page).toHaveURL((url) => url.pathname.endsWith(`/plans/${goalUuid}`))
@@ -150,12 +152,11 @@ test('plans.launch-draft: a goal left mid-setup says so and reopens the launch f
   const goalUuid = (await (await started).json()).goal.goal_uuid
   const title = `Half set up ${goalUuid.slice(-6)}`
   await nameGoal(page, title)
-  await expect(page.getByRole('textbox', { name: 'Why it matters' })).toBeVisible()
 
   await page.goto(environment.plansPath)
   const tab = page.getByRole('button', { name: `${title}, finish setting up` })
   await expect(tab).toBeVisible()
   await tab.click()
   await expect(page).toHaveURL((url) => url.pathname.endsWith(`/plans/${goalUuid}/launch`))
-  await expect(page.getByRole('textbox', { name: 'Why it matters' })).toBeVisible()
+  await expect(page.getByText('Why does it matter to you?').last()).toBeVisible()
 })
