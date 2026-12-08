@@ -31,9 +31,11 @@ test('hub.action.create-plan: Coach points to a new goal but never sets it up', 
     await page.screenshot({ path: testInfo.outputPath('hub-create-plan-action.png'), fullPage: true })
   }
   await action.press('Enter')
-  await expect(page.getByText('What do you want to work toward?')).toBeVisible()
+  // Setting the goal up is a coach thread whose first card starts empty: Coach doesn't fill it in.
+  await expect(page.getByText('What do you want to work toward?').last()).toBeVisible()
   await expect(page).toHaveURL((url) => url.pathname.endsWith('/launch') && !url.searchParams.has('hub_action'))
-  await expect(page.getByRole('textbox', { name: 'Your goal' })).toHaveValue('')
+  await expect(page.locator('[data-question-card]').last()).toHaveAttribute('data-question-card', 'unanswered')
+  await expect(page.locator('[data-question-card]').last().locator('blockquote')).toHaveCount(0)
   await expect(page.getByText('Suggested by Coach')).toHaveCount(0)
 
   expect(browserErrors, `Browser errors:\n${browserErrors.join('\n')}`).toEqual([])
