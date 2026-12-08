@@ -10,7 +10,7 @@ import SourceInfo from './SourceInfo'
 import LineResources from './LineResources'
 import Sheet from './Sheet'
 import { pctOf, points, rankText } from './payDist'
-import { DEFAULT_HOURS, PER_WORD, WEEKS_PER_MONTH, fromMonthly, money, monthLabel, phaseOffset, toMonthly, type LineValue, type Per } from './model'
+import { DEFAULT_HOURS, choicesWith, sharePercent, PER_WORD, WEEKS_PER_MONTH, fromMonthly, money, monthLabel, phaseOffset, toMonthly, type LineValue, type Per } from './model'
 
 import { tr } from '@/lib/tr'
 
@@ -44,6 +44,8 @@ export function subtitle(line: Line, item: CatalogItem | undefined, v: LineValue
   }
   const parts = (item?.settings || []).filter((s) => s.kind === 'choice').map((s) => {
     const val = line.settings?.[s.key] ?? s.default
+    const pct = s.key === 'share' ? sharePercent(val) : null
+    if (pct) return tr('budget.line.your_share', 'your {{n}}% share', { n: pct })
     const label = s.choices?.find(([k]) => k === val)?.[1]
     if (!label) return ''
     if (s.key === 'share') return val === 1 ? tr('budget.line.just_you', 'just you') : val === 2 ? tr('budget.line.split_with_roommate', 'split with roommate') : tr('budget.line.split_with_n', 'split with {{n}} roommates', { n: Number(val) - 1 })
@@ -156,8 +158,8 @@ export default function LineEditor({ line, est, item }: { line: Line; est: Estim
               <span className="text-[11px] font-semibold text-muted-foreground">{s.title}</span>
               <span className="relative">
                 <select className="h-9 w-full appearance-none rounded-lg border border-border bg-background pl-2.5 pr-8 text-sm font-semibold" value={String(line.settings?.[s.key] ?? s.default)}
-                  onChange={(e) => { const c = s.choices!.find(([k]) => String(k) === e.target.value); if (c) setSetting(s.key, c[0]) }}>
-                  {s.choices!.map(([k, t]) => <option key={String(k)} value={String(k)}>{t}</option>)}
+                  onChange={(e) => { const c = choicesWith(s.key, s.choices!, line.settings?.[s.key]).find(([k]) => String(k) === e.target.value); if (c) setSetting(s.key, c[0]) }}>
+                  {choicesWith(s.key, s.choices!, line.settings?.[s.key]).map(([k, t]) => <option key={String(k)} value={String(k)}>{t}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               </span>

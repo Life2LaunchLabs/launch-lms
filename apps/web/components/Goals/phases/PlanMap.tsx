@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import type { LifeDoc, Phase, PlacePhoto } from '@services/life/life'
 import OptionsCompare from '@components/Plans/compare/OptionsCompare'
-import { ThresholdLine, useBeside } from '@components/Plans/compare/BranchRow'
+import { OptionActions, OptionTiles, ThresholdTray, useBeside } from '@components/Plans/compare/BranchRow'
 import { NewPhaseSheet } from '@components/Plans/compare/NewPhaseSheet'
 import { thresholdApi, thresholdMarkersKey } from '@services/life/thresholds'
 import PhaseSheet from './PhaseSheet'
@@ -398,7 +398,9 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const key = lp && splitOf(lp)
     const opt = moving && key && wh !== 'done' && wh !== 'now' && !held.has(p.id) ? key : undefined
     const edges = moving && !held.has(p.id) ? { before: linear && later(p), after: wh !== 'done' } : undefined
-    return rail(<PhaseCard key={`c-${p.id}`} p={p} env={env} opt={opt} edges={edges} onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phase(p.id)))} onMenu={() => setSheet({ id: p.id })} onLift={(x, y) => liftCard(p, x, y)} onLiftMove={ghostMove} onLiftEnd={ghostEnd} />, 'dot')
+    // TR-20: the threshold out of the phase the learner is in hangs off its card, once something comes next.
+    const tray = wh === 'now' && !moving && kids(base, p.id).some((q) => !q.pass) ? <ThresholdTray section={marks?.sections[p.id] || 'communication'} onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(p.id, 'map')))} /> : undefined
+    return rail(<PhaseCard key={`c-${p.id}`} p={p} env={env} opt={opt} edges={edges} tray={tray} onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phase(p.id)))} onMenu={() => setSheet({ id: p.id })} onLift={(x, y) => liftCard(p, x, y)} onLiftMove={ghostMove} onLiftEnd={ghostEnd} />, 'dot')
   }
 
   // A way down from p. `stop` holds where an outer split's options meet again. Only the top level draws the timeline; inside a split, its bars do.
@@ -411,14 +413,8 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const out: React.ReactNode[] = [card(p, depth, top, last)]
     if (!all.length) return moving ? [...out, gapAt(`l-${end.id}`, end, undefined, undefined, undefined, depth)] : out
     if (!k.length) return moving ? [...out, gapAt(`l-${end.id}`, end, all[0], undefined, undefined, depth)] : out
-    if (k.length === 1) return [...out, gapAt(`l-${end.id}`, end, k[0], undefined, undefined, depth), ...(moving || pending?.id === p.id || whenOf(base, end) !== 'now' ? [] : [threshold(end, [k[0]], depth)]), ...chain(k[0], stop, depth, false)]
+    if (k.length === 1) return [...out, gapAt(`l-${end.id}`, end, k[0], undefined, undefined, depth), ...chain(k[0], stop, depth, false)]
     return [...out, gapAt(`l-${end.id}`, end, k[0], undefined, undefined, depth), ...band(end.id, end.title, k, stop, depth)]
-  }
-  // TR-20: the threshold out of the phase the learner is in, when only one phase comes next: its gauge and a new option.
-  const threshold = (from: Phase, next: Phase[], depth: number) => {
-    const node = <ThresholdLine key={`t-${from.id}`} bandKey={from.id} label={`After ${from.title}`} options={next} isSkip={isSkip} section={marks?.sections[from.id] || 'communication'}
-      onOpenThreshold={() => router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(from.id, 'map')))} onCompare={() => setComparing(from.id)} onAdd={() => setAdding({ key: from.id, from: from.id })} />
-    return depth ? node : <RailRow key={`t-${from.id}`} top={false} bottom={false} mark="diamond">{node}</RailRow>
   }
   const band = (key: string, after: string, options: Phase[], stop: Set<string>, depth: number): React.ReactNode[] => {
     const sel = picked(key, options), i = options.indexOf(sel)
@@ -432,14 +428,13 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const skip = options.find(skipOf), canSkip = !moving && canAddSkip(base, key)
     const side = depth || wide ? 0 : gut.l
     const from = key.startsWith('g:') ? null : byId(base, key)
-    // TR-20: the threshold's gauge only out of the phase the learner is in; further down, just its actions.
-    const line = <ThresholdLine bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)}
-      section={from && !moving && whenOf(base, from) === 'now' ? marks?.sections[from.id] || 'communication' : null} onOpenThreshold={() => from && router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(from.id, 'map')))}
-      onCompare={() => setComparing(key)} onAdd={() => from && setAdding({ key, from: from.id })}
+    // Beside the diamond only the options, to tap through; Compare, a new option and skips sit under them.
+    const line = <OptionTiles bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)} />
+    const acts = moving ? null : <OptionActions label={label} options={options} isSkip={skipOf} onCompare={() => setComparing(key)} onAdd={() => from && setAdding({ key, from: from.id })}
       onAddSkip={canSkip ? () => void addSkipTo(key) : undefined} onRemoveSkip={skip ? () => void apply((d) => remove(d, skip.id)) : undefined} />
     const paneStyle = { paddingRight: depth || wide ? 0 : gut.r }
     const out: React.ReactNode[] = [<section key={`b-${key}`} aria-label={label} className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)]', wide && !depth && 'mx-auto w-full max-w-[620px]')} style={side ? { marginLeft: -gut.l, marginRight: -gut.r } : undefined}>
-      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? line : <RailRow top={begun} bottom={begun} mark="diamond">{line}</RailRow>}</div>
+      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? <>{line}{acts}</> : <><RailRow top={begun} bottom={begun} mark="diamond">{line}</RailRow>{acts ? <RailRow top={begun} bottom={begun}>{acts}</RailRow> : null}</>}</div>
       <Carousel trayKey={key} index={i} onIndex={(j) => setShown(key, options[j].id)} rejoin={!!meet} gutter={side} inset={side + (depth ? 0 : RAIL)} moving={!!moving} rail={!depth}
         panes={options.map((q) => ({ id: q.id, node: <div style={paneStyle}>{chain(q, inner, depth + 1)}</div> }))} />
     </section>]
