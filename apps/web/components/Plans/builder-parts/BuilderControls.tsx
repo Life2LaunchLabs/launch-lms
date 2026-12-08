@@ -17,12 +17,13 @@ export function ToggleRow({ label, detail, checked, onChange, disabled = false, 
 }
 
 /** D-18 Two-option segmented control: who does something (The learner, Staff) and other either-or settings. */
-export function Segmented<T extends string>({ label, options, value, onChange, disabled = false, className }: { label: string; options: readonly [{ value: T; label: string }, { value: T; label: string }]; value: T; onChange: (value: T) => void; disabled?: boolean; className?: string }) { // eslint-disable-line no-unused-vars
-  return <div role="radiogroup" aria-label={label} className={cn('grid grid-cols-2 rounded-[10px] bg-muted p-[3px]', className)}>
+export function Segmented<T extends string>({ label, options, value, onChange, disabled = false, size = 'sm', className }: { label: string; options: readonly [{ value: T; label: string }, { value: T; label: string }]; value: T; onChange: (value: T) => void; disabled?: boolean; size?: 'sm' | 'lg'; className?: string }) { // eslint-disable-line no-unused-vars
+  // `lg` is the page-wide switch (a phase's resources: Browse and Saved).
+  return <div role="radiogroup" aria-label={label} className={cn('grid grid-cols-2 bg-muted', size === 'lg' ? 'rounded-[14px] p-1' : 'rounded-[10px] p-[3px]', className)}>
     {options.map((option) => {
       const on = option.value === value
       return <button key={option.value} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(option.value)}
-        className={cn('rounded-lg py-[7px] text-[13px] font-semibold leading-[18px] tracking-[-0.02em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))] disabled:opacity-50', on ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)]' : 'text-muted-foreground hover:text-foreground')}>
+        className={cn('font-semibold tracking-[-0.02em] transition-colors', size === 'lg' ? 'rounded-[11px] py-2.5 text-[15px] leading-5' : 'rounded-lg py-[7px] text-[13px] leading-[18px]', 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))] disabled:opacity-50', on ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)]' : 'text-muted-foreground hover:text-foreground')}>
         {option.label}
       </button>
     })}

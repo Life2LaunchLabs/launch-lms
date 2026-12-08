@@ -5,7 +5,6 @@ import React from 'react'
 import { ArrowElbowDownRight, DotsThreeVertical, Plus, Scales, X } from '@phosphor-icons/react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { BranchMarker, type ThresholdSection } from '@components/Plans/threshold-parts'
-import { ordinal } from '@components/Plans/threshold/thresholdModel'
 import { PLAN_COLORS, planVars } from '@components/Goals/planColors'
 import type { Phase } from '@services/life/life'
 import { cn } from '@/lib/utils'
@@ -26,60 +25,51 @@ export function useBeside(): boolean {
   return beside
 }
 
-/** TR-20: where a phase's next options branch, the threshold marker and the line under it. */
-export function BranchPoint({ section, leaving, onOpen }: { section: ThresholdSection; leaving: string; onOpen: () => void }) {
-  return <div className="grid justify-items-start gap-1.5 py-2">
-    <BranchMarker section={section} onOpen={onOpen} />
-    <p className="text-[13px] text-muted-foreground">{tr('plans.branch.leaving', 'Leaving {{phase}}. Your options branch from here.', { phase: leaving.charAt(0).toLowerCase() + leaving.slice(1) })}</p>
-  </div>
-}
-
 /**
- * The options at a fork as tiles in the learner's ranking, the one shown on the map outlined, with Compare, Rank
- * and a new option. `chip` keeps the map's drag-and-drop marks on each tile; the menu holds skips.
+ * A threshold on the map (TR-20), on one line beside its diamond: the threshold's gauge when it is open (only out of
+ * the phase the learner is in), then Compare, a new option and the menu that holds skips. The next phases hang under
+ * it as cards to swipe through; the dots at the end say which one is showing and pick another. `chip` keeps the
+ * map's drag-and-drop marks on each dot.
  */
-export function OptionTiles({ bandKey, label, options, shown, isSkip, chip, onShow, onCompare, onRank, onAdd, onAddSkip, onRemoveSkip }: {
+export function ThresholdLine({ bandKey, label, options, shown, isSkip, chip, section, onOpenThreshold, onShow, onCompare, onAdd, onAddSkip, onRemoveSkip }: {
   bandKey: string
   label: string
+  /** The next phases: one, or the options at a fork. */
   options: Phase[]
-  shown: Phase
+  shown?: Phase
   isSkip: (p: Phase) => boolean
-  chip: (p: Phase) => Record<string, unknown>
-  onShow: (id: string) => void
+  chip?: (p: Phase) => Record<string, unknown>
+  /** The furthest section open, when the threshold is open; none for a threshold further down the map. */
+  section?: ThresholdSection | null
+  onOpenThreshold?: () => void
+  onShow?: (id: string) => void
   onCompare: () => void
-  onRank: () => void
   onAdd: () => void
   onAddSkip?: () => void
   onRemoveSkip?: () => void
 }) {
   const ranks = [...options].filter((p) => !isSkip(p)).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))
-  const btn = 'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand'
-  return <div data-band-key={bandKey} className="grid gap-2.5 rounded-[18px] py-1 transition-colors data-[hot]:bg-foreground/10">
-    <div role="tablist" aria-label={label} className="-my-1 flex min-w-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none]"
-      ref={(el) => { const c = el?.querySelector<HTMLElement>('[aria-selected="true"]'); if (el && c && (c.offsetLeft < el.scrollLeft || c.offsetLeft + c.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollTo({ left: c.offsetLeft - 8, behavior: 'smooth' }) }}>
+  const icon = 'grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand'
+  return <div data-band-key={bandKey} className="flex min-h-12 min-w-0 items-center gap-1.5 rounded-[18px] py-1 transition-colors data-[hot]:bg-foreground/10">
+    {section ? <BranchMarker section={section} onOpen={onOpenThreshold} compact className="mr-0.5" /> : null}
+    {ranks.length > 1 ? <button type="button" className={icon} onClick={onCompare} aria-label={tr('plans.branch.compare_label', 'Compare the options after this')} title={tr('plans.branch.compare', 'Compare')}><Scales size={18} aria-hidden="true" /></button> : null}
+    <button type="button" className={icon} onClick={onAdd} aria-label={tr('plans.branch.add_option', 'Add an option')} title={tr('plans.branch.add_option', 'Add an option')}><Plus size={16} weight="bold" aria-hidden="true" /></button>
+    {onAddSkip || onRemoveSkip ? <DropdownMenu>
+      <DropdownMenuTrigger asChild><button type="button" aria-label={tr('goals.plan_map.more_for_tolowercase', 'More for {{toLowerCase}}', { toLowerCase: label.toLowerCase() })} className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"><DotsThreeVertical size={20} weight="bold" aria-hidden="true" /></button></DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {onAddSkip ? <DropdownMenuItem onSelect={onAddSkip}><ArrowElbowDownRight size={15} aria-hidden="true" />{tr('goals.plan_map.add_a_skip', 'Add a skip')}</DropdownMenuItem> : null}
+        {onRemoveSkip ? <DropdownMenuItem onSelect={onRemoveSkip}><X size={15} aria-hidden="true" />{tr('goals.plan_map.remove_the_skip', 'Remove the skip')}</DropdownMenuItem> : null}
+      </DropdownMenuContent>
+    </DropdownMenu> : null}
+    {options.length > 1 && shown && onShow ? <div role="tablist" aria-label={label} className="ml-auto flex shrink-0 items-center">
       {options.map((p) => {
-        const skip = isSkip(p), at = ranks.indexOf(p)
-        return <button key={p.id} type="button" role="tab" aria-selected={p === shown} onClick={() => onShow(p.id)} {...chip(p)}
-          style={skip ? undefined : { ...planVars(optionColor(at)), backgroundImage: 'linear-gradient(153deg, var(--plan-face), color-mix(in srgb, var(--plan-face) 55%, white))' }}
-          className={cn('flex h-[98px] w-[98px] shrink-0 flex-col items-start justify-between rounded-[16px] p-2.5 text-left transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-            'data-[ins=l]:!shadow-[-7px_0_0_-3px_hsl(var(--foreground))] data-[ins=r]:!shadow-[7px_0_0_-3px_hsl(var(--foreground))]',
-            p === shown && 'shadow-[0_0_0_3px_hsl(var(--foreground))]', skip && 'border-2 border-dashed border-border bg-transparent')}>
-          {!skip && ranks.length > 1 ? <span className="rounded-[10px] bg-white px-[7px] py-0.5 text-[11px] font-bold text-[#10191e]">{ordinal(at + 1)}</span> : <span />}
-          <span className={cn('line-clamp-3 text-[13px] font-bold leading-tight', skip ? 'text-muted-foreground' : 'text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]')}>{skip ? tr('goals.plan_map.skip', 'Skip') : p.title}</span>
+        const on = p === shown, skip = isSkip(p), at = ranks.indexOf(p)
+        return <button key={p.id} type="button" role="tab" aria-selected={on} aria-label={skip ? tr('goals.plan_map.skip', 'Skip') : p.title} title={skip ? tr('goals.plan_map.skip', 'Skip') : p.title} onClick={() => onShow(p.id)} {...chip?.(p)}
+          className="group grid h-10 min-w-6 place-items-center px-1 focus-visible:outline-2 focus-visible:outline-brand data-[ins=l]:shadow-[-3px_0_0_0_hsl(var(--foreground))] data-[ins=r]:shadow-[3px_0_0_0_hsl(var(--foreground))]">
+          <span style={skip ? undefined : planVars(optionColor(at))} className={cn('block h-2.5 rounded-full transition-[width,background-color]', on ? 'w-6' : 'w-2.5',
+            skip ? 'border-2 border-dashed border-muted-foreground/60' : on ? 'bg-[var(--plan-face)]' : 'bg-muted-foreground/40 group-hover:bg-muted-foreground/70')} />
         </button>
       })}
-    </div>
-    <div className="flex flex-wrap items-center gap-1.5">
-      {ranks.length > 1 ? <button type="button" className={btn} onClick={onCompare}><Scales size={18} aria-hidden="true" />{tr('plans.branch.compare', 'Compare')}</button> : null}
-      {ranks.length > 1 ? <button type="button" className={btn} onClick={onRank}>{tr('plans.branch.rank', 'Rank')}</button> : null}
-      <button type="button" className={btn} onClick={onAdd}><Plus size={14} weight="bold" aria-hidden="true" />{tr('plans.branch.option', 'Option')}</button>
-      {onAddSkip || onRemoveSkip ? <DropdownMenu>
-        <DropdownMenuTrigger asChild><button type="button" aria-label={tr('goals.plan_map.more_for_tolowercase', 'More for {{toLowerCase}}', { toLowerCase: label.toLowerCase() })} className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"><DotsThreeVertical size={20} weight="bold" aria-hidden="true" /></button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {onAddSkip ? <DropdownMenuItem onSelect={onAddSkip}><ArrowElbowDownRight size={15} aria-hidden="true" />{tr('goals.plan_map.add_a_skip', 'Add a skip')}</DropdownMenuItem> : null}
-          {onRemoveSkip ? <DropdownMenuItem onSelect={onRemoveSkip}><X size={15} aria-hidden="true" />{tr('goals.plan_map.remove_the_skip', 'Remove the skip')}</DropdownMenuItem> : null}
-        </DropdownMenuContent>
-      </DropdownMenu> : null}
-    </div>
+    </div> : null}
   </div>
 }

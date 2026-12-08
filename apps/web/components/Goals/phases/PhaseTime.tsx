@@ -3,13 +3,10 @@
 
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Route, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LifeDoc, Phase } from '@services/life/life'
 import { MonthPicker } from './PhasePickers'
 import { below, byId, endOf, lenOf, mi, monthText, parents, wayOf, ym } from './graph'
-import { detours } from './dates'
-import { setShown, useShown } from './way'
 
 import { tr } from '@/lib/tr'
 
@@ -24,25 +21,6 @@ export function lengthText(months: number): string {
 /** A phase's dates on a card: "Sep 2027 – Jun 2028", or when it starts and a nudge when its length isn't picked. */
 export function spanText(doc: LifeDoc, p: Phase): string {
   return p.undated ? tr('goals.phase_time.from_how_long', 'From {{month}} · how long?', { month: monthText(p.starts!) }) : `${monthText(p.starts!)} – ${monthText(endOf(doc, p))}`
-}
-
-/**
- * When the dates on screen aren't the learner's first choices: which options they follow, and a way
- * back. Nothing shows while they're looking at their first choices.
- */
-export function WayBar({ doc, className }: { doc: LifeDoc | null | undefined; className?: string }) {
-  useTranslation()
-  const shown = useShown()
-  const off = doc?.phases?.length ? detours(doc, shown) : []
-  if (!off.length) return null
-  return <div role="status" className={cn('flex flex-wrap items-center gap-1.5 rounded-2xl bg-amber-100 px-3 py-2 text-[13px] font-bold text-amber-950 dark:bg-amber-500/15 dark:text-amber-100', className)}>
-    <Route size={15} aria-hidden="true" className="shrink-0" />
-    <span>{tr('goals.phase_time.dates_with', 'Dates with')}</span>
-    {off.map((d) => <span key={d.key} className="rounded-full bg-white/70 px-2.5 py-0.5 font-extrabold dark:bg-white/10">{d.title}</span>)}
-    <button type="button" onClick={() => setShown({})} className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-extrabold underline-offset-2 hover:underline">
-      <Undo2 size={14} aria-hidden="true" />{tr('goals.phase_time.back_to_first_choices', 'Back to my first choices')}
-    </button>
-  </div>
 }
 
 const LENGTHS = [6, 12, 24, 48]

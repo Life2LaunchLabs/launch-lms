@@ -11,7 +11,7 @@ describe('phase planning cards (PL-10)', () => {
   test('PH-11 the four areas each show how much is planned until they are', () => {
     const areas = planningAreas({ phase: phase({ undated: false, place: 'portland' }), ...none })
     expect(areas.map((item) => item.area)).toEqual(['details', 'budget', 'next', 'resources'])
-    expect(area(areas, 'details').progress).toEqual({ done: 2, total: 5 })
+    expect(area(areas, 'details').progress).toEqual({ done: 2, total: 4 })
     expect(area(areas, 'budget').progress).toEqual({ done: 0, total: 3 })
     // D-29: the Threshold card counts its five sections, Communication open from the start (TR-03).
     expect(area(areas, 'next').progress).toEqual({ done: 1, total: 5 })

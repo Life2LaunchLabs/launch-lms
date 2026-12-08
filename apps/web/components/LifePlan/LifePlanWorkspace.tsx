@@ -13,7 +13,6 @@ import { stretches, type Per } from './model'
 import useLifeNumbers from './useLifeNumbers'
 import { mergeRoute, routeDoc } from '@components/Goals/phases/dates'
 import { normalize } from '@components/Goals/phases/graph'
-import { WayBar } from '@components/Goals/phases/PhaseTime'
 import { useShown } from '@components/Goals/phases/way'
 import ContextBar from './ContextBar'
 import PhaseChart from './PhaseChart'
@@ -145,7 +144,7 @@ export default function LifePlanWorkspace({ of, phaseId, orgslug }: { of?: strin
       <div className="mx-auto w-full max-w-[900px] px-4 pb-24 sm:px-6">
         <ContextBar saving={saving} owner={owner} onBack={() => (of ? router.back() : router.push(getUriWithOrg(orgslug, `/plans/phase/${encodeURIComponent(phase.id)}`)))} backLabel={of ? tr('lit.life_plan_workspace.back', 'Back') : `Back to ${phase.title}`} full={full}
           onMap={of ? undefined : () => router.push(getUriWithOrg(orgslug, `/plans?phase=${encodeURIComponent(phase.id)}`))} />
-        {of ? <Link href={getUriWithOrg(orgslug, `/plans/shared/${encodeURIComponent(of)}/threshold/${encodeURIComponent(phase.id)}`)} className="mb-3 block w-fit text-sm font-bold text-brand underline-offset-2 hover:underline">{tr('plans.threshold.see_theirs', 'See their threshold out of {{phase}}', { phase: phase.title })}</Link> : <WayBar doc={full} className="mb-3" />}
+        {of ? <Link href={getUriWithOrg(orgslug, `/plans/shared/${encodeURIComponent(of)}/threshold/${encodeURIComponent(phase.id)}`)} className="mb-3 block w-fit text-sm font-bold text-brand underline-offset-2 hover:underline">{tr('plans.threshold.see_theirs', 'See their threshold out of {{phase}}', { phase: phase.title })}</Link> : null}
         <BudgetSummary />
         <div className="mt-2"><PhaseChart /></div>
         <div className="mt-5" />

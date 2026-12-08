@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import type { LifeDoc, Phase, PlacePhoto } from '@services/life/life'
 import OptionsCompare from '@components/Plans/compare/OptionsCompare'
-import { BranchPoint, OptionTiles, useBeside } from '@components/Plans/compare/BranchRow'
+import { ThresholdLine, useBeside } from '@components/Plans/compare/BranchRow'
 import { NewPhaseSheet } from '@components/Plans/compare/NewPhaseSheet'
 import { thresholdApi, thresholdMarkersKey } from '@services/life/thresholds'
 import PhaseSheet from './PhaseSheet'
@@ -22,7 +22,6 @@ import { kindFor, suggestTitle } from './setup'
 import { addSkip, canAddSkip, fillSkip, makeOptional } from './skips'
 import { addOption, bottomOf, byId, copyDetails, endsKey, heldShape, join, liftLine, kids, lift, loosePiece, mi, normalize, optionsOf, pieceOf, place, placeBefore, rank, rejoinOf, remove, split, splitOf, whenOf, ym, type RouteStep } from './graph'
 import { isSkip, showWayTo } from './dates'
-import { WayBar } from './PhaseTime'
 import { getShown, setShown as setShownStore, showOption, useShown } from './way'
 
 import { tr } from '@/lib/tr'
@@ -54,9 +53,8 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
   const [sheet, setSheet] = React.useState<{ id: string; renaming?: string; confirmRm?: boolean } | null>(null)
   const [moving, setMoving] = React.useState<Moving | null>(null)
   const movingNow = moving
-  // A new phase, or a career's route, put on the map but not kept yet. A route shows as one card.
+  // A new phase, or a career's route, put on the map but not kept yet (a route shows as one card); a route waiting beside the + button.
   const [pending, setPending] = React.useState<{ doc: LifeDoc; id: string; name: string; ids?: string[] } | null>(null)
-  // A career's route waiting beside the + button to be dragged onto the map.
   const [route, setRoute] = React.useState<{ title: string; loose: { doc: LifeDoc; ids: string[] } } | null>(null)
   // TR-21: the fork being compared (the phase its options come after), from the map or the threshold's ?compare=.
   const [comparing, setComparing] = React.useState<string | null>(() => params?.get('compare') || null)
@@ -223,8 +221,8 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     else if (row) {
       // Among the options, where the finger is: before the first, between two, or after the last.
       const chips = [...row.querySelectorAll<HTMLElement>('[data-chip]:not([data-held])')]
-      const index = chips.filter((c) => { const r = c.getBoundingClientRect(); return x > r.left + r.width / 2 }).length
-      spot = { at: row.dataset.bandKey!, inline: false, index, el: row, text: !chips.length || index >= chips.length ? tr('lit.plan_map.the_last_option', 'The last option') : index === 0 ? tr('lit.plan_map.the_first_option', 'The first option') : `Option ${index + 1}` }
+      const index = chips.length ? chips.filter((c) => { const r = c.getBoundingClientRect(); return x > r.left + r.width / 2 }).length : undefined
+      spot = { at: row.dataset.bandKey!, inline: false, index, el: row, text: index == null || index >= chips.length ? tr('lit.plan_map.the_last_option', 'The last option') : index === 0 ? tr('lit.plan_map.the_first_option', 'The first option') : `Option ${index + 1}` }
     } else if (card) {
       const r = card.getBoundingClientRect(), f = (y - r.top) / r.height, { card: id, title, opt } = card.dataset
       if (f <= 0.2 && card.dataset.before) spot = { at: id!, inline: false, before: id, edge: 't', text: tr('goals.plan_map.before_title', 'Before {{title}}', { title }), el: card }
@@ -324,10 +322,8 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     setMoving({ head: pending.id, only: true, fresh: !pending.ids, route: !!pending.ids, dragging: true, label: name, loose: { doc: liftLine(pending.doc, ids), ids } })
     ghostStart(name, x, y)
   }
-  // The + button: tap it to open the new phase card, or drag straight off it.
+  // The + button: tap it to open the new phase card, or drag straight off it. The new phase in its tray: drag it out, or tap it.
   const fabPress = React.useRef<{ x: number; y: number; live: boolean } | null>(null)
-
-  // The new phase in the + button's tray: drag it out (it never scrolls the page), or tap it to pick a spot.
   const press = React.useRef<{ x: number; y: number; live: boolean } | null>(null)
   // A career's route, waiting: drag it into the map like a new phase; it stays one card until you keep it.
   const routePress = React.useRef<{ x: number; y: number; live: boolean } | null>(null)
@@ -378,8 +374,7 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
   const pad = wide ? undefined : { paddingLeft: gut.l, paddingRight: gut.r }
 
   /* ---------- the stack ---------- */
-  // The gap between two cards; while something is picked up, a place to drop it. `at` can be a split's
-  // ends (after every option).
+  // The gap between two cards; while something is picked up, a place to drop it. `at` can be a split's ends (after every option).
   const gapAt = (key: string, a?: Phase, b?: Phase, at?: string, title?: string, depth = 0, litOn = !!a && whenOf(base, a) === 'done') => {
     const spot = at || a?.id
     let node = <div key={key} className="h-3" />
@@ -406,8 +401,7 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     return rail(<PhaseCard key={`c-${p.id}`} p={p} env={env} opt={opt} edges={edges} onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phase(p.id)))} onMenu={() => setSheet({ id: p.id })} onLift={(x, y) => liftCard(p, x, y)} onLiftMove={ghostMove} onLiftEnd={ghostEnd} />, 'dot')
   }
 
-  // A way down from p. `stop` holds the phases where an outer split's options meet again. Only the top
-  // level draws the timeline beside it; inside a split, the split's own bars do.
+  // A way down from p. `stop` holds where an outer split's options meet again. Only the top level draws the timeline; inside a split, its bars do.
   const chain = (p: Phase, stop: Set<string>, depth: number, top = true): React.ReactNode[] => {
     if (stop.has(p.id)) return []
     // A route not kept yet is one card: the way on is from its last phase.
@@ -417,8 +411,14 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const out: React.ReactNode[] = [card(p, depth, top, last)]
     if (!all.length) return moving ? [...out, gapAt(`l-${end.id}`, end, undefined, undefined, undefined, depth)] : out
     if (!k.length) return moving ? [...out, gapAt(`l-${end.id}`, end, all[0], undefined, undefined, depth)] : out
-    if (k.length === 1) return [...out, gapAt(`l-${end.id}`, end, k[0], undefined, undefined, depth), ...chain(k[0], stop, depth, false)]
+    if (k.length === 1) return [...out, gapAt(`l-${end.id}`, end, k[0], undefined, undefined, depth), ...(moving || pending?.id === p.id || whenOf(base, end) !== 'now' ? [] : [threshold(end, [k[0]], depth)]), ...chain(k[0], stop, depth, false)]
     return [...out, gapAt(`l-${end.id}`, end, k[0], undefined, undefined, depth), ...band(end.id, end.title, k, stop, depth)]
+  }
+  // TR-20: the threshold out of the phase the learner is in, when only one phase comes next: its gauge and a new option.
+  const threshold = (from: Phase, next: Phase[], depth: number) => {
+    const node = <ThresholdLine key={`t-${from.id}`} bandKey={from.id} label={`After ${from.title}`} options={next} isSkip={isSkip} section={marks?.sections[from.id] || 'communication'}
+      onOpenThreshold={() => router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(from.id, 'map')))} onCompare={() => setComparing(from.id)} onAdd={() => setAdding({ key: from.id, from: from.id })} />
+    return depth ? node : <RailRow key={`t-${from.id}`} top={false} bottom={false} mark="diamond">{node}</RailRow>
   }
   const band = (key: string, after: string, options: Phase[], stop: Set<string>, depth: number): React.ReactNode[] => {
     const sel = picked(key, options), i = options.indexOf(sel)
@@ -432,14 +432,14 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const skip = options.find(skipOf), canSkip = !moving && canAddSkip(base, key)
     const side = depth || wide ? 0 : gut.l
     const from = key.startsWith('g:') ? null : byId(base, key)
-    const chips = <OptionTiles bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)}
-      onCompare={() => setComparing(key)} onRank={() => setRanking({ key, options: options.filter((q) => !skipOf(q)) })} onAdd={() => from && setAdding({ key, from: from.id })}
+    // TR-20: the threshold's gauge only out of the phase the learner is in; further down, just its actions.
+    const line = <ThresholdLine bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)}
+      section={from && !moving && whenOf(base, from) === 'now' ? marks?.sections[from.id] || 'communication' : null} onOpenThreshold={() => from && router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(from.id, 'map')))}
+      onCompare={() => setComparing(key)} onAdd={() => from && setAdding({ key, from: from.id })}
       onAddSkip={canSkip ? () => void addSkipTo(key) : undefined} onRemoveSkip={skip ? () => void apply((d) => remove(d, skip.id)) : undefined} />
-    // TR-20: the threshold marker where the options branch, unless the phase is already behind the learner.
-    const point = from && !begun && !moving ? <BranchPoint section={marks?.sections[from.id] || 'communication'} leaving={from.title} onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(from.id, 'map')))} /> : null
     const paneStyle = { paddingRight: depth || wide ? 0 : gut.r }
     const out: React.ReactNode[] = [<section key={`b-${key}`} aria-label={label} className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)]', wide && !depth && 'mx-auto w-full max-w-[620px]')} style={side ? { marginLeft: -gut.l, marginRight: -gut.r } : undefined}>
-      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? <>{point}{chips}</> : <>{point ? <RailRow top={begun} bottom={begun} mark="diamond">{point}</RailRow> : null}<RailRow top={begun} bottom={begun} mark={point ? undefined : 'diamond'}>{chips}</RailRow></>}</div>
+      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? line : <RailRow top={begun} bottom={begun} mark="diamond">{line}</RailRow>}</div>
       <Carousel trayKey={key} index={i} onIndex={(j) => setShown(key, options[j].id)} rejoin={!!meet} gutter={side} inset={side + (depth ? 0 : RAIL)} moving={!!moving} rail={!depth}
         panes={options.map((q) => ({ id: q.id, node: <div style={paneStyle}>{chain(q, inner, depth + 1)}</div> }))} />
     </section>]
@@ -459,7 +459,7 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
   const sheetPhase = sheet ? byId(doc, sheet.id) : undefined
 
   return <div className={cn(compare && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-8')}><div className="flex min-w-0 flex-col gap-4">
-    <div className={cn('grid gap-3', wide && 'mx-auto w-full max-w-[620px]')}>{title}{/* Floats, so showing another option never moves the map under a swipe or a carried phase. */}<div className="pointer-events-none sticky top-3 z-30 h-0"><div className="pointer-events-auto rounded-2xl bg-background shadow-lg empty:hidden"><WayBar doc={doc} /></div></div></div>
+    <div className={cn('grid gap-3', wide && 'mx-auto w-full max-w-[620px]')}>{title}</div>
     <div ref={wrap} className={cn('flex flex-col pb-28', wide && '[&>:not(section)]:mx-auto [&>:not(section)]:w-full [&>:not(section)]:max-w-[620px]', moving && 'pb-40')}>
       {first ? chain(first, new Set(), 0) : null}
     </div></div>
