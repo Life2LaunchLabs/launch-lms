@@ -1,31 +1,16 @@
 import { describe, expect, test } from 'bun:test'
-import { landingPath, planLine } from '@components/Onboarding/Coach/CoachOnboarding'
-import { lengthLabel, phaseToSave } from '@components/Onboarding/Coach/WelcomeEnding'
-import type { CoachOnboardingResult } from '@services/onboarding/coach'
+import { landingPath } from '@components/Onboarding/Coach/CoachOnboarding'
+import { lengthLabel, monthLabel, phaseValue, startMonths } from '@components/Onboarding/Coach/WelcomeCards'
 
-const PREVIEW = { letter: 'i', template_uuid: 'starter_plan_i', title: 'Get a job', goal_uuid: null, stage: { title: 'Get ready', steps: [] }, more_stages: 1 }
-const result = (patch: Partial<CoachOnboardingResult>): CoachOnboardingResult => ({ phase_key: 'high', phase_title: 'High school', plan: 'i', goal_title: '', plan_preview: PREVIEW, ...patch })
-
-describe('GS-1 onboarding with Coach', () => {
-  test('CH-06 onboarding ends on the starter plan placed in the new phase', () => {
-    expect(planLine('Maya', result({}))).toContain('It lives in High school, your first phase')
-    expect(landingPath('studio', { goal_uuid: 'goal_1', phase_id: 'p1' }, null)).toContain('/plans/goal_1')
-  })
-
-  test('CH-08 a skipped phase says the plan lives in Getting started until they pick one', () => {
-    const line = planLine('Maya', result({ phase_key: null, phase_title: 'Getting started', plan: 'f' }))
-    expect(line).toBe('No problem, Maya. Here’s a plan for looking around. It lives in Getting started until you pick a phase.')
-  })
-
-  test('with no starter plan published yet, the learner lands on their new phase', () => {
-    expect(planLine('Maya', result({ plan_preview: null }))).toContain('High school')
-    expect(landingPath('studio', { goal_uuid: null, phase_id: 'p1' }, null)).toContain('/plans/phase/p1')
+describe('GS-1 Welcome lands on the new phase', () => {
+  test('finishing lands on the phase page, with or without a plan (Henry, 2026-12-08)', () => {
+    expect(landingPath('studio', { phase_id: 'p1' }, null)).toContain('/plans/phase/p1')
   })
 
   test('an invitation the learner came from still opens after onboarding; other addresses do not', () => {
-    expect(landingPath('studio', { goal_uuid: 'goal_1' }, '/orgs/school/connect/invitation/abc')).toBe('/orgs/school/connect/invitation/abc')
-    expect(landingPath('studio', { goal_uuid: 'goal_1' }, '//evil.example/invitation')).toContain('/plans/goal_1')
-    expect(landingPath('studio', { goal_uuid: 'goal_1' }, '/orgs/school')).toContain('/plans/goal_1')
+    expect(landingPath('studio', { phase_id: 'p1' }, '/orgs/school/connect/invitation/abc')).toBe('/orgs/school/connect/invitation/abc')
+    expect(landingPath('studio', { phase_id: 'p1' }, '//evil.example/invitation')).toContain('/plans/phase/p1')
+    expect(landingPath('studio', { phase_id: 'p1' }, '/orgs/school')).toContain('/plans/phase/p1')
   })
 })
 
@@ -44,14 +29,43 @@ describe('moment page rule: the keyboard never hides what Coach says', () => {
   })
 })
 
-describe('GS-1 Welcome ending: nothing about the first phase is assumed', () => {
-  test('the phase is saved as shown, with the learner’s changes', () => {
-    expect(phaseToSave(' Junior year ', '2026-08', 10, 'learning', 'high', null)).toEqual({ phase_title: 'Junior year', starts: '2026-08', months: 10, activity: { kind: 'learning', level: 'high' }, goal: null })
-    expect(phaseToSave('Working', '2026-12', 12, 'working', 'high', 'grow').activity).toEqual({ kind: 'working' })  // a school level only goes with learning
-    expect(phaseToSave('Gap year', '2026-12', 12, '', '', null).activity).toBe(null)  // “I’ll say later”
+describe('GS-1 Welcome phase card: nothing about the phase is assumed', () => {
+  test('the phase is kept as shown, with the learner’s changes', () => {
+    expect(phaseValue(' Junior year ', '2026-08', 10, 'learning', 'high')).toEqual({ title: 'Junior year', starts: '2026-08', months: 10, activity: { kind: 'learning', level: 'high' } })
+    expect(phaseValue('Working', '2026-12', 12, 'working', 'high').activity).toEqual({ kind: 'working' })  // a school level only goes with learning
+    expect(phaseValue('Gap year', '2026-12', 12, '', '').activity).toBe(null)  // “I’ll say later”
   })
 
-  test('lengths read as people say them', () => {
+  test('lengths and months read as people say them', () => {
     expect([6, 12, 18, 24].map(lengthLabel)).toEqual(['6 months', '1 year', '1½ years', '2 years'])
+    expect(monthLabel('2026-08')).toContain('2026')
+  })
+
+  test('a phase can have started years ago or start soon, and a kept month outside that stays offered', () => {
+    const months = startMonths(new Date(Date.UTC(2026, 11, 8)))
+    expect(months[0]).toBe('2020-12')
+    expect(months[72]).toBe('2026-12')
+    expect(months.at(-1)).toBe('2028-12')
+    expect(startMonths(new Date(Date.UTC(2026, 11, 8)), '2015-09')[0]).toBe('2015-09')
+  })
+})
+
+describe('coach activity thread feels like texting (Henry, 2026-12-08)', () => {
+  const read = (file: string) => require('fs').readFileSync(require('path').join(__dirname, '..', '..', '..', file), 'utf8') as string
+  const thread = read('CoachActivity/thread/CoachActivityThread.tsx')
+
+  test('the thread uses the quiet scroll bar and brings each new turn to the top', () => {
+    expect(thread).toContain('scrollbar-subtle')
+    expect(thread).toContain('useTurnAnchor(anchor, reveal.shown')
+  })
+
+  test('Coach types its line before the card pops in', () => {
+    expect(thread).toContain('state.thread.slice(0, reveal.shown)')
+    expect(thread).toContain('reveal.typing')
+  })
+
+  test('Welcome’s phase and plan cards play inside the thread, not on a page after it', () => {
+    expect(read('Onboarding/Coach/CoachOnboarding.tsx')).toContain('renderCard: ({ beatId, live, value, onKeep })')
+    expect(thread).toContain("(owner.card.type as string) === 'host' && host?.renderCard")
   })
 })
