@@ -53,7 +53,7 @@ export default function PhaseDetails({ phase, span, open, editing, onEdit, onClo
   const doing = (phase.activities || []).map(activityText).filter(Boolean).join(', ')
   const heading = editing ? ({
     name: tr('goals.phase_page.phase_name', 'Phase name'), date: tr('goals.phase_page.when', 'When?'), place: tr('goals.phase_insights.where', 'Where'),
-    residence: tr('plans.details.residence', 'Where you live'),
+    residence: tr('plans.details.residence', 'Home'),
     doing: tr('plans.details.experiences', 'Experiences'), insights: tr('plans.details.jobs_and_pay', 'Jobs and pay here'),
   })[editing] : phase.title
   return <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
@@ -70,7 +70,7 @@ export default function PhaseDetails({ phase, span, open, editing, onEdit, onClo
         <ul className={group}>
           <Row icon={CalendarDays} label={tr('plans.details.when', 'When')} value={span} missing={set.date ? undefined : tr('plans.details.pick_when', 'Pick when it is')} onOpen={() => onEdit('date')} />
           <Row icon={MapPin} label={tr('plans.details.where', 'Where')} value={phase.place_label || ''} missing={set.place ? undefined : tr('plans.details.add_where', 'Add where you live')} onOpen={() => onEdit('place')} />
-          <Row icon={Home} label={tr('plans.details.residence', 'Where you live')} value={residenceLabel(phase)} missing={set.residence ? undefined : tr('plans.details.add_residence', 'Add your home and who lives there')} onOpen={() => onEdit('residence')} />
+          <Row icon={Home} label={tr('plans.details.residence', 'Home')} value={residenceLabel(phase)} missing={set.residence ? undefined : tr('plans.details.add_residence', 'Add your home and who lives there')} onOpen={() => onEdit('residence')} />
           <Row icon={Briefcase} label={tr('plans.details.experiences', 'Experiences')} value={doing} missing={set.doing ? undefined : tr('plans.details.add_experience', 'Add a job, school or project')} onOpen={() => onEdit('doing')} />
         </ul>
         <h3 className="px-0.5 pt-1 text-xs font-extrabold uppercase tracking-[0.06em] text-muted-foreground">{tr('plans.details.about', 'About this phase')}</h3>

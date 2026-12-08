@@ -25,7 +25,7 @@ export default function ResidencePicker({ value, onDone }: { value: Residence; o
   const add = (who: Housemate['who']) => { const next = [...people, who === 'kid' ? { who, age: 5 } : { who }]; setPeople(next); setAdding(false); if (!pays) setPays(defaultPayer(next)) }
   const drop = (i: number) => { const next = people.filter((_, j) => j !== i); setPeople(next); if (!next.length) setPays(null) }
   return <div className="grid gap-5">
-    <label className="grid gap-1.5"><span className={label}>{tr('phases.residence.home', 'Home')}</span>
+    <label className="grid gap-1.5"><span className={label}>{tr('phases.residence.home', 'Type of place')}</span>
       <select className={field} value={homeKey(home)} onChange={(e) => setHome(HOMES.find((h) => h.key === e.target.value)?.home || null)}>
         <option value="">{tr('phases.residence.pick_home', 'Pick one')}</option>
         {HOMES.map((h) => <option key={h.key} value={h.key}>{homeLabel(h.home)}</option>)}
