@@ -127,7 +127,7 @@ export default function ThresholdPage({ orgslug, phaseId, of }: { orgslug: strin
   const urgent = (['valuing', 'execution'] as const).filter((s) => !t.unlocked.includes(s))
 
   const sections: Record<ThresholdSection, React.ReactNode> = {
-    communication: <CommunicationSection t={t} readOnly={readOnly} onExplain={() => setExplain('communication')} onCheckIn={() => setSheet({ kind: 'checkin' })} onOpenCheckIn={(id) => setSheet({ kind: 'checkin-view', id })} />,
+    communication: <CommunicationSection t={t} readOnly={readOnly} onExplain={() => setExplain('communication')} onCoach={coach('communication')} onCheckIn={() => setSheet({ kind: 'checkin' })} onOpenCheckIn={(id) => setSheet({ kind: 'checkin-view', id })} />,
     analysis: <AnalysisSection t={t} readOnly={readOnly} phaseTitle={phase.title} onExplain={() => setExplain('analysis')} onCoach={coach('analysis')}
       onAdd={() => setSheet({ kind: 'question', id: null })} onOpenQuestion={(id) => setSheet({ kind: 'question', id })}
       onFillPhase={(k) => router.push(getUriWithOrg(orgslug, k === 'budget' ? routePaths.org.phaseBudget(phaseId) : routePaths.org.phase(phaseId)))}

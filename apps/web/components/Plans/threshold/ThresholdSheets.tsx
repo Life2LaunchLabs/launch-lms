@@ -155,6 +155,14 @@ export function LookBackSheet({ open, text, onClose, onSave }: { open: boolean; 
   </Sheet>
 }
 
+/** TR-14: the way on from the celebration. Wrapped in a div so DialogContent's `[&>button]:text-white` (meant for its
+ *  close button) can't turn this label white on the white pill. */
+export function CelebrationAction({ onDone }: { onDone: () => void }) {
+  return <div className="mt-[60px]">
+    <button type="button" onClick={onDone} className="rounded-[28px] bg-white px-6 py-3.5 text-[15px] font-bold text-[#10191e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{tr('plans.threshold.see_threshold', 'See my threshold')}</button>
+  </div>
+}
+
 /** TR-14: the full-screen moment when the last threshold goal is done. */
 export function Celebration({ open, phaseTitle, next, onDone }: { open: boolean; phaseTitle: string; next?: string | null; onDone: () => void }) {
   return <Dialog open={open} onOpenChange={(value) => { if (!value) onDone() }}>
@@ -166,7 +174,7 @@ export function Celebration({ open, phaseTitle, next, onDone }: { open: boolean;
         <p className="text-[15px]">{tr('plans.threshold.did_it_body', 'You noticed the change, worked out your options, chose one, and got ready. That’s a lot.')}</p>
         {next ? <p className="text-sm font-semibold">{next}</p> : null}
       </div>
-      <button type="button" onClick={onDone} className="mt-[60px] rounded-[28px] bg-white px-6 py-3.5 text-[15px] font-bold text-[#10191e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{tr('plans.threshold.see_threshold', 'See my threshold')}</button>
+      <CelebrationAction onDone={onDone} />
     </DialogContent>
   </Dialog>
 }

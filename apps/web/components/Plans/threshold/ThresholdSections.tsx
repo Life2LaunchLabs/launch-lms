@@ -19,10 +19,11 @@ export interface SectionProps {
 const sectionBox = 'grid gap-3'
 
 /** TR-06: check in any day with a mood; past check-ins in date order. */
-export function CommunicationSection({ t, readOnly, onExplain, onCheckIn, onOpenCheckIn }: SectionProps & { onCheckIn: () => void; onOpenCheckIn: (id: string) => void }) { // eslint-disable-line no-unused-vars
+export function CommunicationSection({ t, readOnly, onExplain, onCoach, onCheckIn, onOpenCheckIn }: SectionProps & { onCheckIn: () => void; onOpenCheckIn: (id: string) => void }) { // eslint-disable-line no-unused-vars
   return <section data-th="" style={thresholdVars('communication')} className="grid gap-3 rounded-[20px] bg-[var(--th-tint)] px-4 py-3.5">
     <SectionHeader section="communication" onExplain={onExplain} />
     <CheckInTracker checkIns={t.check_ins.map((c) => ({ key: c.id, mood: c.mood, date: shortDay(c.on) }))} onCheckIn={readOnly ? undefined : onCheckIn} onOpen={onOpenCheckIn} />
+    {!readOnly && onCoach ? <CoachLine onAsk={onCoach}>{tr('plans.threshold.coach.communication', 'Talk about how I feel with Coach')}</CoachLine> : null}
   </section>
 }
 
