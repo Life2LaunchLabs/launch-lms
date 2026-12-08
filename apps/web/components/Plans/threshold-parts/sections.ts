@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
 import { tr } from '@/lib/tr'
+import type { Mood, ThresholdSection } from '@services/life/thresholds'
 
-/** The five threshold sections, in order (TR-02). Each title is its method term (CASVE). */
-export type ThresholdSection = 'communication' | 'analysis' | 'synthesis' | 'valuing' | 'execution'
+/** The five threshold sections, in order (TR-02); the types live with the API calls. Each title is its method term (CASVE). */
+export type { Mood, ThresholdSection }
 
 export const THRESHOLD_SECTIONS: ThresholdSection[] = ['communication', 'analysis', 'synthesis', 'valuing', 'execution']
 
@@ -86,8 +87,6 @@ export function sectionExplainer(section: ThresholdSection): SectionExplainerCop
 }
 
 /** A check-in's mood (TR-06), from low to high. */
-export type Mood = 'worried' | 'unsure' | 'okay' | 'hopeful' | 'excited'
-
 export const MOODS: Mood[] = ['worried', 'unsure', 'okay', 'hopeful', 'excited']
 
 export function moodLabel(mood: Mood): string {
