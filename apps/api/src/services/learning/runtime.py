@@ -19,7 +19,7 @@ from src.services.learning_portfolio_actions import (
     apply_portfolio_outcomes,
 )
 from src.services.learning_flow import continue_buttons
-from src.services.learning import assessments, grading, learner_variables, lookups, run_navigation
+from src.services.learning import assessments, builtin_activities, grading, learner_variables, lookups, run_navigation
 
 
 async def complete_page(
@@ -193,6 +193,15 @@ async def submit_response(
             detail="Responses can only be submitted for pages with a question",
         )
     is_correct, score, feedback_key, result = grading._grade_answer(page, data.answer)
+    if (page.content or {}).get("private") == builtin_activities.PRIVATE_WORRIES:
+        # What's hard about planning (PN-81) goes to the learner's private details, never onto the run, where
+        # staff can read answers: the attempt keeps only that the page was answered.
+        from src.services import pathway_profiler
+
+        pathway_profiler.save_worries(builtin_activities.worries_from(data.answer), current_user, db_session)
+        data = data.model_copy(update={"answer": {}})
+        is_correct, score, feedback_key = None, None, None
+        result = {"page_uuid": page.page_uuid, "private": True, "grading_status": "not_required"}
     variables = learner_variables._extract_learning_variables(page, result)
     if variables:
         from src.services.goals import launch

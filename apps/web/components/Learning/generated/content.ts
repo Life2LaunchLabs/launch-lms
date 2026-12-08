@@ -325,6 +325,8 @@ export interface PageDesign {
   transition?: "slide" | "fade" | "rise" | "none"
   celebrate?: boolean
   auto_advance_ms?: number
+  /** A page with one single-choice question moves on as soon as it's answered, as a rating card does. */
+  advance_on_answer?: boolean
   [key: string]: any
 }
 
@@ -347,7 +349,7 @@ export interface PortfolioPreviewBlock {
 
 /** Restricted to trusted system activities. */
 export interface PortfolioPreviewContent {
-  variant: "timeline_card" | "project_card" | "identity_header" | "traits_panel" | "links_strip" | "portfolio_frame" | "share_panel"
+  variant: "timeline_card" | "project_card" | "identity_header" | "traits_panel" | "links_strip" | "portfolio_frame" | "share_panel" | "assessment_result"
   bindings?: Record<string, DisplayBinding>
 }
 

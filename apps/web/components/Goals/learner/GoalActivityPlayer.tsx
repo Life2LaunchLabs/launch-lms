@@ -13,8 +13,9 @@ import { getUriWithOrg } from '@services/config/config'
 import { newResultHref } from '@components/Pages/Portfolio/v2/pathway/PathwayProfilerPage'
 
 import { tr } from '@/lib/tr'
-/** Whether an activity asks the pathway profiler (a built-in assessment block, C-8). */
-const asksPathway = (activity: any) => (activity?.pages || []).some((page: any) => (page?.content?.blocks || []).some((block: any) => block?.kind === 'assessment' && block?.content?.assessment === 'pathway_profiler'))
+/** Whether an activity is the pathway profiler (C-8): the built-in activity, or an older one with its assessment block. */
+const asksPathway = (activity: any) => activity?.settings?.builtin === 'pathway_profiler'
+  || (activity?.pages || []).some((page: any) => (page?.content?.blocks || []).some((block: any) => block?.kind === 'assessment' && block?.content?.assessment === 'pathway_profiler'))
 
 /** Plays an activity step; finishing it completes the step and returns to the goal. */
 export default function GoalActivityPlayer({ orgslug, goalUuid, stepUuid, activity, initialRun }: { orgslug: string; goalUuid: string; stepUuid: string; activity: any; initialRun: any }) {

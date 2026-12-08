@@ -73,8 +73,13 @@ def page_content(key: str) -> dict:
                                        "scoring": {"mode": "off", "points": 0}}]}
 
 
-def is_builtin(pages: list) -> bool:
-    """Whether an activity is a built-in one: a page asking an assessment (PB-31). Its pages aren't edited in a plan."""
+def is_builtin(pages: list, activity: LearningActivity | None = None) -> bool:
+    """Whether an activity is a built-in one (PB-31): generated pages (``settings.builtin``), or an older one whose
+    page asks an assessment. Its pages aren't edited in a plan."""
+    from src.services.learning import builtin_activities
+
+    if builtin_activities.key_of(activity):
+        return True
     return any(block.get("kind") == "assessment" for page in pages for block in ((getattr(page, "content", None) or {}).get("blocks") or []) if isinstance(block, dict))
 
 
@@ -93,13 +98,29 @@ def _blocks(db: Session, activity: LearningActivity) -> list[tuple[LearningPage,
 
 
 def has_assessment(db: Session, activity: LearningActivity) -> bool:
-    return bool(_blocks(db, activity))
+    from src.services.learning import builtin_activities
+
+    return bool(builtin_activities.key_of(activity)) or bool(_blocks(db, activity))
 
 
 def take_completed(db: Session, run: LearningRun, activity: LearningActivity) -> dict:
     """Write each assessment answered in this run to the learner's portfolio, as the portfolio page does.
     Returns the receipts by block id (the attempt each wrote from), to keep on the run."""
+    from src.services.learning import builtin_activities
+
     receipts = dict((run.data or {}).get("assessment_receipts") or {})
+    key = builtin_activities.key_of(activity)
+    if key:
+        # A built-in activity's answers are spread over its pages: collect them, then take them as the portfolio does.
+        found, used = builtin_activities.block_results(db, run)
+        stamp = builtin_activities.receipt(used)
+        if receipts.get(key) == stamp:
+            return receipts
+        user = db.get(User, run.user_id)
+        if not user:
+            raise HTTPException(status_code=404, detail="Learner not found")
+        assessment(key).take(builtin_activities.collect(key, found), PublicUser.model_validate(user, from_attributes=True), db)
+        return {**receipts, key: stamp}
     blocks = _blocks(db, activity)
     if not blocks:
         return receipts

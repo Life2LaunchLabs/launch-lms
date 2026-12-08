@@ -42,6 +42,7 @@ import { VideoPlayButton } from './player/VideoControls'
 import { useBlockSetters } from './player/blockSetters'
 import { AnswerVoiceTools, SpokenQuestion, SpokenRichText } from '@components/Accessibility/ReadAloud'
 import { AssessmentBlock } from './player/AssessmentBlock'
+import { AssessmentResult } from './player/AssessmentResult'
 
 export function LearningPageContent({ page, answer, setAnswer, setUnlocked, pages, run, onNavigatePage, onButton, responseMediaOwner }: any) {
   if (!page) return null
@@ -161,6 +162,7 @@ function StandardBlockView({ block, page, answer, setAnswer, setUnlocked, respon
     if (variant === 'links_strip') return <section className="learning-info-stack-section mx-auto my-5 max-w-sm rounded-2xl bg-card p-5" style={blockStyle}><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Find me online</p><div className="mt-3 flex flex-col gap-2"><span className="rounded-full bg-muted px-4 py-2 text-center text-sm font-semibold">{value('label', 'My link')}</span></div><p className="mt-3 break-all text-center text-xs text-muted-foreground">{value('url', 'https://example.com')}</p></section>
     if (variant === 'portfolio_frame') return <section className="learning-info-stack-section mx-auto my-5 max-w-sm overflow-hidden rounded-2xl bg-background shadow-sm" style={blockStyle}><div className={`h-2 ${value('theme_id', 'default') === 'electric' ? 'bg-fuchsia-500' : value('theme_id') === 'creative' ? 'bg-orange-400' : 'bg-foreground'}`} /><div className="p-6 text-center"><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Portfolio preview</p><h3 className="mt-5 text-3xl font-black">{value('display_name', 'Your portfolio')}</h3><p className="mt-2 text-muted-foreground">{value('headline', 'Your story, project, and timeline')}</p><div className="mt-6 grid grid-cols-1 gap-3"><div className="aspect-[4/3] rounded-xl bg-muted"/><div className="aspect-[4/3] rounded-xl bg-muted/60"/></div></div></section>
     if (variant === 'share_panel') return <SharePortfolioPanel username={value('username')} blockStyle={blockStyle} />
+    if (variant === 'assessment_result') return <section className="learning-info-stack-section !w-full" style={{ ...blockStyle, width: '100%' }}><AssessmentResult preview={run?.render_context?.variables?.['assessment.preview']} /></section>
     return null
   }
 

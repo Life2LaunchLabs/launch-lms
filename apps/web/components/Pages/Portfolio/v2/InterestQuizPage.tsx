@@ -12,15 +12,16 @@ import { useOrg } from '@components/Contexts/OrgContext'
 import { careersApi } from '@services/life/careers'
 import { Button } from '@components/ui/button'
 import { getUriWithOrg } from '@services/config/config'
-import { getInterestQuiz, takeInterestQuiz, type InterestQuiz, type QuizCareer, type QuizTaken } from '@services/portfolio/records'
+import { getInterestQuiz, type InterestQuiz, type QuizCareer, type QuizTaken } from '@services/portfolio/records'
 import { CareerTile } from '@components/Careers/CareerTile'
 import { DetailHeader } from './PortfolioDetail'
 import { Radar } from './ResultView'
+import { takeHref } from './BuiltinActivityPlayer'
 import { SpeakButton, SpokenQuestion } from '@components/Accessibility/ReadAloud'
 
 import { tr } from '@/lib/tr'
-// The interest quiz: O*NET's Mini Interest Profiler, one activity at a time. Tap how you'd feel about doing it
-// and the next one comes up. At the end the result is saved to "What I'm like" and careers that line up are
+// The interest quiz: O*NET's Mini Interest Profiler, one activity at a time, played as the same activity a plan's
+// step plays (C-7). Tap how you'd feel about doing it and the next one comes up. At the end the result is saved to "What I'm like" and careers that line up are
 // listed. The items and answer labels are O*NET's, word for word (CC BY-ND 4.0); the credit is on the page.
 
 const FACES = ['😖', '🙁', '🤷', '🙂', '😍']
@@ -40,14 +41,6 @@ const FILTERS = [
   { id: 'no-degree', get label() { return tr('portfolio.interest_quiz_page.no_4_year_degree', 'No 4-year degree') }, keep: (zone: number | null) => !zone || zone <= 3 },
   { id: 'degree', get label() { return tr('portfolio.interest_quiz_page.college_degree', 'College degree') }, keep: (zone: number | null) => Boolean(zone && zone >= 4) },
 ] as const
-const DRAFT_KEY = 'interest-quiz-answers'
-
-function readDraft(): number[] {
-  try { const saved = JSON.parse(window.localStorage.getItem(DRAFT_KEY) || '[]'); return Array.isArray(saved) ? saved.filter((value) => Number.isInteger(value)) : [] } catch { return [] }
-}
-function writeDraft(answers: number[] | null) {
-  try { if (answers) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(answers)); else window.localStorage.removeItem(DRAFT_KEY) } catch { /* private mode: the quiz still works, it just won't resume */ }
-}
 // eslint-disable-next-line no-unused-vars
 type Start = (fresh: boolean) => void
 // eslint-disable-next-line no-unused-vars
@@ -58,58 +51,27 @@ export function InterestQuizPage({ orgslug }: { orgslug: string }) {
   const token = session?.data?.tokens?.access_token
   const [quiz, setQuiz] = useState<InterestQuiz | null>(null)
   const [taken, setTaken] = useState<QuizTaken | null>(null)
-  const [answers, setAnswers] = useState<number[]>([])
-  const [mode, setMode] = useState<'loading' | 'intro' | 'asking' | 'saving' | 'done'>('loading')
+  const [mode, setMode] = useState<'loading' | 'intro' | 'done'>('loading')
+  const router = useRouter()
 
-  useEffect(() => {
-    if (!token) return
-    getInterestQuiz(token).then((found) => {
-      setQuiz(found.quiz)
-      setTaken(found.taken)
-      const draft = readDraft().slice(0, found.quiz.items.length)
-      setAnswers(draft)
-      // ?start=1 comes from the picture sort's "Answer questions instead": go to the start, not the saved result.
-      setMode(found.taken && !draft.length && !new URLSearchParams(window.location.search).has('start') ? 'done' : 'intro')
-    }).catch((error) => { toast.error(error?.message || tr('portfolio.interest_quiz_page.could_not_load_the_quiz', 'Could not load the quiz')); setMode('intro') })
-  }, [token])
+  const load = () => token && getInterestQuiz(token).then((found) => {
+    setQuiz(found.quiz)
+    setTaken(found.taken)
+    // ?start=1 comes from the picture sort's "Answer questions instead": go to the start, not the saved result.
+    setMode((found.taken && !new URLSearchParams(window.location.search).has('start') ? 'done' : 'intro'))
+  }).catch((error) => { toast.error(error?.message || tr('portfolio.interest_quiz_page.could_not_load_the_quiz', 'Could not load the quiz')); setMode('intro') })
+  useEffect(() => { void load() }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function answer(value: number) {
-    if (!quiz || !token || mode !== 'asking') return
-    const next = [...answers, value]
-    setAnswers(next)
-    if (next.length < quiz.items.length) { writeDraft(next); return }
-    setMode('saving')
-    try {
-      setTaken(await takeInterestQuiz(next, token))
-      writeDraft(null)
-      setAnswers([])
-      setMode('done')
-      window.scrollTo({ top: 0 })
-    } catch (error: any) { toast.error(error?.message || tr('portfolio.interest_quiz_page.could_not_save_your_answers', 'Could not save your answers')); setAnswers(next.slice(0, -1)); setMode('asking') }
-  }
-
-  const back = () => setAnswers((current) => { const next = current.slice(0, -1); writeDraft(next); return next })
-  const start = (fresh: boolean) => { if (fresh) { setAnswers([]); writeDraft(null) } setMode('asking'); window.scrollTo({ top: 0 }) }
-
-  // Number keys 1 to 5 answer, Backspace goes back.
-  useEffect(() => {
-    if (mode !== 'asking') return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(event.target.tagName)) return
-      if (/^[1-5]$/.test(event.key)) answer(Number(event.key) - 1)
-      else if (event.key === 'Backspace' && answers.length) back()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
+  // Taking it plays the same activity a plan's step does, a page per item; finishing saves the result (C-7).
+  // Taking it plays the same activity a plan's step does, on its own page (C-7).
+  const start = () => router.push(takeHref(orgslug, 'interest_quiz'))
 
   return <main className="min-h-screen bg-background pb-24 text-foreground" data-portfolio-v2="interest-quiz">
     <div className="mx-auto max-w-[760px] px-4 pt-4 sm:px-6 sm:pt-6">
       <DetailHeader href={getUriWithOrg(orgslug, '/portfolio')} owner color="violet" icon={Sparkles} title={tr('portfolio.interest_quiz_page.your_interests', 'Your interests')} />
       {mode === 'loading' || !quiz ? <div className="h-64 animate-pulse rounded-3xl bg-muted" />
-        : mode === 'intro' ? <Intro quiz={quiz} resume={answers.length} onStart={start} sortHref={getUriWithOrg(orgslug, '/portfolio/picture-sort?start=1')} />
-        : mode === 'done' && taken ? <Results quiz={quiz} taken={taken} orgslug={orgslug} onRetake={() => start(true)} other={{ label: tr('portfolio.interest_quiz_page.use_pictures_instead', 'Use pictures instead'), href: getUriWithOrg(orgslug, '/portfolio/picture-sort?start=1') }} />
-        : <Question quiz={quiz} answers={answers} saving={mode === 'saving'} onAnswer={answer} onBack={back} />}
+        : mode === 'done' && taken ? <Results quiz={quiz} taken={taken} orgslug={orgslug} onRetake={start} other={{ label: tr('portfolio.interest_quiz_page.use_pictures_instead', 'Use pictures instead'), href: getUriWithOrg(orgslug, '/portfolio/picture-sort?start=1') }} />
+        : <Intro quiz={quiz} resume={0} onStart={start} sortHref={getUriWithOrg(orgslug, '/portfolio/picture-sort?start=1')} />}
       <Credit quiz={quiz} />
     </div>
   </main>

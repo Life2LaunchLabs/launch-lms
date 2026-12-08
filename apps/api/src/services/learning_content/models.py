@@ -53,7 +53,7 @@ PORTFOLIO_PREVIEW_VARIANTS = (
     "traits_panel",
     "links_strip",
     "portfolio_frame",
-    "share_panel",
+    "share_panel", "assessment_result",
 )
 
 

@@ -152,4 +152,7 @@ export const getPathwayProfiler = async (token: string): Promise<{ profiler: Pat
   return errorHandling(response)
 }
 export const takePathwayProfiler = (answers: ProfilerAnswers, token: string): Promise<ProfilerTaken> => send('pathway-profiler', 'POST', { answers }, token)
+export type BuiltinActivityKey = 'pathway_profiler' | 'interest_quiz' | 'picture_sort'
+/** Start or resume the learner's run of a built-in activity from the portfolio: the same pages a plan's step plays. */
+export const startBuiltinActivity = (key: BuiltinActivityKey, token: string): Promise<{ activity: any; run: any }> => send(`builtin/${key}/run`, 'POST', {}, token)
 export const savePlanningWorries = (worries: PlanningWorries, token: string): Promise<PlanningWorries & { labels: string[] }> => send('planning-worries', 'PUT', worries, token)

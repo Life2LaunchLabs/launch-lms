@@ -13,7 +13,8 @@ from src.db.users import User, UserReadPublic
 from src.services import pathway_profiler as profiler, portfolio_results
 from src.services.coach import learner as coach_learner
 from src.services.learning import assessments
-from src.tests.test_builtin_activities import _issue, _plan, _progress, _result, _session, _start, _submit
+from src.services.learning import run_navigation
+from src.tests.test_builtin_activities import _issue, _pages, _plan, _progress, _result, _run_row, _session, _start, _submit
 from src.tests.test_goals import ADMIN, LEARNER, OTHER, _user
 
 
@@ -124,18 +125,58 @@ def test_pn81_what_is_hard_about_planning_never_reaches_staff_or_the_portfolio()
         assert "hard_about_planning" not in coach_learner.who(db, OTHER)
 
 
-def test_pn81_an_activity_answer_cannot_carry_worries_where_staff_review_answers():
+def test_pn81_worries_answered_in_the_activity_are_kept_privately_and_never_on_the_run_staff_review():
     with _session() as db:
         goal = _issue(db, _plan(db, "pathway_profiler", "Find your pathway"))
         run = _start(db, goal, "Find your pathway")
-        for leak in ({**BUILDER, "worries": WORRIED}, {**BUILDER, "planning_worries": WORRIED}):
-            with pytest.raises(HTTPException):
-                _submit(db, run, leak)
-            with pytest.raises(HTTPException):
-                assessments.assessment("pathway_profiler").check(leak)
-        _submit(db, run, BUILDER)
+        _submit(db, run, {**BUILDER, "worries": WORRIED})
+        assert _progress(db, goal, "Find your pathway") == "completed"
         for attempt in db.exec(select(LearningResponseAttempt)).all():
-            assert "worries" not in str(attempt.answer) and "worries" not in str(attempt.result)
+            for said in (str(attempt.answer).lower(), str(attempt.result).lower()):
+                assert "money" not in said and "family" not in said and "direction" not in said
+        db.expire_all()
+        assert profiler.worries_of(db.get(User, LEARNER))["other"] == "My family wants me to stay close"
+        assert "worries" not in str(_pathway(db).data)
+        with pytest.raises(HTTPException):
+            assessments.assessment("pathway_profiler").check({**BUILDER, "worries": WORRIED})
+
+
+def _pathway(db) -> PortfolioResult:
+    db.expire_all()
+    return db.exec(select(PortfolioResult).where(PortfolioResult.kind == "pathway")).one()
+
+
+def _close_call() -> dict:
+    """Build 25, Create 24: close enough to ask the tie-breaker."""
+    ratings = _ratings(build=5, create=5)
+    ratings[next(card["key"] for card in profiler.CARDS if card["pathway"] == "create")] = 4
+    return {**BUILDER, "ratings": ratings}
+
+
+def test_c8_the_better_saturday_page_comes_only_for_a_close_call_and_names_the_two_close_pathways():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "pathway_profiler", "Find your pathway"))
+        run = _start(db, goal, "Find your pathway")
+        _submit(db, run, BUILDER, stop_before="What are you naturally")
+        route = run_navigation._run_navigation(db, _run_row(db, run))["path"]
+        titles = [page.title for page in _pages(db, run) if page.page_uuid in route]
+        assert "Which sounds like a better Saturday?" not in titles
+
+        other = _issue(db, _plan(db, "pathway_profiler", "Pathway two"))
+        close = _start(db, other, "Pathway two")
+        _submit(db, close, {**_close_call(), "tiebreak": "create"}, stop_before="What are you naturally")
+        route = run_navigation._run_navigation(db, _run_row(db, close))["path"]
+        ties = [page for page in _pages(db, close) if page.page_uuid in route and page.title.startswith("Which sounds")]
+        assert len(ties) == 1 and "Create and Build came out close" in str(ties[0].content)
+        _submit(db, close, {**_close_call(), "tiebreak": "create"})
+        assert _pathway(db).summary == "Create"
+
+
+def test_c8_skipping_the_better_saturday_names_both():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "pathway_profiler", "Find your pathway"))
+        _submit(db, _start(db, goal, "Find your pathway"), _close_call())
+        assert _pathway(db).summary == "Build, with a lot of Create"
 
 
 def test_pn81_a_profile_save_cannot_overwrite_or_read_out_the_worries():
