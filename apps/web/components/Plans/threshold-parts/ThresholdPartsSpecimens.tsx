@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { Bus, CookingPot, Exam, PiggyBank } from '@phosphor-icons/react'
 import {
-  CheckInTracker, CompareTable, FitLine, GoalEntryRow, LockedSections, OptionRow, QuestionRow, SectionExplainerBody, SectionHeader,
+  BranchMarker, CheckInTracker, DetailRow, CompareTable, FitLine, GoalEntryRow, LockedSections, OptionRow, QuestionRow, SectionExplainerBody, SectionHeader,
   SuggestedQuestionRow, ThresholdExplainerBody, THRESHOLD_SECTIONS, UnlockControl, thresholdVars,
 } from '.'
 
@@ -83,6 +83,17 @@ export default function ThresholdPartsSpecimens({ Specimen }: { Specimen: Specim
           { key: 'values', label: 'Fits my values (you rate)', cells: [<span key="a" className="grid gap-1.5"><FitLine value="Family" fit="partly" /><FitLine value="Freedom" fit="fits" /></span>, <span key="b" className="grid gap-1.5"><FitLine value="Family" fit="fits" /><FitLine value="Freedom" fit="partly" /></span>, null] },
           { key: 'gaps', label: 'Still to fill in', cells: ['All filled in', 'All filled in', { gap: 'Where you’d live', onFill: noop }] },
         ]} /></div>)}
+      </div>
+    </Specimen>
+    <Specimen title="Branch marker (D-43)" source={`${base}MapParts.tsx`}>
+      <div className="flex flex-wrap gap-3"><BranchMarker section="communication" onOpen={noop} /><BranchMarker section="valuing" onOpen={noop} /><BranchMarker section="execution" onOpen={noop} /></div>
+    </Specimen>
+    <Specimen title="Detail row for a new next phase (D-44)" source={`${base}MapParts.tsx`}>
+      <div className="grid max-w-[358px] gap-3">
+        <p className="text-sm font-bold">What’s changing</p>
+        <div className="rounded-[18px] bg-muted px-3.5 py-0.5"><DetailRow label="School or work" current="Lincoln High, 12th grade" next="Trades program, Portland CC" onOpen={noop} /><DetailRow label="Dates" current="Sep 2026 – Jun 2027" next="Sep 2027 – Jun 2028" onOpen={noop} /></div>
+        <p className="text-sm font-bold">Same as Senior year</p>
+        <div className="rounded-[18px] bg-muted px-3.5 py-0.5"><DetailRow label="Where I live" current="At home, Portland" onOpen={noop} /><DetailRow label="Money" current="$600 a month from my job" onOpen={noop} /></div>
       </div>
     </Specimen>
   </>

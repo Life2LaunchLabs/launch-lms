@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
-  CheckInTracker, CompareTable, GoalEntryRow, LockedSections, OptionRow, QuestionRow, SectionExplainerBody, SectionHeader,
+  BranchMarker, CheckInTracker, CompareTable, DetailRow, GoalEntryRow, LockedSections, OptionRow, QuestionRow, SectionExplainerBody, SectionHeader,
   SuggestedQuestionRow, THRESHOLD_SECTIONS, ThresholdExplainerBody, UnlockControl, sectionExplainer,
 } from '@components/Plans/threshold-parts'
 
@@ -113,5 +113,25 @@ describe('D-42 comparison table', () => {
     expect(text(html)).toBe('1st Apprentice College Money a month +$1,950 $140 Still to fill in All filled in Where you’d live Fill in')
     expect(html).toContain('aria-label="Fill in Where you’d live for College"')
     expect(html).toContain('min-width:356px')
+  })
+})
+
+describe('D-43 branch marker', () => {
+  test('shows Threshold, the section the learner is in and x of 5, and says it opens the threshold', () => {
+    const html = renderToStaticMarkup(<BranchMarker section="valuing" onOpen={noop} />)
+    expect(text(html)).toBe('Threshold Valuing 4 of 5')
+    expect(html).toContain('width:80%')
+    expect(html).toContain('Open the threshold')
+  })
+})
+
+describe('D-44 detail row', () => {
+  test('a changed detail shows the current value struck through and the new one; a same one shows the current value', () => {
+    const changed = renderToStaticMarkup(<DetailRow label="Dates" current="Sep 2026" next="Sep 2027" onOpen={noop} />)
+    expect(text(changed)).toBe('Dates Sep 2026 Sep 2027')
+    expect(changed).toContain('<s ')
+    const same = renderToStaticMarkup(<DetailRow label="Money" current="$600" next="$600" onOpen={noop} />)
+    expect(text(same)).toBe('Money $600')
+    expect(same).not.toContain('<s ')
   })
 })
