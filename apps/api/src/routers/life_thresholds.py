@@ -7,6 +7,7 @@ from sqlmodel import Session
 from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
+from src.services.life_plans import threshold_compare as compare
 from src.services.life_plans import thresholds as service
 
 router = APIRouter()
@@ -88,3 +89,24 @@ def api_remove_goal(phase_id: str, goal_uuid: str, db: Session = Depends(get_db_
 @router.put(BASE + "/look-back")
 def api_look_back(phase_id: str, body: service.LookBackBody, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     return service.look_back(db, user, phase_id, body)
+
+
+# The comparison at the fork (PL-14): values, ratings, notes and what it takes to get in (TR-21, TR-22).
+@router.put(BASE + "/values")
+def api_compare_values(phase_id: str, body: compare.ValuesBody, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    return compare.set_values(db, user, phase_id, body)
+
+
+@router.put(BASE + "/ratings")
+def api_compare_rate(phase_id: str, body: compare.RatingBody, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    return compare.rate(db, user, phase_id, body)
+
+
+@router.put(BASE + "/notes")
+def api_compare_note(phase_id: str, body: compare.OptionTextBody, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    return compare.note(db, user, phase_id, body)
+
+
+@router.put(BASE + "/getting-in")
+def api_compare_getting_in(phase_id: str, body: compare.OptionTextBody, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    return compare.getting_in(db, user, phase_id, body)

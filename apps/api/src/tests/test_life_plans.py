@@ -427,8 +427,9 @@ def test_headed_on_a_map_is_the_phase_now_and_what_comes_right_after():
     db.commit()
     headed = plan_service.headed(db, 1, datetime(2026, 11, 4, tzinfo=UTC))
     assert headed["now"]["title"] == "High school" and headed["now"]["ends"] == "2027-06"
-    assert [p["title"] for p in headed["next"]] == ["College", "Electrician apprentice"]
-    assert plan_service.headed(db, 1, datetime(2031, 1, 1, tzinfo=UTC))["now"]["title"] == "College"  # ideas are never "now"
+    assert [p["title"] for p in headed["next"]] == ["Electrician apprentice", "College"]
+    # TR-19: a phase an older plan marked as an idea is just a phase, so it can be "now" too.
+    assert plan_service.headed(db, 1, datetime(2031, 1, 1, tzinfo=UTC))["now"]["title"] == "Electrician"
 
 
 def test_a_skip_is_kept_and_headed_looks_through_it():

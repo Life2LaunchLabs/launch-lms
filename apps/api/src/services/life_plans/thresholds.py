@@ -78,6 +78,12 @@ class ThresholdData(Doc):
     goals: list[ThresholdGoal] = Field(default_factory=list, max_length=60)
     look_back: str = Field(default="", max_length=2000)
     celebrated: bool = False
+    # The comparison at the fork (PL-14): the values the learner weighs options by, how each option fits each one,
+    # their notes and what it takes to get in, by option id (TR-21, TR-22).
+    values: list[str] = Field(default_factory=list, max_length=6)
+    ratings: dict[str, dict[str, Literal["fits", "partly", "not"]]] = Field(default_factory=dict)
+    notes: dict[str, str] = Field(default_factory=dict)
+    getting_in: dict[str, str] = Field(default_factory=dict)
 
 
 # Request bodies
@@ -218,6 +224,10 @@ def _view(data: ThresholdData, document: dict, phase: dict, *, own: bool) -> dic
         "celebrated": data.celebrated,
         # TR-08: what the phase is missing, asked as questions from the phase until it's filled in.
         "from_phase": threshold_questions.from_phase(phase),
+        "values": data.values,
+        "ratings": {k: v for k, v in data.ratings.items() if k in ids},
+        "notes": {k: v for k, v in data.notes.items() if k in ids},
+        "getting_in": {k: v for k, v in data.getting_in.items() if k in ids},
     }
     if own:
         view["suggested"] = threshold_questions.suggested(phase, opts, [q.text for q in data.questions])
@@ -227,7 +237,14 @@ def _view(data: ThresholdData, document: dict, phase: dict, *, own: bool) -> dic
 def get(db: Session, user: PublicUser, phase_id: str) -> dict:
     document = _document(db, int(user.id))  # type: ignore[arg-type]
     phase = _phase(document, phase_id)
-    return _view(_data(_row(db, int(user.id), phase_id)), document, phase, own=True)  # type: ignore[arg-type]
+    return _own(db, user, _data(_row(db, int(user.id), phase_id)), document, phase)  # type: ignore[arg-type]
+
+
+def _own(db: Session, user: PublicUser, data: ThresholdData, document: dict, phase: dict) -> dict:
+    """The learner's own view, with what the app knows about them for the comparison (TR-21)."""
+    from src.services.life_plans.threshold_compare import about_me
+
+    return _view(data, document, phase, own=True) | {"me": about_me(db, user)}
 
 
 def shared(db: Session, viewer: PublicUser, user_uuid: str, phase_id: str) -> dict:
@@ -256,7 +273,7 @@ def _change(db: Session, user: PublicUser, phase_id: str, apply) -> dict:
     row.update_date = _now()
     db.add(row)
     db.commit()
-    return _view(data, document, phase, own=True)
+    return _own(db, user, data, document, phase)
 
 
 def _question(data: ThresholdData, question_id: str) -> Question:

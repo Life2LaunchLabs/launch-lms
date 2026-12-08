@@ -103,13 +103,17 @@ def test_pn74_a_finish_elsewhere_step_completes_only_when_the_app_sees_it_done()
         assert done.status == "completed"
 
 
-def test_pn75_next_phase_counts_a_real_phase_after_this_one_not_an_idea():
+def test_pn75_tr19_next_phase_counts_any_phase_after_this_one_but_not_a_skip():
     with _session() as db:
         goal = _starter_goal(db)
         title = "Add your next phase"
         _save_plan(db, {"id": "p1", "title": "Senior year", "goals": [goal.goal_uuid]},
-                   {"id": "p2", "title": "Maybe a gap year", "after": ["p1"], "idea": True})
+                   {"id": "p2", "title": "Skip", "after": ["p1"], "pass": True})
         assert _status(db, goal, title) != "completed"
+        # TR-19: a phase from an older plan marked as an idea is just a phase now.
+        _save_plan(db, {"id": "p1", "title": "Senior year", "goals": [goal.goal_uuid]},
+                   {"id": "p2", "title": "Maybe a gap year", "after": ["p1"], "idea": True})
+        assert _status(db, goal, title) == "completed"
         _save_plan(db, {"id": "p1", "title": "Senior year", "goals": [goal.goal_uuid]},
                    {"id": "p2", "title": "Community college", "after": ["p1"]})
         assert _status(db, goal, title) == "completed"
