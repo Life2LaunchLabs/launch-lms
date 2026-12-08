@@ -12,6 +12,14 @@ const kinds = (p: Phase) => new Set((p.activities || []).map((a) => a.kind))
  * working" from where the learner lives and what they do.
  */
 export function changesText(current: Phase, option: Phase): string {
+  const parts = changeParts(current, option)
+  if (!parts.length) parts.push(tr('plans.threshold.change.same', 'much like now'))
+  const text = parts.slice(0, 3).join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** Each thing that changes from the current phase to an option, in words, most telling first (TR-10, TR-21). */
+export function changeParts(current: Phase, option: Phase): string[] {
   const parts: string[] = []
   if (option.living && option.living !== current.living) {
     parts.push(option.living === 'family' ? tr('plans.threshold.change.home', 'live at home') : current.living === 'family' ? tr('plans.threshold.change.move_out', 'move out') : lower(livingLabel(option.living)))
@@ -24,9 +32,7 @@ export function changesText(current: Phase, option: Phase): string {
   if (then.has('learning') && doing && doing !== activityText(current.activities?.[0])) parts.push(lower(doing))
   else if (then.has('learning') && !now.has('learning') && !doing) parts.push(tr('plans.threshold.change.school', 'go back to school'))
   if (!then.has('learning') && now.has('learning')) parts.push(tr('plans.threshold.change.no_school', 'no school'))
-  if (!parts.length) parts.push(tr('plans.threshold.change.same', 'much like now'))
-  const text = parts.slice(0, 3).join(', ')
-  return text.charAt(0).toUpperCase() + text.slice(1)
+  return parts
 }
 
 /**

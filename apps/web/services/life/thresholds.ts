@@ -34,7 +34,17 @@ export interface Threshold {
   from_phase: PhaseAsk[]
   /** Only on the learner's own threshold. */
   suggested?: { key: string; text: string }[]
+  /** The comparison at the fork (PL-14): the values the learner weighs options by, and by option id how each fits
+   *  them, their notes and what it takes to get in (TR-21, TR-22). */
+  values: string[]
+  ratings: Record<string, Record<string, Fit>>
+  notes: Record<string, string>
+  getting_in: Record<string, string>
+  /** Only on the learner's own threshold: what the comparison may use about them (their portfolio values and pathway). */
+  me?: { values: string[]; pathway: Pathway | null }
 }
+export type Fit = 'fits' | 'partly' | 'not'
+export type Pathway = 'care' | 'create' | 'build' | 'explore'
 
 const base = (phaseId: string, path = '') => lifeUrl(`/plan/thresholds/${encodeURIComponent(phaseId)}${path}`)
 export const thresholdKey = (phaseId: string) => base(phaseId)
@@ -63,4 +73,8 @@ export const thresholdApi = {
   addGoal: (phaseId: string, goalUuid: string, option: string | null, token?: string) => call(base(phaseId, '/goals'), token, 'POST', { goal_uuid: goalUuid, option }),
   removeGoal: (phaseId: string, goalUuid: string, token?: string) => call(base(phaseId, `/goals/${encodeURIComponent(goalUuid)}`), token, 'DELETE'),
   lookBack: (phaseId: string, body: { look_back?: string; celebrated?: boolean }, token?: string) => call(base(phaseId, '/look-back'), token, 'PUT', body),
+  setValues: (phaseId: string, values: string[], token?: string) => call(base(phaseId, '/values'), token, 'PUT', { values }),
+  rate: (phaseId: string, option: string, value: string, fit: Fit | null, token?: string) => call(base(phaseId, '/ratings'), token, 'PUT', { option, value, fit }),
+  note: (phaseId: string, option: string, text: string, token?: string) => call(base(phaseId, '/notes'), token, 'PUT', { option, text }),
+  gettingIn: (phaseId: string, option: string, text: string, token?: string) => call(base(phaseId, '/getting-in'), token, 'PUT', { option, text }),
 }

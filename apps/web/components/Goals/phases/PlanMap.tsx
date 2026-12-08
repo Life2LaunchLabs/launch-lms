@@ -4,12 +4,15 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowUpDown, CornerRightDown, MoreVertical, Plus, Scale, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
+import useSWR from 'swr'
 import { cn } from '@/lib/utils'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import type { LifeDoc, Phase, PlacePhoto } from '@services/life/life'
-import PlanCompare from './PlanCompare'
+import OptionsCompare from '@components/Plans/compare/OptionsCompare'
+import { BranchPoint, OptionTiles, useBeside } from '@components/Plans/compare/BranchRow'
+import { NewPhaseSheet } from '@components/Plans/compare/NewPhaseSheet'
+import { thresholdApi, thresholdMarkersKey } from '@services/life/thresholds'
 import PhaseSheet from './PhaseSheet'
 import { freshStart, HOLD_KEY, PhaseCard, RankSheet, SkipPane, undated, type Env } from './MapParts'
 import { Carousel, lit, RAIL, RailRow } from './Rail'
@@ -17,7 +20,7 @@ import { PendingCard } from './PendingCard'
 import { pagePinned, scrollSpeed, toMiddle, type Moving } from './dragPage'
 import { kindFor, suggestTitle } from './setup'
 import { addSkip, canAddSkip, fillSkip, makeOptional } from './skips'
-import { bottomOf, byId, endsKey, heldShape, join, liftLine, kids, lift, loosePiece, mi, normalize, optionsOf, pieceOf, place, placeBefore, rank, rejoinOf, remove, split, splitOf, whenOf, ym, type RouteStep } from './graph'
+import { addOption, bottomOf, byId, copyDetails, endsKey, heldShape, join, liftLine, kids, lift, loosePiece, mi, normalize, optionsOf, pieceOf, place, placeBefore, rank, rejoinOf, remove, split, splitOf, whenOf, ym, type RouteStep } from './graph'
 import { isSkip, showWayTo } from './dates'
 import { WayBar } from './PhaseTime'
 import { getShown, setShown as setShownStore, showOption, useShown } from './way'
@@ -55,13 +58,18 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
   const [pending, setPending] = React.useState<{ doc: LifeDoc; id: string; name: string; ids?: string[] } | null>(null)
   // A career's route waiting beside the + button to be dragged onto the map.
   const [route, setRoute] = React.useState<{ title: string; loose: { doc: LifeDoc; ids: string[] } } | null>(null)
-  const [comparing, setComparing] = React.useState<string[] | null>(null)
+  // TR-21: the fork being compared (the phase its options come after), from the map or the threshold's ?compare=.
+  const [comparing, setComparing] = React.useState<string | null>(() => params?.get('compare') || null)
+  // TR-19: a new option at a fork, as a copy of the phase it follows.
+  const [adding, setAdding] = React.useState<{ key: string; from: string } | null>(null)
+  const beside = useBeside()
+  const { data: marks } = useSWR(token ? thresholdMarkersKey() : null, () => thresholdApi.markers(token), { revalidateOnFocus: false })
   const [ranking, setRanking] = React.useState<{ key: string; options: Phase[] } | null>(null)
   const [fab, setFab] = React.useState(false)
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
-  const wide = width >= WIDE
-
+  // Beside Compare the map keeps its computer layout: its column is narrower than a computer's, but it isn't a phone.
+  const wide = width >= WIDE || Boolean(comparing && beside)
   React.useLayoutEffect(() => {
     const el = wrap.current
     if (!el) return
@@ -84,7 +92,6 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     if (focus && byId(doc, focus)) { const now = getShown(), next = showWayTo(doc, focus, now); if (JSON.stringify(next) !== JSON.stringify(now)) setShownStore(next) }
     if (focus) requestAnimationFrame(() => toMiddle(focus, 'auto'))
   }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
-
   // A career's route waiting to be placed.
   React.useEffect(() => {
     if (!params?.has('hold')) return
@@ -94,7 +101,6 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
       if (held?.steps?.length) setRoute({ title: held.title, loose: loosePiece(doc, held.steps) })
     } catch { /* nothing waiting */ }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
   /** Change the map and keep the result. */
   const apply = async (op: (d: LifeDoc) => LifeDoc) => change((next) => { Object.assign(next, op(normalize(next))) })
 
@@ -125,6 +131,8 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     let lifted = moving.loose ? moving.loose.doc : lift(doc, moving.head, true)
     // A new phase sits right after where it was dropped, until the learner picks its date.
     if (moving.fresh && !where.before && byId(lifted, ids[0])!.undated !== false) { lifted = structuredClone(lifted); byId(lifted, ids[0])!.starts = ym(freshStart(lifted, at, inline)) }
+    // TR-19: a new phase starts as a copy of the one it follows.
+    if (moving.fresh && !moving.route && byId(lifted, at)) { lifted = structuredClone(lifted); copyDetails(byId(lifted, at)!, byId(lifted, ids[0])!) }
     // Dropped on a skip: it becomes that option, in the skip's place.
     let placed = where.skipTo ? fillSkip(lifted, ids, where.skipTo) : where.before ? placeBefore(lifted, ids, where.before) : place(lifted, ids, at, inline)
     // Among a split's options it goes where it was dropped: first, last, or right after the card it went beside.
@@ -152,13 +160,11 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     await apply((d) => { const r = addSkip(d, key); id = r.id; return r.doc })
     if (id) setShown(key, id)
   }
-  /** A new phase straight into a split, from its menu: it waits there for a name. */
-  const newOption = (key: string) => {
-    const loose = loosePiece(doc, [{ title: tr('goals.pending_card.new_phase', 'New phase'), years: 1 }]), id = loose.ids[0], lifted = structuredClone(loose.doc)
-    byId(lifted, id)!.starts = ym(freshStart(lifted, key, false))
-    setSheet(null); setMoving(null)
-    setPending({ doc: undated(place(lifted, [id], key, false), [id]), id, name: '' })
-    setShown(key, id)
+  /** TR-19: a new option at a fork, from the new next phase sheet: a copy of the phase it follows, with what's different. */
+  const addCopy = async (key: string, from: string, x: { title: string; activities: Phase['activities']; living: string | null; months: number }) => {
+    let id = ''
+    await apply((d) => { const r = addOption(d, key, { title: x.title }); id = r.id; const p = copyDetails(byId(d, from)!, byId(r.doc, r.id)!); Object.assign(p, { activities: x.activities, living: x.living, months: x.months, kind: kindFor(x.activities || []) }); return normalize(r.doc) })
+    setAdding(null); if (id) setShown(key, id)
   }
   /** Change the waiting phase (every phase of a waiting route) before it's kept. */
   const editPending = (fn: (p: Phase) => void) => setPending((pd) => {
@@ -360,7 +366,10 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     <small className="text-xs font-bold text-muted-foreground">{tr('goals.plan_map.drag_or_tap_end', 'Drag it into your map, or tap to add it at the end')}</small>
   </div>
 
-  if (comparing) return <PlanCompare doc={doc} orgslug={orgslug} token={token} only={comparing} onBack={() => setComparing(null)} />
+  const fork = comparing ? kids(doc, comparing).filter((q) => !q.pass) : []
+  const compare = comparing && fork.length ? <OptionsCompare doc={doc} phaseId={comparing} options={fork} orgslug={orgslug} token={token} onBack={() => setComparing(null)} onRank={() => setRanking({ key: comparing, options: fork })}
+    onLiving={async (id, living) => { await apply((d) => { byId(d, id)!.living = living; return d }) }} className={beside ? 'sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto pb-8' : undefined} /> : null
+  if (compare && !beside) return <>{compare}{ranking ? <RankSheet options={ranking.options} onClose={() => setRanking(null)} onSave={(order) => { setRanking(null); void apply((d) => rank(d, order)) }} /> : null}</>
 
   const picked = (key: string, options: Phase[]) => options.find((q) => q.id === shown[key]) || options[0]
   const later = (p: Phase) => whenOf(doc, p) !== 'done' && whenOf(doc, p) !== 'now'
@@ -422,25 +431,15 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     const skipOf = (q: Phase) => isSkip(q)
     const skip = options.find(skipOf), canSkip = !moving && canAddSkip(base, key)
     const side = depth || wide ? 0 : gut.l
-    const chips = <div data-band-key={key} className="flex items-center gap-2 rounded-full py-1.5 transition-colors data-[hot]:bg-foreground/10">
-      <div role="tablist" aria-label={label} className="-my-0.5 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none]" ref={(el) => { const c = el?.querySelector<HTMLElement>('[aria-selected="true"]'); if (el && c && (c.offsetLeft < el.scrollLeft || c.offsetLeft + c.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollTo({ left: c.offsetLeft - 8, behavior: 'smooth' }) }}>
-        {options.map((q) => <button key={q.id} type="button" role="tab" data-chip={q.id} data-held={held.has(q.id) || undefined} aria-selected={q === sel} onClick={() => setShown(key, q.id)}
-          className={cn('shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-extrabold transition-colors data-[ins=l]:!shadow-[-7px_0_0_-3px_hsl(var(--foreground))] data-[ins=r]:!shadow-[7px_0_0_-3px_hsl(var(--foreground))] shadow-[0_0_0_1.5px_hsl(var(--border))]', q === sel ? 'bg-foreground text-background shadow-none' : 'bg-transparent', skipOf(q) && q !== sel && 'border-2 border-dashed border-border shadow-none')}>{skipOf(q) ? tr('goals.plan_map.skip', 'Skip') : q.title}</button>)}
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild><button type="button" aria-label={tr('goals.plan_map.more_for_tolowercase', 'More for {{toLowerCase}}', { toLowerCase: label.toLowerCase() })} className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><MoreVertical size={18} aria-hidden="true" /></button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {canSkip ? <DropdownMenuItem onSelect={() => { void addSkipTo(key) }}><CornerRightDown size={15} aria-hidden="true" />{tr('goals.plan_map.add_a_skip', 'Add a skip')}</DropdownMenuItem> : null}
-          <DropdownMenuItem onSelect={() => newOption(key)}><Plus size={15} aria-hidden="true" />{tr('goals.decision.add_an_option', 'Add an option')}</DropdownMenuItem>
-          {skip ? <DropdownMenuItem onSelect={() => { void apply((d) => remove(d, skip.id)) }}><X size={15} aria-hidden="true" />{tr('goals.plan_map.remove_the_skip', 'Remove the skip')}</DropdownMenuItem> : null}
-          <DropdownMenuItem onSelect={() => setComparing(options.map((q) => q.id))}><Scale size={15} aria-hidden="true" />{tr('goals.plan_compare.compare', 'Compare')}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setRanking({ key, options })}><ArrowUpDown size={15} aria-hidden="true" />{tr('goals.plan_map.rank', 'Rank')}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    const from = key.startsWith('g:') ? null : byId(base, key)
+    const chips = <OptionTiles bandKey={key} label={label} options={options} shown={sel} isSkip={skipOf} chip={(q) => ({ 'data-chip': q.id, 'data-held': held.has(q.id) || undefined })} onShow={(id) => setShown(key, id)}
+      onCompare={() => setComparing(key)} onRank={() => setRanking({ key, options: options.filter((q) => !skipOf(q)) })} onAdd={() => from && setAdding({ key, from: from.id })}
+      onAddSkip={canSkip ? () => void addSkipTo(key) : undefined} onRemoveSkip={skip ? () => void apply((d) => remove(d, skip.id)) : undefined} />
+    // TR-20: the threshold marker where the options branch, unless the phase is already behind the learner.
+    const point = from && !begun && !moving ? <BranchPoint section={marks?.sections[from.id] || 'communication'} leaving={from.title} onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(from.id, 'map')))} /> : null
     const paneStyle = { paddingRight: depth || wide ? 0 : gut.r }
     const out: React.ReactNode[] = [<section key={`b-${key}`} aria-label={label} className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)]', wide && !depth && 'mx-auto w-full max-w-[620px]')} style={side ? { marginLeft: -gut.l, marginRight: -gut.r } : undefined}>
-      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? chips : <RailRow top={begun} bottom={begun} mark="diamond">{chips}</RailRow>}</div>
+      <div style={side ? { paddingLeft: gut.l, paddingRight: gut.r } : undefined}>{depth ? <>{point}{chips}</> : <>{point ? <RailRow top={begun} bottom={begun} mark="diamond">{point}</RailRow> : null}<RailRow top={begun} bottom={begun} mark={point ? undefined : 'diamond'}>{chips}</RailRow></>}</div>
       <Carousel trayKey={key} index={i} onIndex={(j) => setShown(key, options[j].id)} rejoin={!!meet} gutter={side} inset={side + (depth ? 0 : RAIL)} moving={!!moving} rail={!depth}
         panes={options.map((q) => ({ id: q.id, node: <div style={paneStyle}>{chain(q, inner, depth + 1)}</div> }))} />
     </section>]
@@ -459,11 +458,12 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
   const first = base.phases.filter((p) => !p.after?.length && !held.has(p.id)).sort((a, b) => mi(a.starts!) - mi(b.starts!))[0]
   const sheetPhase = sheet ? byId(doc, sheet.id) : undefined
 
-  return <div className="flex flex-col gap-4">
+  return <div className={cn(compare && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-8')}><div className="flex min-w-0 flex-col gap-4">
     <div className={cn('grid gap-3', wide && 'mx-auto w-full max-w-[620px]')}>{title}{/* Floats, so showing another option never moves the map under a swipe or a carried phase. */}<div className="pointer-events-none sticky top-3 z-30 h-0"><div className="pointer-events-auto rounded-2xl bg-background shadow-lg empty:hidden"><WayBar doc={doc} /></div></div></div>
     <div ref={wrap} className={cn('flex flex-col pb-28', wide && '[&>:not(section)]:mx-auto [&>:not(section)]:w-full [&>:not(section)]:max-w-[620px]', moving && 'pb-40')}>
       {first ? chain(first, new Set(), 0) : null}
-    </div>
+    </div></div>
+    {compare}
 
     {/* Overlays live on the page body: the map sits in a moving view that would trap them under the menu bar. */}
     {mounted ? createPortal(<>
@@ -485,13 +485,13 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
       </button>
     </div>
 
+    {adding && byId(doc, adding.from) ? <NewPhaseSheet open from={byId(doc, adding.from)!} onClose={() => setAdding(null)} onAdd={(x) => addCopy(adding.key, adding.from, x)} /> : null}
     {ranking ? <RankSheet options={ranking.options} onClose={() => setRanking(null)}
       onSave={(order) => { const key = ranking.key; setRanking(null); setShown(key, order[0]); void apply((d) => rank(d, order)) }} /> : null}
     {sheetPhase ? <PhaseSheet doc={doc} p={sheetPhase} photos={photos} state={sheet!} setState={setSheet}
       onOptional={() => { setSheet(null); void apply((d) => makeOptional(d, sheetPhase.id)) }}
       onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phase(sheetPhase.id)))}
       onRename={async (t) => { setSheet({ id: sheetPhase.id }); if (t.trim()) await apply((d) => { byId(d, sheetPhase.id)!.title = t.trim(); return d }) }}
-      onKeep={() => void apply((d) => { byId(d, sheetPhase.id)!.idea = false; return d })}
       onRemove={async () => { setSheet(null); await apply((d) => remove(d, sheetPhase.id)) }}
       onSplit={async (fromId) => { let id = ''; await apply((d) => { const r = split(d, sheetPhase.id, fromId); id = r.id; return r.doc }); if (id) setSheet({ id }) }}
       onJoin={async (toId) => { setSheet(null); await apply((d) => join(d, sheetPhase.id, toId)) }} /> : null}

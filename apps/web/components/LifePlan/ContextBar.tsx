@@ -119,7 +119,7 @@ export default function ContextBar({ saving, owner, onBack, backLabel, full, onM
                   <PhaseCover phase={p} photos={photos} className="h-12 w-16 shrink-0 overflow-hidden rounded-lg" />
                   <span className="min-w-0 flex-1 leading-tight">
                     <b className="block truncate">{p.title}</b>
-                    <span className="block truncate text-xs text-muted-foreground">{p.starts ? tr('budget.context_bar.from_month', 'From {{month}}', { month: monthText(p.starts) }) : ''}{p.place_label ? ` · ${p.place_label}` : ''}{p.idea ? tr('budget.context_bar.idea', ' · idea') : ''}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{p.starts ? tr('budget.context_bar.from_month', 'From {{month}}', { month: monthText(p.starts) }) : ''}{p.place_label ? ` · ${p.place_label}` : ''}</span>
                   </span>
                   {sheet === 'right' && i === 0 && options.length > 1 ? <span className="inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-muted-foreground"><Check className="size-3" />{tr('budget.context_bar.first_choice', 'First choice')}</span> : null}
                 </button>
