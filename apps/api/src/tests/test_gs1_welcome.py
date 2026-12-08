@@ -111,7 +111,10 @@ def test_ch03_typing_in_the_chat_gets_an_answer_from_coach_instead_of_moving_on(
         assert "first minutes" in context["brief"] and context["learner_message"] == "why do you need this?"
         return turns.Turn("So your first plan is about what you came for.", "talk")
 
+    from src.services.coach import activity_runs
+
     monkeypatch.setattr(turns, "coach_turn", coach)
+    monkeypatch.setattr(activity_runs, "_rate_limited", lambda user_id: False)
     with _session() as db:
         _act(db, LEARNER, "start")
         view = _act(db, LEARNER, "say", text="why do you need this?")
