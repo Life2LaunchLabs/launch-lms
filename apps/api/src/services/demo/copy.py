@@ -30,6 +30,7 @@ OWNED = {
     "mediafolder": "owner_user_id",
     "usergroupuser": "user_id",
     "lifeplan": "user_id",
+    "phasethreshold": "user_id",
     "planweeklyfocus": "user_id",
     "eppcourse": "user_id",
 }

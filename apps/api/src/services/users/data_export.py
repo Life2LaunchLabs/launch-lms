@@ -94,6 +94,7 @@ def _parts() -> list[Part]:
         Part("plans/join_requests", "plan_join_request", "user_id"),
         Part("plans/weekly_focus", "planweeklyfocus", "user_id"),
         Part("plans/life_plan", "lifeplan", "user_id", note="Your life plan: phases and budget."),
+        Part("plans/thresholds", "phasethreshold", "user_id", note="Your thresholds: check-ins, questions, your choice and the goals for each move."),
         # Badges, activities and requirements
         Part("badges/badges", "badge_award", "user_id", note="Badges you earned."),
         Part("activities/runs", "learningrun", "user_id", note="Interactive activities you started."),
