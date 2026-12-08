@@ -43,6 +43,7 @@ import PhaseDetails, { type DetailKey } from './planning/PhaseDetails'
 import WhatsNext from './planning/WhatsNext'
 import { monthly, pickedNext, planningAreas, type AreaKey } from './planning/areas'
 import useLifePlan from './useLifePlan'
+import { thresholdApi, thresholdKey } from '@services/life/thresholds'
 import Invitations from '@components/Goals/home/Invitations'
 import SharedWithYou from '@components/LifePlan/SharedWithYou'
 
@@ -70,6 +71,9 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   // Each open goal with the steps that need the learner, in phase-page order (PH-03 to PH-08).
   const { data: rows = [], isLoading: rowsLoading } = useSWR(token ? phaseGoalsKey() : null, () => goalsHomeApi.phaseGoals(token), { revalidateOnFocus: true })
   const { getGoalColor } = useGoalColors(all, viewerUserId)
+  // TR-12: goals to finish before the move are marked on the phase page.
+  const { data: threshold } = useSWR(token ? thresholdKey(phaseId) : null, () => thresholdApi.get(phaseId, token), { revalidateOnFocus: false, shouldRetryOnError: false })
+  const thresholdGoals = React.useMemo(() => new Set((threshold?.goals || []).map((g) => g.goal_uuid)), [threshold])
   const { startGoal, busy } = useStartGoal(orgslug, token)
   // The budget reads the route through this phase as one line.
   const line = React.useMemo(() => (doc?.phases?.length && byId(doc, phaseId) ? routeDoc(doc, phaseId) : null), [doc, phaseId])
@@ -227,7 +231,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
       <div className="mt-2 flex flex-col gap-6">
         <section aria-label={tr('goals.goals_workspace.goals', 'Goals')} className="flex min-w-0 flex-col gap-3">
           {goalsLoading || rowsLoading ? <Skeleton className="h-28 rounded-2xl" />
-            : <PhaseGoals rows={rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid))} finished={done} colorOf={getGoalColor} orgslug={orgslug}
+            : <PhaseGoals rows={rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid))} finished={done} colorOf={getGoalColor} orgslug={orgslug} threshold={thresholdGoals}
               onAdd={() => void startGoal(phase.id)} busy={busy} empty={<div className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center">
               <p className="font-bold">{time.when === 'done' ? tr('goals.phase_page.no_goals_were_left_open', 'No goals were left open in {{lower}}.', { lower: lower(phase.title) }) : time.when === 'now' ? tr('goals.phase_page.what_are_you_working_toward', 'What are you working toward right now?') : tr('goals.phase_page.what_has_to_happen_first', 'What has to happen first?')}</p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{planWithCoach ? tr('goals.phase_page.plan_it_with_coach_hint', 'Plan it out with Coach, say it in your own words, or pick one from Discover and earn a badge for it.') : tr('goals.phase_page.say_it_in_your_own', 'Say it in your own words, or pick one from Discover and earn a badge for it.')}</p>

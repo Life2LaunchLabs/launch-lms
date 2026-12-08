@@ -179,3 +179,22 @@ class ProgramEntry(SQLModel, table=True):
     source_id: int = Field(sa_column=Column(Integer, ForeignKey("estimatesource.id", ondelete="CASCADE"), index=True))
     status: str = Field(default="draft", sa_column=Column(String(16), nullable=False, index=True, server_default="draft"))
     creation_date: str = ""
+
+
+class PhaseThreshold(SQLModel, table=True):
+    """The threshold out of one of a learner's phases (PL-13): their check-ins, questions, choice and goals for the move.
+
+    Kept apart from the plan document so working through a threshold never fights the map's revisions. `phase_id` is
+    the phase's id in the learner's plan document. Only the learner and people they share their phases with read it
+    (TR-18).
+    """
+
+    __tablename__ = "phasethreshold"
+    __table_args__ = (UniqueConstraint("user_id", "phase_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(sa_column=Column(Integer, ForeignKey("user.id", ondelete="CASCADE"), index=True))
+    phase_id: str = Field(sa_column=Column(String(40), nullable=False))
+    data: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    creation_date: str = ""
+    update_date: str = ""

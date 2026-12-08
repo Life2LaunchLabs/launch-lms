@@ -178,8 +178,11 @@ export const routePaths = {
     phase: (phaseId: string) => `/plans/phase/${encodeURIComponent(phaseId)}`,
     phaseBudget: (phaseId: string) => `/plans/phase/${encodeURIComponent(phaseId)}/budget`,
     phaseSuggestions: (phaseId: string) => `/plans/phase/${encodeURIComponent(phaseId)}/suggestions`,
+    /** A phase's threshold (PL-13): opened from the phase page, or from the map (`from=map`) so going back returns there (TR-01). */
+    phaseThreshold: (phaseId: string, from?: 'map') => withQuery(`/plans/phase/${encodeURIComponent(phaseId)}/threshold`, from ? { from } : {}),
     /** Someone's plan they shared with you in their My people. */
     sharedPlan: (userUuid: string) => `/plans/shared/${encodeURIComponent(userUuid)}`,
+    sharedThreshold: (userUuid: string, phaseId: string) => `/plans/shared/${encodeURIComponent(userUuid)}/threshold/${encodeURIComponent(phaseId)}`,
     /** A plan learners can join, as Discover shows it; also the criteria page of the badge it earns. */
     discoverPlan: (templateUuid: string) => `/discover/plans/${encodeURIComponent(templateUuid)}`,
     /** A collection of plans an organization offers learners. */
