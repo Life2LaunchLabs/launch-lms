@@ -14,6 +14,7 @@ import { useOrg } from '@components/Contexts/OrgContext'
 import useLifePlan from '@components/Goals/phases/useLifePlan'
 import { getUriWithOrg, routePaths } from '@services/config/config'
 import { lifeUrl } from '@services/life/life'
+import { useOnScreenKeyboard } from '@/lib/onScreenKeyboard'
 import {
   coachOnboardingApi, type CoachOnboardingAnswers, type CoachOnboardingChoices, type CoachOnboardingResult, type LifePhaseKey,
 } from '@services/onboarding/coach'
@@ -83,6 +84,9 @@ export default function CoachOnboarding() {
   const [others, setOthers] = React.useState(false)
   const [result, setResult] = React.useState<CoachOnboardingResult | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [typing, setTyping] = React.useState(false)
+  // Moment page rule: nothing is focused on arrival, and while the keyboard is up the page fits above it.
+  const keyboard = useOnScreenKeyboard(typing)
   const done = React.useRef(false)
   const next = params.get('next')
 
@@ -114,6 +118,7 @@ export default function CoachOnboarding() {
     setAnswers(merged)
     setSaid({ ...said, [beat]: text })
     setTyped('')
+    setTyping(false)
     setWhy(false)
     if (beat === 'name') setBeat('phase')
     else if (beat === 'phase') setBeat('goal')
@@ -166,7 +171,11 @@ export default function CoachOnboarding() {
           ? (answers.goal_text ? tr('coach_onboarding.thinking_typed', 'Got it: {{goal}}. Putting a starter plan together…', { goal: answers.goal_text }) : tr('coach_onboarding.thinking', 'Got it. Putting a starter plan together…'))
           : result ? planLine(name, result) : ''
 
-  return <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+  // With the keyboard up, the name question uses the small face beside Coach's line, as the later questions do.
+  const bigCoach = beat === 'name' && !keyboard.open
+
+  return <div className="fixed inset-0 z-50 overflow-y-auto bg-background"
+    style={keyboard.height ? { top: keyboard.top, bottom: 'auto', height: keyboard.height } : undefined}>
     <div className="mx-auto flex min-h-full w-full max-w-[560px] flex-col gap-5 px-5 pt-5 sm:pt-12">
       <div className="flex items-center gap-4">
         <button type="button" onClick={() => void finish()} disabled={busy} aria-label={tr('coach_onboarding.close', 'Skip the rest and finish')}
@@ -178,18 +187,17 @@ export default function CoachOnboarding() {
         {asking && beat !== 'name' ? <button type="button" onClick={skip} className="text-sm font-semibold text-muted-foreground hover:text-foreground">{tr('coach_onboarding.skip', 'Skip')}</button> : null}
       </div>
 
-      {beat === 'name' ? <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
+      {bigCoach ? <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
         <CoachBubble big>{line}</CoachBubble>
         <CoachSpot emote="hello" size={176} halo />
-        {nameOptions.length ? <div className={cn('flex flex-wrap justify-center gap-2 transition-opacity', typed.trim() && 'opacity-50')} role="group" aria-label={tr('coach_onboarding.name_choices', 'Names on your account')}>
-          {nameOptions.map((option) => <Chip key={option} onClick={() => answer({ name: option }, option)}>{option}</Chip>)}
-        </div> : null}
+        {nameOptions.length ? <NameChoices names={nameOptions.map((option) => ({ name: option, onPick: () => answer({ name: option }, option) }))} dimmed={Boolean(typed.trim())} /> : null}
       </div> : <>
         {echo ? <p className="ml-auto max-w-[80%] rounded-full bg-[var(--org-primary-color)]/10 px-3.5 py-1.5 text-sm font-semibold text-[var(--org-primary-color)]">{echo}</p> : null}
         <div className="flex items-start gap-3">
-          <CoachSpot emote={beat === 'thinking' ? 'thinking' : beat === 'plan' ? 'cheer' : why ? 'curious' : 'talk'} size={56} />
+          <CoachSpot emote={beat === 'name' ? 'hello' : beat === 'thinking' ? 'thinking' : beat === 'plan' ? 'cheer' : why ? 'curious' : 'talk'} size={56} />
           <CoachBubble>{line}</CoachBubble>
         </div>
+        {beat === 'name' && nameOptions.length ? <NameChoices start names={nameOptions.map((option) => ({ name: option, onPick: () => answer({ name: option }, option) }))} dimmed={Boolean(typed.trim())} /> : null}
       </>}
 
       {beat === 'phase' && choices ? <OptionList dimmed={Boolean(typed.trim())} options={choices.phases.map((phase) => ({
@@ -225,7 +233,7 @@ export default function CoachOnboarding() {
       <div className="sticky bottom-0 -mx-5 mt-auto bg-background px-5 pb-6 pt-4">
         {asking ? <form className="flex h-14 items-center gap-2 rounded-full border-2 border-border bg-card pl-5 pr-1.5 focus-within:border-[var(--org-primary-color)]"
           onSubmit={(event) => { event.preventDefault(); submitTyped() }}>
-          <input key={beat} autoFocus={beat === 'name'} value={typed} onChange={(event) => setTyped(event.target.value)} maxLength={beat === 'goal' ? 200 : beat === 'name' ? 80 : 120}
+          <input key={beat} value={typed} onChange={(event) => setTyped(event.target.value)} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} maxLength={beat === 'goal' ? 200 : beat === 'name' ? 80 : 120}
             placeholder={beat === 'name' ? (accountName || tr('coach_onboarding.name_placeholder', 'Your name')) : beat === 'phase' ? tr('coach_onboarding.phase_typed', 'Something else? Type it') : tr('coach_onboarding.goal_typed', 'Or type your own')}
             aria-label={beat === 'name' ? tr('coach_onboarding.name_label', 'What should Coach call you?') : beat === 'phase' ? tr('coach_onboarding.phase_label', 'Where you are in life') : tr('coach_onboarding.goal_label', 'Your goal')}
             className="h-full min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground" />
@@ -241,6 +249,12 @@ export default function CoachOnboarding() {
 
 function CoachBubble({ children, big = false }: { children: React.ReactNode; big?: boolean }) {
   return <p role="status" aria-live="polite" className={cn('rounded-3xl border-2 border-border bg-card font-bold leading-snug text-foreground', big ? 'w-full px-5 py-4 text-xl' : 'flex-1 px-4 py-3 text-lg')}>{children}</p>
+}
+
+function NameChoices({ names, dimmed, start = false }: { names: Array<{ name: string; onPick: () => void }>; dimmed: boolean; start?: boolean }) {
+  return <div className={cn('flex flex-wrap gap-2 transition-opacity', start ? 'justify-start' : 'justify-center', dimmed && 'opacity-50')} role="group" aria-label={tr('coach_onboarding.name_choices', 'Names on your account')}>
+    {names.map(({ name, onPick }) => <Chip key={name} onClick={onPick}>{name}</Chip>)}
+  </div>
 }
 
 function Chip({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
