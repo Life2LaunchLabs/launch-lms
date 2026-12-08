@@ -1,6 +1,10 @@
 import { lifeUrl } from './life'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
-import type { Mood, ThresholdSection } from '@components/Plans/threshold-parts/sections'
+
+/** The five threshold sections, in order (TR-02). */
+export type ThresholdSection = 'communication' | 'analysis' | 'synthesis' | 'valuing' | 'execution'
+
+export type Mood = 'worried' | 'unsure' | 'okay' | 'hopeful' | 'excited'
 
 /** A check-in: a mood on a day, with a short note if the learner wanted one (TR-06). */
 export interface ThresholdCheckIn { id: string; mood: Mood; note: string; on: string }
