@@ -479,7 +479,7 @@ async def update_user(
         from src.services.pathway_profiler import WORRIES_KEY
         from src.services.users.account_settings import GOOGLE_KEY, PHONE_KEY
 
-        own = (PHONE_KEY, GOOGLE_KEY, WORRIES_KEY, "welcome")  # and the Welcome chat (GS-1, coach/welcome.KEY)
+        own = (PHONE_KEY, GOOGLE_KEY, WORRIES_KEY, "welcome", "goal_setup")  # and the Welcome and goal setup chats (coach/welcome, coach/goal_setup)
         kept = {key: value for key, value in (user.details or {}).items() if key in own}
         user_data["details"] = {**{k: v for k, v in user_data["details"].items() if k not in own}, **kept}
     for key, value in user_data.items():

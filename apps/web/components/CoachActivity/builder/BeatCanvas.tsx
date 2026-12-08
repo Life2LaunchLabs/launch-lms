@@ -60,7 +60,7 @@ export function MomentScreen({ beat, onButton, eyebrow, className = '' }: { beat
     <span className={coach ? 'rounded-full bg-white/95 p-3' : ''}><CoachFace emote={beat.face} size={coach ? 104 : 120} /></span>
     <h2 className="text-[22px] font-extrabold leading-7 tracking-[-0.02em] [word-break:break-word]">{beat.heading || tr('coach.builder.moment_title_hint', 'Title')}</h2>
     {beat.says ? <p className={`max-w-[34ch] text-[15px] leading-[22px] [word-break:break-word] ${coach ? 'text-white/90' : 'text-muted-foreground'}`}>{beat.says}</p> : null}
-    <button type="button" onClick={onButton} className={`h-12 rounded-[14px] border-2 border-b-[5px] px-6 text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 ${coach ? 'border-white/80 bg-white text-foreground focus-visible:outline-white' : 'border-brand bg-brand text-white focus-visible:outline-brand'}`}>
+    <button type="button" onClick={onButton} className={`h-12 rounded-[14px] border-2 border-b-[5px] px-6 text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 ${coach ? 'border-white/80 bg-white text-[#10191e] focus-visible:outline-white' : 'border-brand bg-brand text-white focus-visible:outline-brand'}`}>
       {beat.button || tr('coach.builder.moment_button_hint', 'Button')}
     </button>
   </div>
