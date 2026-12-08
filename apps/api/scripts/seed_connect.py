@@ -19,7 +19,7 @@ from src.db.organizations import Organization
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.security.security import security_hash_password
-from src.services.connect import chats, people, rooms, workspace
+from src.services.connect import blocking, chats, people, rooms, workspace
 from src.services.goals import goals, sharing
 from src.services.school import chats as school_chats
 
@@ -81,7 +81,7 @@ def main():
         chats.post(db, chat, reported.id, "Hey, are you in the robotics group?")
         unkind = chats.post(db, chat, reported.id, "Nobody wants you there")
         db.commit()
-        chats.report(db, reporter, chat.conversation_uuid, ChatReportCreate(reason="Mean messages", message_uuid=unkind.message_uuid))
+        blocking.report(db, reporter, chat.conversation_uuid, ChatReportCreate(reason="Mean messages", message_uuid=unkind.message_uuid))
         report = db.exec(select(ConversationReport).where(ConversationReport.message_id == unkind.id)).one()
         output = Path(sys.argv[1])
         output.parent.mkdir(parents=True, exist_ok=True)

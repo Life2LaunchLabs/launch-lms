@@ -6,7 +6,7 @@ from sqlmodel import select
 
 from src.db.conversations import ChatReportCreate, ConversationReport, DirectChatOpen
 from src.db.users import User
-from src.services.connect import chats, people
+from src.services.connect import blocking, chats, people
 from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session as _sharing_session
 from src.tests.test_goals import ADMIN, LEARNER, OTHER, _outside, _user
 
@@ -103,7 +103,7 @@ def test_blocking_stops_messages_both_ways_and_hides_them_from_search():
         _join(db, uuid, OTHER, OTHER_EMAIL, "viewer")
         chat = _open(db, LEARNER, "sam")
         _send(db, OTHER, chat, "hi")
-        chats.block(db, _user(LEARNER), chat["conversation_uuid"])
+        blocking.block(db, _user(LEARNER), chat["conversation_uuid"])
         assert chats.list_chats(db, _user(LEARNER))["chats"] == []
         for user_id in (LEARNER, OTHER):
             with pytest.raises(HTTPException) as stopped:
@@ -116,8 +116,8 @@ def test_blocking_stops_messages_both_ways_and_hides_them_from_search():
         with pytest.raises(HTTPException) as hidden:
             _open(db, OTHER, "lee")
         assert hidden.value.status_code == 404
-        assert [item["username"] for item in chats.list_blocked(db, _user(LEARNER))] == ["sam"]
-        chats.unblock(db, _user(LEARNER), "user_3")
+        assert [item["username"] for item in blocking.list_blocked(db, _user(LEARNER))] == ["sam"]
+        blocking.unblock(db, _user(LEARNER), "user_3")
         _send(db, LEARNER, chat, "Sorry, wrong button")
 
 
@@ -126,7 +126,7 @@ def test_reports_keep_a_copy_of_the_message_and_block_by_default():
         _findable(db, LEARNER)
         chat = _open(db, OTHER, "lee")
         message = _send(db, OTHER, chat, "something unkind")
-        result = chats.report(db, _user(LEARNER), chat["conversation_uuid"], ChatReportCreate(reason="Bullying", message_uuid=message["message_uuid"]))
+        result = blocking.report(db, _user(LEARNER), chat["conversation_uuid"], ChatReportCreate(reason="Bullying", message_uuid=message["message_uuid"]))
         assert result == {"reported": True, "blocked": True}
         saved = db.exec(select(ConversationReport)).one()
         assert (saved.reported_user_id, saved.excerpt, saved.status) == (OTHER, "something unkind", "open")
@@ -152,7 +152,7 @@ def test_admins_review_reports_with_the_messages_before_it():
         chats.accept(db, _user(LEARNER), chat["conversation_uuid"])
         message = _send(db, OTHER, chat, "something unkind")
         _send(db, OTHER, chat, "after the report")
-        chats.report(db, _user(LEARNER), chat["conversation_uuid"], ChatReportCreate(reason="Bullying", message_uuid=message["message_uuid"]))
+        blocking.report(db, _user(LEARNER), chat["conversation_uuid"], ChatReportCreate(reason="Bullying", message_uuid=message["message_uuid"]))
         with pytest.raises(HTTPException) as learner:
             reports.list_reports(db, _user(LEARNER), 1)
         assert learner.value.status_code == 403

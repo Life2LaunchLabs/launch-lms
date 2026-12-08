@@ -8,7 +8,7 @@ from src.db.portfolio import Portfolio, PortfolioLink, PortfolioSection, Profile
 from src.db.portfolio_people import PortfolioPersonCreate
 from src.db.portfolio_records import RECORD_TABLES
 from src.services import portfolio as portfolio_service, portfolio_people
-from src.services.connect import chats, people, profile
+from src.services.connect import blocking, chats, people, profile
 from src.tests.test_goal_sharing import OTHER_EMAIL, _join, _personal, _session as _goal_session
 from src.tests.test_goals import ADMIN, LEARNER, OTHER, _user
 
@@ -64,7 +64,7 @@ def test_blocking_the_owner_takes_away_access():
         _add(db, "s@example.com", "commenter")
         chat = chats.ensure_direct(db, LEARNER, OTHER)
         db.commit()
-        chats.block(db, _user(LEARNER), chat.conversation_uuid)
+        blocking.block(db, _user(LEARNER), chat.conversation_uuid)
         assert portfolio_people.role_for(db, db.exec(select(Portfolio)).one(), OTHER) is None
         with pytest.raises(HTTPException):
             _add(db, "@sam")

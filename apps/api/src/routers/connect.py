@@ -10,7 +10,7 @@ from src.core.events.database import get_db_session
 from src.db.conversations import ChatMessageCreate, ChatReportCreate, ConnectSettingsUpdate, DirectChatOpen, ReactionToggle
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user
-from src.services.connect import chats, cohort, group_thread, home, inbox, linking, mentions, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
+from src.services.connect import blocking, chats, cohort, group_thread, home, inbox, linking, mentions, people, plan_thread, portfolio_talk, profile, reactions, requests, team, team_thread, topics, workspace
 from src.services.connect.portfolio_talk import PortfolioChatOpen
 
 router = APIRouter()
@@ -131,22 +131,22 @@ async def decline_chat(conversation_uuid: str, current_user: PublicUser = USER, 
 
 @router.post("/chats/{conversation_uuid}/block")
 async def block_chat(conversation_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
-    return chats.block(db_session, current_user, conversation_uuid)
+    return blocking.block(db_session, current_user, conversation_uuid)
 
 
 @router.post("/chats/{conversation_uuid}/report")
 async def report_chat(conversation_uuid: str, payload: ChatReportCreate, current_user: PublicUser = USER, db_session: Session = DB):
-    return chats.report(db_session, current_user, conversation_uuid, payload)
+    return blocking.report(db_session, current_user, conversation_uuid, payload)
 
 
 @router.get("/blocked")
 async def list_blocked(current_user: PublicUser = USER, db_session: Session = DB):
-    return chats.list_blocked(db_session, current_user)
+    return blocking.list_blocked(db_session, current_user)
 
 
 @router.delete("/blocked/{user_uuid}")
 async def unblock(user_uuid: str, current_user: PublicUser = USER, db_session: Session = DB):
-    return chats.unblock(db_session, current_user, user_uuid)
+    return blocking.unblock(db_session, current_user, user_uuid)
 
 
 @router.get("/plans")
