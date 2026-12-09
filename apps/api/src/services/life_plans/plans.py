@@ -92,7 +92,8 @@ class Housemate(Doc):
 
 
 class Activity(Doc):
-    """What the learner does in a phase: learning somewhere, working as something, and so on."""
+    """What the learner does in a phase: learning somewhere, working as something, and so on. Each is one of the
+    learner's experiences, which the portfolio shows too (PL-15, services/experiences.py): the plan doesn't store it."""
     kind: Literal["learning", "working", "looking", "caring", "gap", "other"] = "other"
     level: str | None = Field(default=None, max_length=20)
     school: str | None = Field(default=None, max_length=160)
@@ -104,6 +105,10 @@ class Activity(Doc):
     career_title: str | None = Field(default=None, max_length=160)
     employer: str | None = Field(default=None, max_length=160)
     apprentice: bool = False
+    # Anything that's neither school nor work: what it is ("Volunteering at the food bank").
+    title: str | None = Field(default=None, max_length=200)
+    # The experience it is; none for one just added.
+    experience_uuid: str | None = Field(default=None, max_length=80)
 
 
 class Starting(Doc):
@@ -274,13 +279,17 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _view(plan: LifePlan) -> dict:
-    return {"plan_uuid": plan.plan_uuid, "revision": plan.revision, "document": plan.document, "update_date": plan.update_date}
+def _view(db: Session, plan: LifePlan) -> dict:
+    """The plan as the pages read it: each phase's activities come from the learner's experiences (PL-15)."""
+    from src.services import experiences
+
+    document = experiences.filled(db, int(plan.user_id), plan.document)
+    return {"plan_uuid": plan.plan_uuid, "revision": plan.revision, "document": document, "update_date": plan.update_date}
 
 
 def get_plan(db: Session, user: PublicUser) -> dict | None:
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == user.id)).first()
-    return _view(plan) if plan else None
+    return _view(db, plan) if plan else None
 
 
 def shared_plans(db: Session, user: PublicUser) -> list[dict]:
@@ -306,18 +315,21 @@ def shared_plan(db: Session, user: PublicUser, user_uuid: str) -> dict:
     if not owner or not shares_plans(db, int(owner.id), int(user.id)):  # type: ignore[arg-type]
         raise HTTPException(status_code=404, detail="Plan not found")
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == owner.id)).first()
-    return {"person": connect_people.person(db, owner.id), "plan": _view(plan) if plan else None}
+    return {"person": connect_people.person(db, owner.id), "plan": _view(db, plan) if plan else None}
 
 
 def save_plan(db: Session, user: PublicUser, body: SavePlan) -> dict:
+    from src.services import experiences
+
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == user.id)).first()
     _check_links(body.document)
-    doc = body.document.model_dump(mode="json", by_alias=True)
+    if plan is not None and body.revision is not None and body.revision != plan.revision:
+        raise HTTPException(status_code=409, detail={"message": "Your life plan changed in another window.", "revision": plan.revision})
+    # The phases' activities go to the learner's experiences; the plan keeps none of its own.
+    doc = experiences.sync(db, int(user.id), body.document.model_dump(mode="json", by_alias=True))  # type: ignore[arg-type]
     if plan is None:
         plan = LifePlan(plan_uuid=f"lifeplan_{uuid4()}", user_id=user.id, document=doc, revision=1, creation_date=_now(), update_date=_now())
     else:
-        if body.revision is not None and body.revision != plan.revision:
-            raise HTTPException(status_code=409, detail={"message": "Your life plan changed in another window.", "revision": plan.revision})
         plan.document = doc
         plan.revision += 1
         plan.update_date = _now()
@@ -325,7 +337,7 @@ def save_plan(db: Session, user: PublicUser, body: SavePlan) -> dict:
     db.commit()
     db.refresh(plan)
     _check_phase_steps(db, user.id)
-    return _view(plan)
+    return _view(db, plan)
 
 
 def _check_phase_steps(db: Session, user_id: int) -> None:
@@ -366,7 +378,7 @@ def place_goal(db: Session, user: PublicUser, body: PlaceGoal) -> dict:
     db.commit()
     db.refresh(plan)
     _check_phase_steps(db, user.id)
-    return _view(plan)
+    return _view(db, plan)
 
 
 def delete_plan(db: Session, user: PublicUser) -> None:

@@ -15,7 +15,10 @@ from src.tests.test_goals import ADMIN, LEARNER, OTHER, _session as _goal_sessio
 
 def _session():
     db = _goal_session()
-    LifePlan.__table__.create(db.get_bind(), checkfirst=True)
+    from src.db.portfolio import TimelineEntry
+
+    for table in (LifePlan.__table__, TimelineEntry.__table__):
+        table.create(db.get_bind(), checkfirst=True)
     return db
 
 
@@ -42,8 +45,11 @@ def _all_starters(db) -> None:
 
 
 def _phases(db, user_id: int) -> list[dict]:
+    """The learner's phases as the pages read them: what they do there comes from their experiences (PL-15)."""
+    from src.services import experiences
+
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == user_id)).first()
-    return (plan.document or {}).get("phases", []) if plan else []
+    return experiences.filled(db, user_id, plan.document).get("phases", []) if plan else []
 
 
 def test_ch02_ch03_coach_offers_choices_at_each_question_in_order():
@@ -68,7 +74,7 @@ def test_ch04_the_phase_answer_creates_the_first_phase_and_the_name_goes_on_the_
         result = onboarding.finish(db, _user(LEARNER), OnboardingAnswers(name="Mo", phase="high", goal="job"))
         phases = _phases(db, LEARNER)
         assert [(phase["id"], phase["title"]) for phase in phases] == [(result["phase_id"], "High school")]
-        assert phases[0]["activities"] == [{"kind": "learning", "level": "high"}]
+        assert [{k: v for k, v in a.items() if k != "experience_uuid"} for a in phases[0]["activities"]] == [{"kind": "learning", "level": "high"}]
         assert db.get(User, LEARNER).preferred_name == "Mo"
 
 

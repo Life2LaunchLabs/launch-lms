@@ -69,7 +69,7 @@ export function activityText(a?: Activity | null): string {
     const role = a.apprentice ? tr('phases.apprentice', '{{job}} apprentice', { job }) : job
     return a.employer ? tr('phases.job_at', '{{job}} at {{employer}}', { job: role, employer: a.employer }) : role
   }
-  return KINDS.find((k) => k.key === a.kind)?.title || ''
+  return a.title || KINDS.find((k) => k.key === a.kind)?.title || ''
 }
 
 /** Where someone is in the activity picker: the kind, the school level, the career and what's typed. */

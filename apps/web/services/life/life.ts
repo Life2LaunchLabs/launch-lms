@@ -38,7 +38,11 @@ export interface PhaseTax { filing?: 'single' | 'joint'; rate?: number | null }
 /** Real numbers to start a phase from, where estimates meet what is actually there: by saving or debt id. */
 export interface Starting { savings?: Record<string, number>; debts?: Record<string, number> }
 /** What a learner does in a phase. `career` is an O*NET code; `schools` are ones still being weighed. */
-export interface Activity { kind: 'learning' | 'working' | 'looking' | 'caring' | 'gap' | 'other'; level?: string | null; school?: string | null; school_id?: string | null; schools?: string[]; field?: string | null; career?: string | null; career_title?: string | null; employer?: string | null; apprentice?: boolean }
+export interface Activity { kind: 'learning' | 'working' | 'looking' | 'caring' | 'gap' | 'other'; level?: string | null; school?: string | null; school_id?: string | null; schools?: string[]; field?: string | null; career?: string | null; career_title?: string | null; employer?: string | null; apprentice?: boolean
+  /** Anything that's neither school nor work: what it is ("Volunteering at the shelter"). */
+  title?: string | null
+  /** The experience it is (PL-15): the portfolio's timeline shows the same record. None for one just added. */
+  experience_uuid?: string | null }
 /** A partner, kids by age (0-17) and other grown-ups the learner pays for (a parent, family). */
 export interface Household { partner?: boolean; kids?: number[]; others?: number }
 /** What the home is: some number of bedrooms (0 is a studio), or a dorm. */
