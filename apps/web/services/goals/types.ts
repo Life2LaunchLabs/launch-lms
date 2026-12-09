@@ -234,6 +234,8 @@ export interface ScheduleWarning {
 export interface Goal {
   goal_uuid: string
   title: string
+  /** Set up without a name: the title is a stand-in and the page asks for one (New goal round 1). */
+  unnamed?: boolean
   description: string
   icon?: GoalIcon | null
   ownership: GoalOwnership
@@ -260,6 +262,8 @@ export interface Goal {
 export interface GoalSummary {
   goal_uuid: string
   title: string
+  /** Set up without a name: left out of the phase's goals stack until it's named. */
+  unnamed?: boolean
   icon?: GoalIcon | null
   ownership: GoalOwnership
   source: GoalSource

@@ -44,8 +44,8 @@ test('goal.story: finishing a goal opens its story, which ends on the medal and 
   // The goal page's first-look tip points at the pinned plan header and can sit over the goal's actions on a
   // phone; a learner closes it first.
   await page.getByRole('button', { name: 'Dismiss tip' }).click({ timeout: 3_000 }).catch(() => {})
-  await page.getByRole('button', { name: 'Goal actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Watch your story' })).toBeVisible()
+  await page.getByRole('button', { name: 'Goal options' }).click()
+  await expect(page.getByRole('link', { name: 'Watch your story' })).toBeVisible()
 
   expect(browserErrors, `Browser errors:\n${browserErrors.join('\n')}`).toEqual([])
 })

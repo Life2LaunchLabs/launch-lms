@@ -24,6 +24,7 @@ import { GoalStepRow, LockedBody, StepCard, stepAccess, type PathPerspective, ty
 import { GoalStepCard } from './GoalStepCard'
 import { StepTray } from './PlanPanel'
 import { NeedsYouPill } from './NeedsYou'
+import OwnGoalChecklist from './OwnGoalChecklist'
 
 import { tr } from '@/lib/tr'
 type Section = { key: string; title: string; stage?: Stage; index: number; steps: Step[] }
@@ -131,6 +132,24 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
     {open.state === 'locked' ? <LockedBody step={open} onGoTo={goTo} /> : <StepCard goal={goal} step={open} viewer={viewer} perspective={perspective} onOpenActivity={() => openActivity(open)}
       onAsk={ask && open.state !== 'done' && open.state !== 'waiting' ? () => { onSelect(''); ask(open) } : undefined} />}
   </StepTray> : null
+
+  // A learner's own goal with no more than one stage is one checklist: no stage, no stage menu, no Add a stage, and
+  // Finish goal once there's a step (New goal round 1, Henry 2026-12-08). Add stages lives in Goal options.
+  if (cards && learner && goal.ownership === 'personal' && goal.stages.length <= 1 && editing?.structure) {
+    const steps = goalSteps(goal)
+    return <div data-plan="" style={planVars(color)} className="flex flex-col gap-2.5">
+      {stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} chip /> : null}
+      {proposals.goalChanges.map((item) => <GoalChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
+      <OwnGoalChecklist goal={goal} stageUuid={goal.stages[0]?.stage_uuid ?? null} ideas={proposals.steps} onSettled={proposals.settle}
+        onPlanWithCoach={own && coach.available && !coach.session ? () => void coach.start() : undefined}>
+        {steps.length ? <ol className="flex flex-col gap-2.5">{steps.map((step) => <GoalStepCard key={step.step_uuid} goal={goal} step={step} viewer={viewer} perspective={perspective} next={step.step_uuid === nextUuid} selected={step.step_uuid === selected}
+          onOpen={() => onSelect(step.step_uuid)} after={<><ScheduleNotes goal={goal} stepUuid={step.step_uuid} className="pt-1" />{proposals.stepChanges.filter((item) => item.change.step_uuid === step.step_uuid).map((item) => <StepChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}</>} />)}</ol> : null}
+      </OwnGoalChecklist>
+      {proposals.stages.map((item) => <SuggestedStageLine key={item.stage.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
+      {steps.length ? <div className="pt-4"><FinishSection goal={goal} token={viewer.token} color={color} orgslug={viewer.orgslug} badge={badge} /></div> : null}
+      {tray}
+    </div>
+  }
 
   return <div data-plan="" style={planVars(color)} className={cn('flex flex-col', cards ? 'gap-2.5' : 'gap-4')}>
     {learner && stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} chip={cards} /> : null}

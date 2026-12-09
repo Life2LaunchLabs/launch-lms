@@ -24,12 +24,11 @@ from src.db.users import PublicUser, User
 from src.services.coach import activity_side as side
 from src.services.coach import activity_thread as thread
 from src.services.coach.activity_script import validate_script
-from src.services.goals import launch
+from src.services.goals import launch, naming
 
 KEY = "goal_setup"
 KEEP_DRAFTS = 5
 TITLE = "New goal"
-UNNAMED = "My new goal"
 GOAL, WHY, SIZE, START, HELP, PLAN_CARD = "goal", "why", "size", "start", "help", "plan_card"
 
 SIZES = {"A few weeks": "weeks", "A few months": "months", "A year or more": "year"}
@@ -256,7 +255,7 @@ def finish(db: Session, current_user: PublicUser, goal_uuid: str) -> dict:
     state = _threads(user).get(goal_uuid) or {}
     _apply(db, goal, state.get("answers", {}))
     if goal.title == launch.UNNAMED_DRAFT_TITLE:
-        goal.title = UNNAMED
+        naming.mark_unnamed(goal)
     _keep(db, user, goal_uuid, None)
     launch.activate(db, goal, int(user.id))  # type: ignore[arg-type]
     return {"goal_uuid": goal.goal_uuid, "title": goal.title, "status": launch._value(goal.status)}

@@ -46,8 +46,8 @@ test('plans.coach-session: Coach suggests on the goal itself', async ({ page }, 
   await assertActualApp(page)
   await launchGoal(page, `Planning practice ${Date.now().toString(36).slice(-6)}`)
 
-  await page.getByRole('button', { name: 'Goal actions' }).click()
-  await page.getByRole('menuitem', { name: 'Plan with Coach' }).click()
+  // A new goal of their own is one checklist; Plan it with Coach sits under its steps.
+  await page.getByRole('button', { name: /Plan it with Coach$/ }).click()
   await expect(page.getByText('Coach is working with you')).toBeVisible()
   await expect(page.locator('section.hub-panel')).toContainText('Planning:')
 
@@ -139,9 +139,9 @@ test('plans.launch: a new goal starts in the launch flow and lands with its answ
   // Finishing opens the goal with what the learner said, each part editable from its own menu.
   await expect(page).toHaveURL((url) => url.pathname.endsWith(`/plans/${goalUuid}`))
   await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Goal settings' })).toBeVisible()
+  // Why it matters shows on the header; the goal's options are under its one ⋯ (New goal round 1).
+  await expect(page.getByRole('button', { name: 'Goal options' })).toBeVisible()
   await expect(page.getByText('I want a place that fits me.').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Coach checks in monthly/ })).toBeVisible()
 
   expect(browserErrors, `Browser errors:\n${browserErrors.join('\n')}`).toEqual([])
 })
