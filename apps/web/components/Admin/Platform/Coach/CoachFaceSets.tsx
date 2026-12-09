@@ -61,7 +61,7 @@ export default function CoachFaceSets() {
           {COACH_STYLES.map((style) => <div key={style} className={`flex flex-wrap gap-3 rounded-xl p-3 ${STYLE_INFO[style].surface}`} aria-label={`${STYLE_INFO[style].title}, ${STYLE_INFO[style].hint}`}>
             {COACH_EMOTES.map((emote) => <figure key={emote} className="flex w-16 flex-col items-center gap-1">
               <CoachFace emote={emote} size={48} set={null} tone={style} />
-              <figcaption className={`text-xs ${style === 'light' ? 'text-white/80' : 'text-gray-600'}`}>{EMOTE_LABELS[emote]}</figcaption>
+              <figcaption className={`text-xs ${style === 'light' ? 'text-white/80' : 'text-[#4b5563]'}`}>{EMOTE_LABELS[emote]}</figcaption>
             </figure>)}
           </div>)}
         </div>
