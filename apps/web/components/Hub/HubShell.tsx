@@ -249,7 +249,7 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   const showPeek = !focused && !phone && state !== 'open'
   const showEdge = phone ? state === 'edge' && started : showPeek
   const style = { '--hub-width': `${width}px`, '--hub-frozen-y': `${-(frozenY || 0)}px` } as CSSProperties
-  return <HubContext.Provider value={value}><CoachAvatarProvider set={face?.set?.images ?? null}><CoachTipsProvider enabled={!focused && !threads}>
+  return <HubContext.Provider value={value}><CoachAvatarProvider set={face?.set?.sides ?? null}><CoachTipsProvider enabled={!focused && !threads}>
     <div ref={shellRef} className={focused ? 'min-h-dvh w-full' : 'hub-shell'} data-hub-state={state} data-hub-edge={showEdge || undefined} data-hub-frozen={frozenY !== null || undefined} data-hub-overlay={overlay || undefined} style={style}>
       {children}
       {overlay && state === 'open' ? <button type="button" className="hub-scrim" aria-label={tr('coach.hub_shell.back_to_the_page', 'Back to the page')} onClick={tuck} /> : null}

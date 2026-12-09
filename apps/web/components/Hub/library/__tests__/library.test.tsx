@@ -5,28 +5,45 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
   ActivityOption, ActivityTile, COACH_EMOTES, CoachAvatarProvider, CoachEdgePeek, CoachFace, coachFaceSrc, CoachFollowUpChip,
-  CoachLine, CoachReplyBar, CoachTip, DEFAULT_COACH_SET, missingRequiredEmotes, OPTIONAL_EMOTES, REQUIRED_EMOTES,
+  CoachLine, CoachReplyBar, CoachTip, COACH_STYLES, coachFacesFor, DEFAULT_COACH_SETS, missingRequiredEmotes, OPTIONAL_EMOTES, REQUIRED_EMOTES, styleForSurface,
 } from '@components/Hub/library'
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-const fullSet = { idle: '/u/idle.png', talk: '/u/talk.png', thinking: '/u/thinking.png', cheer: '/u/cheer.png', oops: '/u/oops.png' }
+const faces = { idle: '/u/idle.png', talk: '/u/talk.png', thinking: '/u/thinking.png', cheer: '/u/cheer.png', oops: '/u/oops.png' }
+const fullSet = { dark: faces }
 
-describe('D-9 Coach face, default art pack', () => {
-  test('the default pack has an image in the app for each of the eight emotes', () => {
+describe('D-9 Coach face, default art pack (the acorn, DEV-352)', () => {
+  test('the default pack has an image in the app for each of the eight emotes, in both styles', () => {
     expect([...COACH_EMOTES]).toEqual(['idle', 'talk', 'thinking', 'cheer', 'oops', 'hello', 'curious', 'proud'])
-    for (const emote of COACH_EMOTES) expect(existsSync(join(process.cwd(), 'public', DEFAULT_COACH_SET[emote]))).toBe(true)
+    for (const style of COACH_STYLES) for (const emote of COACH_EMOTES) expect(existsSync(join(process.cwd(), 'public', DEFAULT_COACH_SETS[style][emote]))).toBe(true)
   })
 
   test('CH-50 Coach shows the default art pack when no avatar set is turned on', () => {
-    expect(coachFaceSrc('cheer', null)).toBe('/images/coach/default/cheer.svg')
-    expect(renderToStaticMarkup(<CoachFace emote="thinking" size={44} />)).toContain('src="/images/coach/default/thinking.svg"')
+    expect(coachFaceSrc('cheer', null)).toBe('/images/coach/default/dark/cheer.svg')
+    expect(renderToStaticMarkup(<CoachFace emote="thinking" size={44} />)).toContain('src="/images/coach/default/light/thinking.svg"')
+  })
+
+  test('DEV-352 the style follows the look: light faces on its dark side, dark faces on its light side', () => {
+    expect(styleForSurface(true)).toBe('light')
+    expect(styleForSurface(false)).toBe('dark')
+    expect(coachFaceSrc('oops', null, 'light')).toBe('/images/coach/default/light/oops.svg')
+    expect(coachFaceSrc('oops', null, 'dark')).toBe('/images/coach/default/dark/oops.svg')
+    expect(renderToStaticMarkup(<CoachFace emote="cheer" tone="dark" />)).toContain('src="/images/coach/default/dark/cheer.svg"')
+  })
+
+  test('DEV-352 a set shows the style asked for, else its own other style, never the acorn mixed in', () => {
+    const both = { dark: faces, light: { ...faces, idle: '/u/light-idle.png' } }
+    expect(coachFaceSrc('idle', both, 'light')).toBe('/u/light-idle.png')
+    expect(coachFaceSrc('idle', both, 'dark')).toBe('/u/idle.png')
+    expect(coachFaceSrc('idle', fullSet, 'light')).toBe('/u/idle.png')
+    expect(coachFacesFor({ light: { idle: '/u/x.png' } }, 'light')).toEqual(DEFAULT_COACH_SETS.light)
   })
 
   test('CH-51 a set missing a required emote is not used; the default pack shows instead', () => {
-    const noOops: Partial<typeof fullSet> = { ...fullSet }
+    const noOops: Partial<typeof faces> = { ...faces }
     delete noOops.oops
     expect(missingRequiredEmotes(noOops)).toEqual(['oops'])
-    expect(coachFaceSrc('talk', noOops)).toBe('/images/coach/default/talk.svg')
+    expect(coachFaceSrc('talk', { dark: noOops })).toBe('/images/coach/default/dark/talk.svg')
   })
 
   test('CH-51 an optional emote the set leaves out shows the set’s own idle', () => {
@@ -38,7 +55,7 @@ describe('D-9 Coach face, default art pack', () => {
   })
 
   test('an unknown emote from Coach falls back to idle', () => {
-    expect(coachFaceSrc('grumpy', null)).toBe('/images/coach/default/idle.svg')
+    expect(coachFaceSrc('grumpy', null)).toBe('/images/coach/default/dark/idle.svg')
   })
 
   test('the face is decoration unless it is given a label', () => {
