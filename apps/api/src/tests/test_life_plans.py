@@ -257,15 +257,18 @@ def test_headed_is_the_phase_now_and_the_next_ones_without_the_budget():
 
 def test_a_goal_moves_between_phases_and_only_its_learner_can_move_it():
     from src.db.goals import Goal
-    from src.services.goals.starter import ensure_starter_goal
+    from src.services.goals import issue, templates
     from src.tests.plan_world import _create_user
-    from src.tests.test_goal_starter import _session as goal_session
+    from src.tests.test_c9_launch_ready_removal import _session as goal_session
+    from src.tests.test_goals import _published
 
     db = goal_session()
     LifePlan.__table__.create(db.get_bind(), checkfirst=True)
     maya = _create_user(db, user_id=10, username="maya")
     other = _create_user(db, user_id=11, username="sam")
-    goal = ensure_starter_goal(db, 10)
+    plan = _published(db, {"type": "step", "title": "Try it", "config": {"parts": [{"key": "done", "kind": "check", "label": "Done", "required": True}]}})
+    goal = issue.issue_goal(db, plan, templates.published_version(db, plan), subject_user_id=10, owner_user_id=10)
+    db.commit()
     move = lambda phase, user=maya: plan_service.place_goal(db, user, plan_service.PlaceGoal(goal_uuid=goal.goal_uuid, phase_id=phase))  # noqa: E731
 
     with pytest.raises(HTTPException):

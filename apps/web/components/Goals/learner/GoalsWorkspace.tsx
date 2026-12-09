@@ -94,8 +94,7 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   // The learner's life plan: goals sit in its phases.
   const { data: lifePlan } = useSWR(token ? lifeUrl('/plan') : null, () => lifeApi.get(token))
   const life = lifePlan?.plan?.document || null
-  // Launch Ready is retired: a learner's old starter goal no longer shows among their goals.
-  const goals = React.useMemo(() => all.filter((goal) => goal.status !== 'finished' && goal.source !== 'starter'), [all])
+  const goals = React.useMemo(() => all.filter((goal) => goal.status !== 'finished'), [all])
   const finished = React.useMemo(() => all.filter((goal) => goal.status === 'finished' && !isGroup(goal)), [all])
   const { getGoalColor, setGoalColor } = useGoalColors(all, viewerUserId)
   // Goals that open here (not group rows), in the order the strip shows them. A goal an

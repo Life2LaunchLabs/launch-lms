@@ -56,7 +56,7 @@ def _definition_locked(db: Session, goal: Goal, user_id: int) -> bool:
     if _value(goal.ownership) == GoalOwnership.PERSONAL.value:
         return False
     source = _value(goal.source)
-    if source in {GoalSource.JOINED.value, GoalSource.STARTER.value}:
+    if source == GoalSource.JOINED.value:
         return True
     if goal.org_id and is_org_admin(user_id, goal.org_id, db):
         return False

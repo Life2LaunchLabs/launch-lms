@@ -30,7 +30,6 @@ class GoalSource(str, Enum):
     ASSIGNMENT = "assignment"
     # A learner joined an organization's plan themselves (from Discover).
     JOINED = "joined"
-    STARTER = "starter"
     # A learner started their own goal from a template.
     TEMPLATE = "template"
 
@@ -95,7 +94,7 @@ class GoalTemplate(SQLModel, table=True):
     icon: str | None = Field(default=None, sa_column=Column(String, nullable=True))
     color: str | None = Field(default=None, sa_column=Column(String, nullable=True))
     status: TemplateStatus = Field(default=TemplateStatus.ACTIVE, sa_column=Column(String, nullable=False, index=True))
-    # "starter" for the system starter template, loaded from data with each release.
+    # A system template kept in data and synced with each release ("launch", "page_templates").
     system_type: str | None = Field(default=None, sa_column=Column(String, nullable=True, index=True))
     # The working draft, as a goal template document (see services/goals/document.py).
     document: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))

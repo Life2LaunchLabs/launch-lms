@@ -210,7 +210,7 @@ def test_activity_level_required_is_not_part_of_the_document():
     assert prepare_document(document, existing_page_uuids=set(), allow_system_blocks=False).ok
 
 
-@pytest.mark.parametrize(("system_type", "allowed"), [(None, False), ("starter", True)])
+@pytest.mark.parametrize(("system_type", "allowed"), [(None, False), ("launch", True)])
 async def test_portfolio_previews_are_limited_to_system_templates(system_type, allowed):
     session, alice, _ = _world(system_type)
     document = deepcopy((await _read(session, alice))["document"])

@@ -33,7 +33,7 @@ def _now() -> str:
 
 
 # System plans written by code and synced each release; the page templates plan is edited in the app.
-RELEASE_MANAGED = ("starter", "launch")
+RELEASE_MANAGED = ("launch",)
 
 
 def release_managed(template: GoalTemplate) -> bool:

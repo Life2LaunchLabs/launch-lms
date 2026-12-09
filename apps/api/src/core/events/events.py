@@ -32,8 +32,6 @@ def startup_app(app: FastAPI) -> Callable:
 
         import asyncio
         from src.core.events.database import engine
-        from src.services.goals.starter import sync_starter_template_on_startup
-        sync_starter_template_on_startup(engine)
         from src.services.goals.launch import sync_launch_template_on_startup
         sync_launch_template_on_startup(engine)
         from src.services.goals.starter_plans import sync_starter_plans_on_startup
