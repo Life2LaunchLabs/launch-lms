@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { createPortal } from 'react-dom'
 import { Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useHub } from '@components/Hub/HubContext'
@@ -23,8 +22,9 @@ import { StageFinishLine } from './StageFinish'
 import type { GoalBadge } from './GoalHeader'
 import { GoalStepRow, LockedBody, StepCard, stepAccess, type PathPerspective, type PathViewer } from './GoalStepRow'
 import { GoalStepCard } from './GoalStepCard'
-import { GoalOverview, StepTray, usePanelShown } from './PlanPanel'
+import { StepTray } from './PlanPanel'
 import { NeedsYouPill } from './NeedsYou'
+import OwnGoalChecklist from './OwnGoalChecklist'
 
 import { tr } from '@/lib/tr'
 type Section = { key: string; title: string; stage?: Stage; index: number; steps: Step[] }
@@ -76,8 +76,6 @@ type GoalPathProps = {
    * pinned plan header (D-2), and the finish bar. Without it the path keeps its nodes and opens steps in place.
    */
   cards?: boolean
-  /** Where the right panel goes on a wide screen, when the page has one: the open step's tray, else the goal at a glance. */
-  panelHost?: HTMLElement | null
 }
 
 /**
@@ -86,7 +84,7 @@ type GoalPathProps = {
  * suggestions sit where they would go. Staff see the same path, with their own lines under
  * each step; a cohort's path is its plan template, without one learner's schedule or finish.
  */
-export default function GoalPath({ goal, color, badge, viewer, perspective, selectedUuid, onSelect, own = false, onOpenActivity, rowExtra, aggregates, stepBody, cards = false, panelHost }: GoalPathProps) {
+export default function GoalPath({ goal, color, badge, viewer, perspective, selectedUuid, onSelect, own = false, onOpenActivity, rowExtra, aggregates, stepBody, cards = false }: GoalPathProps) {
   const router = useRouter()
   const hub = useHub()
   const editing = useGoalEditing()
@@ -97,7 +95,6 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   // On the card path a step opens its tray only when asked for; the old path opens at the step to do next.
   const selected = cards ? selectedUuid : selectedUuid || nextUuid || ''
   const landing = selectedUuid || nextUuid || ''
-  const wide = usePanelShown(cards ? panelHost : null)
   const current = goal.current_stage_uuid
   const mover = useMoveToStage(goal, viewer.token, color)
   const learner = perspective === 'learner'
@@ -131,11 +128,28 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
   const currentIndex = goal.stages.findIndex((stage) => stage.stage_uuid === current)
 
   const open = cards && selected ? goalSteps(goal).find((step) => step.step_uuid === selected) : undefined
-  const tray = open ? <StepTray goal={goal} step={open} color={color} wide={wide} menu={<StepMenu step={open} />} onClose={() => onSelect('')}>
+  const tray = open ? <StepTray goal={goal} step={open} color={color} menu={<StepMenu step={open} />} onClose={() => onSelect('')}>
     {open.state === 'locked' ? <LockedBody step={open} onGoTo={goTo} /> : <StepCard goal={goal} step={open} viewer={viewer} perspective={perspective} onOpenActivity={() => openActivity(open)}
       onAsk={ask && open.state !== 'done' && open.state !== 'waiting' ? () => { onSelect(''); ask(open) } : undefined} />}
   </StepTray> : null
-  const panel = cards && wide && panelHost ? createPortal(<div data-plan="" style={planVars(color)}>{tray || <GoalOverview goal={goal} orgslug={viewer.orgslug} />}</div>, panelHost) : tray
+
+  // A learner's own goal with no more than one stage is one checklist: no stage, no stage menu, no Add a stage, and
+  // Finish goal once there's a step (New goal round 1, Henry 2026-12-08). Add stages lives in Goal options.
+  if (cards && learner && goal.ownership === 'personal' && goal.stages.length <= 1 && editing?.structure) {
+    const steps = goalSteps(goal)
+    return <div data-plan="" style={planVars(color)} className="flex flex-col gap-2.5">
+      {stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} chip /> : null}
+      {proposals.goalChanges.map((item) => <GoalChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
+      <OwnGoalChecklist goal={goal} stageUuid={goal.stages[0]?.stage_uuid ?? null} ideas={proposals.steps} onSettled={proposals.settle}
+        onPlanWithCoach={own && coach.available && !coach.session ? () => void coach.start() : undefined}>
+        {steps.length ? <ol className="flex flex-col gap-2.5">{steps.map((step) => <GoalStepCard key={step.step_uuid} goal={goal} step={step} viewer={viewer} perspective={perspective} next={step.step_uuid === nextUuid} selected={step.step_uuid === selected}
+          onOpen={() => onSelect(step.step_uuid)} after={<><ScheduleNotes goal={goal} stepUuid={step.step_uuid} className="pt-1" />{proposals.stepChanges.filter((item) => item.change.step_uuid === step.step_uuid).map((item) => <StepChangeLine key={item.change.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}</>} />)}</ol> : null}
+      </OwnGoalChecklist>
+      {proposals.stages.map((item) => <SuggestedStageLine key={item.stage.local_id} goal={goal} item={item} token={viewer.token} onSettled={proposals.settle} />)}
+      {steps.length ? <div className="pt-4"><FinishSection goal={goal} token={viewer.token} color={color} orgslug={viewer.orgslug} badge={badge} /></div> : null}
+      {tray}
+    </div>
+  }
 
   return <div data-plan="" style={planVars(color)} className={cn('flex flex-col', cards ? 'gap-2.5' : 'gap-4')}>
     {learner && stepAccess(goal, perspective, viewer.viewerUserId).canWork ? <NeedsYouPill goal={goal} onGo={goTo} chip={cards} /> : null}
@@ -204,7 +218,7 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
     <AddStageButton />
     {mover.sheet}
     {!cohort ? <FinishSection goal={goal} token={viewer.token} color={color} orgslug={viewer.orgslug} badge={badge} /> : null}
-    {panel}
+    {tray}
   </div>
 }
 

@@ -27,6 +27,7 @@ import { swrFetcher } from '@services/utils/ts/requests'
 import { planJoiningApi, type HandedPlan } from '@services/goals/planJoining'
 import GoalPath from './GoalPath'
 import GoalHeaderActions from './GoalHeaderActions'
+import { CoachWorking, GoalDetailChips, GoalNameField, GoalOptionsButton, OwnGoalChat, ownGoalHeader } from './OwnGoalHeader'
 import { goalSource, summaryHeader, type HeaderGoal } from './GoalHeader'
 import { phaseOfGoal } from './phases'
 import { GoalPathSkeleton } from './GoalStepRow'
@@ -62,7 +63,17 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   const viewerUserId = session?.data?.user?.id !== undefined ? Number(session.data.user.id) : undefined
   const [selectedUuid, setSelectedUuid] = React.useState(initialGoalUuid || '')
   const [selectedStepUuid, setSelectedStepUuid] = React.useState('')
-  const [panelHost, setPanelHost] = React.useState<HTMLElement | null>(null)
+  // The pinned header's height (it grows with a personal goal's why), so stage dividers and scrolling stop under it.
+  const [headerNode, headerRef] = React.useState<HTMLDivElement | null>(null)
+  const [headerHeight, setHeaderHeight] = React.useState(0)
+  React.useEffect(() => {
+    if (!headerNode || typeof ResizeObserver === 'undefined') return
+    const update = () => setHeaderHeight(Math.round(headerNode.getBoundingClientRect().height))
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(headerNode)
+    return () => observer.disconnect()
+  }, [headerNode])
   useCoachCatchUp(token)
 
   // Coach's "Start a goal" lands here; the learner sets the goal up in the launch flow.
@@ -198,7 +209,7 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
     let body: React.ReactNode = null
     if (!goal) { /* the placeholder shows until it arrives */ }
     else if (celebrating) { /* the story opens; the placeholder shows until it does */ }
-    else body = <GoalPath cards panelHost={panelHost} goal={goal} color={color} badge={badge} selectedUuid={selectedStepUuid} onSelect={setSelectedStepUuid}
+    else body = <GoalPath cards goal={goal} color={color} badge={badge} selectedUuid={selectedStepUuid} onSelect={setSelectedStepUuid}
       own={goal.ownership === 'personal' && can(goal, 'delete_plan')} viewer={{ orgslug, token, viewerUserId }}
       perspective={!isSubject && can(goal, 'complete_restricted_objectives') ? 'staff' : 'learner'} />
     content = <Reveal ready={ready} fallback={<GoalPathSkeleton />}>{body}</Reveal>
@@ -212,29 +223,38 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   </LayoutGroup>
   const coachBar = goal && goal.ownership === 'personal' && goal.status === 'active' && viewerUserId !== undefined && goal.owner?.id === viewerUserId && !celebrating ? <GoalCoachBar goalUuid={goal.goal_uuid} token={token} /> : null
 
-  // One goal (DEV-323): the plan header (D-33) over a centered column of its steps; on a wide screen the right panel
-  // holds the open step's tray, or the goal at a glance.
+  // One goal (DEV-323): the plan header (D-33) over a centered column of its steps. No right panel (Henry, 2026-12-08):
+  // a step opens its tray as a sheet on a phone and a centered modal wider.
+  // A learner's own goal (New goal round 1): the name goes in the header's title, Why it matters and By when sit under
+  // it, and one ⋯ holds the goal's options in place of the plan switcher and the chips under the header.
+  const own = ownGoalHeader(goal) && isSubject && !celebrating ? goal : null
   if (selectedUuid) return <GeneralWrapperStyled wide>
-    <main className="-m-6 [--plan-header-h:104px] sm:[--plan-header-h:112px] lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
-      <div className="min-w-0 pb-16">
-        {/* The header stays pinned, back and switcher in reach, while the path scrolls under it. */}
-        <div data-plan="" style={planVars(color)} className="sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] z-30">
-          {header ? <PlanHeader eyebrow={backPhase?.title || goalSource(header)} title={header.organization ? <Tx text={header.title} /> : header.title}
+    <main className="-m-6 [--plan-header-h:104px] sm:[--plan-header-h:112px] md:[--plan-header-h:124px]" style={headerHeight ? { ['--plan-header-h' as string]: `${headerHeight}px` } : undefined}>
+      {providers(<div className="min-w-0 pb-16">
+        {/* The header stays pinned, back and switcher in reach, while the path scrolls under it. Past phone width it's
+            a rounded card inset from the content area's edges, so it sits inside the frame's curved corner. */}
+        <div ref={headerRef} data-plan="" style={planVars(color)} className="sticky top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] z-30 bg-background md:px-3 md:pt-3">
+          {header ? <PlanHeader eyebrow={backPhase?.title || goalSource(header)}
+            title={own?.unnamed ? <GoalNameField key={own.goal_uuid} goal={own} token={token} /> : header.organization ? <Tx text={header.title} /> : header.title}
             onBack={backToPhase || clear} backLabel={tr('goals.goals_workspace.back_to', 'Back to {{title}}', { title: backPhase ? backPhase.title : tr('lit.goals_workspace.plans', 'Plans') })}
             progress={goal?.progress || summary?.progress}
-            end={<GoalSwitcher round goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase} onBackToPhase={backToPhase} />} />
-            : <Skeleton className="h-[104px] rounded-none sm:h-[112px]" />}
+            end={own ? <GoalOptionsButton goal={own} token={token} orgslug={orgslug} color={color} setColor={(next: string) => setGoalColor(own.goal_uuid, next)} onBack={backToPhase || clear} />
+              : <GoalSwitcher round goals={stripGoals} life={life} currentUuid={selectedUuid} colorOf={getGoalColor} onChoose={choose} backPhase={backPhase} onBackToPhase={backToPhase} />}
+            className="md:rounded-[20px]">{own ? <GoalDetailChips goal={own} token={token} /> : null}</PlanHeader>
+            : <Skeleton className="h-[104px] rounded-none sm:h-[112px] md:rounded-[20px]" />}
         </div>
-        {providers(<div className="mx-auto flex w-full max-w-[592px] flex-col gap-3 px-4 pt-3">
+        <div className="mx-auto flex w-full max-w-[592px] flex-col gap-3 px-4 pt-3">
           {/* Why the goal matters, the learner's own words from setting it up, stays in view under the header. */}
-          {header?.description ? <p className="line-clamp-2 px-1 text-sm text-muted-foreground">{header.organization ? <Tx text={header.description} /> : header.description}</p> : null}
-          {goal && !celebrating ? <GoalHeaderActions onPage orgslug={orgslug} goal={goal} badge={badge} token={token} onBack={clear} coachWorking={Boolean(coach.session)} onEndCoach={() => void coach.end()}
+          {header?.description && !own ? <p className="line-clamp-2 px-1 text-sm text-muted-foreground">{header.organization ? <Tx text={header.description} /> : header.description}</p> : null}
+          {own && coach.session ? <CoachWorking onEnd={() => void coach.end()} /> : null}
+          {own ? <OwnGoalChat goal={own} token={token} /> : null}
+          {goal && !celebrating && !own ? <GoalHeaderActions onPage orgslug={orgslug} goal={goal} badge={badge} token={token} onBack={clear} coachWorking={Boolean(coach.session)} onEndCoach={() => void coach.end()}
             onPlanWithCoach={coach.available && goal.ownership === 'personal' && can(goal, 'delete_plan') && can(goal, 'edit_structure') && !coach.session ? () => void coach.start() : undefined} /> : null}
-          {coachBar}
+          {/* A learner's own one-checklist goal has no Coach bar; Coach's first look still runs, once it has a name, for its ideas. */}
+          {own && own.stages.length <= 1 ? (coachBar && !own.unnamed ? <GoalCoachBar quiet goalUuid={own.goal_uuid} token={token} /> : null) : coachBar}
           {content}
-        </div>)}
-      </div>
-      <aside ref={setPanelHost} aria-label={tr('goals.goals_workspace.goal_panel', 'Goal panel')} className="hidden border-l border-border bg-card lg:sticky lg:top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px))] lg:block lg:h-[calc(100dvh-var(--test-persona-bar-h,0px)-var(--join-banner-h,0px))] lg:self-start lg:overflow-y-auto" />
+        </div>
+      </div>)}
     </main>
   </GeneralWrapperStyled>
 

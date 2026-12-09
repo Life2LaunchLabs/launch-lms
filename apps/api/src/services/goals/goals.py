@@ -37,7 +37,7 @@ from src.db.goal_sharing import PlanCollaborator
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User
 from src.services.users.names import shown_name
-from src.services.goals import access, check_ins, completion, given_by, own_steps, phase_steps, portfolio_steps, references, retired, schedule, school_steps, stage_finish, up_next
+from src.services.goals import access, check_ins, completion, given_by, naming, own_steps, phase_steps, portfolio_steps, references, retired, schedule, school_steps, stage_finish, up_next
 from src.services.badges.definition import goal_badge
 from src.services.goals.coach_notes import note_counts
 from src.services.goals.availability import availability, node_state, ordered_steps
@@ -137,7 +137,7 @@ def goal_dict(db: Session, goal: Goal, user_id: int, granted: set[str] | None = 
     return stage_finish.attach(goal, {
         "goal_uuid": goal.goal_uuid, "title": goal.title, "description": goal.description,
         "ownership": _value(goal.ownership), "source": _value(goal.source), "status": _value(goal.status),
-        "org_id": goal.org_id, "start_date": goal.start_date, "icon": (goal.details or {}).get("icon"),
+        "org_id": goal.org_id, "start_date": goal.start_date, "icon": (goal.details or {}).get("icon"), "unnamed": naming.is_unnamed(goal),
         "target_date": goal.target_date, "finished_at": goal.finished_at, "finish": goal.finish or {},
         "owner": _user_summary(db, goal.owner_user_id), "subject": _user_summary(db, goal.subject_user_id),
         "capabilities": sorted(granted), "progress": {"done": done, "total": len(steps)}, "badge": goal_badge(db, goal),
@@ -252,7 +252,7 @@ def list_my_goals(db: Session, current_user: PublicUser, include_finished: bool 
         subject = _user_summary(db, goal.subject_user_id)
         result.append({
             "target_kind": "individual", "goal_uuid": goal.goal_uuid, "title": goal.title, "ownership": _value(goal.ownership),
-            "source": _value(goal.source), "status": _value(goal.status), "priority": goal.priority, "target_date": goal.target_date, "icon": (goal.details or {}).get("icon"),
+            "source": _value(goal.source), "status": _value(goal.status), "priority": goal.priority, "target_date": goal.target_date, "icon": (goal.details or {}).get("icon"), "unnamed": naming.is_unnamed(goal),
             "progress": {"done": done, "total": total, "waiting_review": handed_in.get(int(goal.id), 0)},  # type: ignore[arg-type]
             "progress_percent": _percent(done, total), "next_step": upcoming.get(int(goal.id)),  # type: ignore[arg-type]
             "badge": goal_badge(db, goal), "organization": given_by.given_by(db, goal),

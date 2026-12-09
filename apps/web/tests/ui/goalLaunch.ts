@@ -33,7 +33,8 @@ export async function launchGoal(page: Page, title: string) {
   await nameGoal(page, title)
   await page.getByRole('button', { name: 'Skip to my goal' }).click()
   await expect(page).toHaveURL((url) => url.pathname.endsWith(`/plans/${goalUuid}`))
-  await expect(page.getByRole('button', { name: 'Goal settings' })).toBeVisible()
+  // A learner's own goal keeps its options under one ⋯ on the header (New goal round 1).
+  await expect(page.getByRole('button', { name: 'Goal options' })).toBeVisible()
   return {
     goalUuid,
     authorization: (await response.request().allHeaders()).authorization,

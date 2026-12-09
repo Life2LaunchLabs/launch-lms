@@ -62,12 +62,17 @@ function useFirstLook(goalUuid: string, data: GoalCoachNotes | undefined, orgId:
  * One line under a goal's header: what Coach noticed, or when it checks in next.
  * Opening it shows the notes as cards in the Coach chat, where their actions run.
  */
-export function GoalCoachBar({ goalUuid, token }: { goalUuid: string; token?: string }) {
+export function GoalCoachBar({ goalUuid, token, quiet = false }: {
+  goalUuid: string; token?: string
+  /** Only when Coach has a note: a learner's own one-checklist goal drops the first-look and check-in line, and shows
+   * Coach's suggested steps as ideas instead (New goal round 1). The first look still runs. */
+  quiet?: boolean
+}) {
   const hub = useHub()
   const org = useOrg() as { id?: number } | null
   const { data, mutate: refresh } = useGoalCoachNotes(goalUuid, token)
   const looking = useFirstLook(goalUuid, data, org?.id, token, refresh)
-  if (!data) return null
+  if (!data || (quiet && !(data.notes || []).length)) return null
   const notes = data.notes || []
   const line = looking && !notes.length ? tr('lit.coach_notes.coach_is_taking_a_first', 'Coach is taking a first look…') : notes.length ? notes[0].title : checkInLine(data)
   return <button type="button" onClick={() => hub?.open()} disabled={!hub} aria-label={notes.length ? tr('goals.coach_notes.coach_has_value_line', 'Coach has {{value}}: {{line}}', { value: notes.length === 1 ? 'a note' : `${notes.length} notes`, line }) : line}

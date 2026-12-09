@@ -229,7 +229,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
           <div className="mt-2 flex flex-col gap-6">
             <section aria-label={tr('goals.goals_workspace.goals', 'Goals')} className="flex min-w-0 flex-col gap-3">
               {goalsLoading || rowsLoading ? <Skeleton className="h-28 rounded-2xl" />
-                : <PhaseGoals rows={rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid))} finished={done} colorOf={getGoalColor} orgslug={orgslug} threshold={thresholdGoals}
+                : <PhaseGoals rows={rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid && !goal.unnamed))} finished={done} colorOf={getGoalColor} orgslug={orgslug} threshold={thresholdGoals}
                   onAdd={() => void startGoal(phase.id)} busy={busy} empty={<div className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center">
                   <p className="font-bold">{time.when === 'done' ? tr('goals.phase_page.no_goals_were_left_open', 'No goals were left open in {{lower}}.', { lower: lower(phase.title) }) : time.when === 'now' ? tr('goals.phase_page.what_are_you_working_toward', 'What are you working toward right now?') : tr('goals.phase_page.what_has_to_happen_first', 'What has to happen first?')}</p>
                   <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{planWithCoach ? tr('goals.phase_page.plan_it_with_coach_hint', 'Plan it out with Coach, say it in your own words, or pick one from Discover and earn a badge for it.') : tr('goals.phase_page.say_it_in_your_own', 'Say it in your own words, or pick one from Discover and earn a badge for it.')}</p>

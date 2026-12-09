@@ -80,7 +80,11 @@ function recoveredDraft(base: StepDraft, fields?: Fields): StepDraft {
  * A step Coach suggested, as one quiet line where it would go: + adds it as an ordinary step the
  * learner can then change or remove, x drops it. Lines only show while the goal is being edited.
  */
-export function SuggestedStepLine({ goal, item, token, onSettled }: { goal: Goal; item: PendingStep; token?: string; onSettled: OnSettled }) {
+export function SuggestedStepLine({ goal, item, token, onSettled, chip = false }: {
+  goal: Goal; item: PendingStep; token?: string; onSettled: OnSettled
+  /** An idea chip on a learner's own goal (New goal round 1): one tap adds it; there's nothing to drop. */
+  chip?: boolean
+}) {
   const { step, stageUuid, recovered } = item
   const mode = liveMode(goal)
   const base = React.useMemo<StepDraft>(() => ({ type: step.type, title: step.title, description: step.description, config: step.config, completed_by: 'learner', review_required: false, reviewer_guidance: '', after: [], due_date: step.due_date || null }), [step])
@@ -111,6 +115,12 @@ export function SuggestedStepLine({ goal, item, token, onSettled }: { goal: Goal
     } catch { setSaving(false) /* useGoalMutation already said what went wrong */ }
   }
 
+  if (chip) return <li id={targetId} title={step.why || draft.description || undefined}>
+    <button type="button" disabled={saving} onClick={() => void keep()} aria-label={tr('goals.goal_proposals.add_label', 'Add {{label}}', { label })}
+      className="flex min-h-9 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--plan-face)_14%,hsl(var(--card)))] px-3 text-left text-sm font-bold text-[var(--plan-accent)] transition hover:bg-[color-mix(in_srgb,var(--plan-face)_24%,hsl(var(--card)))] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60">
+      {saving ? <Loader2 size={14} className="shrink-0 animate-spin" aria-hidden="true" /> : <Plus size={14} className="shrink-0" aria-hidden="true" />}{label}
+    </button>
+  </li>
   return <li id={targetId} tabIndex={-1} aria-label={tr('goals.goal_proposals.suggested_step_label', 'Suggested step {{label}}', { label })} title={draft.description || undefined} className="group flex items-center gap-3 rounded-xl py-1 pr-2 text-sm text-muted-foreground outline-none transition hover:bg-current/[0.04] focus-visible:ring-2 focus-visible:ring-[var(--plan-face)]">
     <span className="flex w-14 shrink-0 justify-center">
       <button type="button" disabled={saving} onClick={() => void keep()} aria-label={`Add ${label}`} className={lineButton}>{saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={15} />}</button>
