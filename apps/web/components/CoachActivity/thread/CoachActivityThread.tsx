@@ -2,7 +2,7 @@
 
 import { X } from '@phosphor-icons/react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useSWRConfig } from 'swr'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
@@ -21,7 +21,8 @@ import ResultMoment from '../result/ResultMoment'
 import { MadeMoment, WentBox } from './Made'
 import StaffAnswers from './StaffAnswers'
 import { LineActions, LookCard } from './ThreadExtras'
-import ThreadGallery from './ThreadGallery'
+import ThreadGallery, { type RenderHostCard } from './ThreadGallery'
+import { anchorOf, useThreadReveal, useTurnAnchor } from './useThreadReveal'
 import { chatPlaceholder, currentBeat, galleryEntries, latestFace, liveCardEntry } from './threadModel'
 
 type Draft = { value?: AnswerValue; comment?: string }
@@ -38,6 +39,8 @@ export type ThreadHost = {
   onClose: () => void
   onFinished: (view: CoachThreadView) => void // eslint-disable-line no-unused-vars
   closeLabel: string
+  /** Cards of the host's own (card type "host"), drawn by the host; `onKeep` keeps the value and moves on. */
+  renderCard?: RenderHostCard
 }
 
 export default function CoachActivityThread({ orgslug, initial, host }: { orgslug: string; initial: CoachThreadView; host?: ThreadHost }) {
@@ -52,7 +55,8 @@ export default function CoachActivityThread({ orgslug, initial, host }: { orgslu
   const [gallery, setGallery] = useState(false)
   // Just finished with something kept: say what it made and where it went before leaving (CH-16).
   const [justMade, setJustMade] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
+  // Where the latest turn starts: it scrolls to the top of the thread as it comes in.
+  const [anchor, setAnchor] = useState<string | undefined>(undefined)
   // Moment page rule: nothing is focused on arrival, and while the keyboard is up the thread fits above it.
   const [typing, setTyping] = useState(false)
   const keyboard = useOnScreenKeyboard(typing)
@@ -65,7 +69,9 @@ export default function CoachActivityThread({ orgslug, initial, host }: { orgslu
     if (!token || busy) return null
     setBusy(true)
     try {
+      const before = view.state?.thread.length || 0
       const next = host ? await host.perform(body) : await actInCoachThread(view.goal.goal_uuid, view.step.step_uuid, body as ThreadAction, token)
+      if ((next.state?.thread.length || 0) > before) setAnchor(anchorOf(next.state?.thread || [], before))
       setView(next)
       if (host && next.state?.finished) host.onFinished(next)
       // What Coach put on the card wins over what was tapped but not kept.
@@ -79,7 +85,8 @@ export default function CoachActivityThread({ orgslug, initial, host }: { orgslu
 
   // Opening the step starts the thread the first time.
   useEffect(() => { if (canPlay && !state && !result) void act({ action: 'start' }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight }, [state?.thread.length])
+  const reveal = useThreadReveal(state?.thread || [])
+  const { box: scroller, end, room } = useTurnAnchor(anchor, reveal.shown, reveal.typing?.text.length || 0)
 
   const leave = host ? host.onClose : () => { void mutate((key) => isGoalsKey(key)); router.push(goalHref) }
   const beat = currentBeat(script, state)
@@ -105,7 +112,7 @@ export default function CoachActivityThread({ orgslug, initial, host }: { orgslu
 
   const gallerySheet = <ThreadGallery open={gallery} onOpenChange={setGallery} entries={entries} script={script} answers={answers} onPicture={upload}
     canChange={(beatId) => canPlay && !!state && !state.finished && beatId !== beat?.id && script.beats.find((item) => item.id === beatId)?.kind === 'ask' && answers[beatId] !== undefined}
-    onChanged={(beatId, value, comment) => finishCard(beatId, { value, comment })} />
+    onChanged={(beatId, value, comment) => finishCard(beatId, { value, comment })} renderCard={host?.renderCard} />
   const galleryButton = entries.length ? <GalleryButton count={entries.length} thumb={topPicture ? 'picture' : 'question'} pictureSrc={topPicture} onOpen={() => setGallery(true)} /> : null
 
   // Staff see the learner's answers, side questions and what it made (CH-19).
@@ -128,7 +135,8 @@ export default function CoachActivityThread({ orgslug, initial, host }: { orgslu
       {!canPlay ? <button type="button" onClick={leave} className="mt-4 text-[15px] font-semibold text-brand underline-offset-4 hover:underline">{tr('coach.result.back_to_plan', 'Back to the plan')}</button> : null}</div></div>
   }
   if (beat?.kind === 'moment') {
-    const moveOn = canPlay ? async () => { const next = await act({ action: 'next' }); if (next?.state?.finished && next.result?.went?.length) setJustMade(true); else if (next?.state?.finished) { toast.success(tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.')); leave() } } : undefined
+    // Played outside a plan, the host takes it from the end (act told it); there's no plan to go back to.
+    const moveOn = canPlay ? async () => { const next = await act({ action: 'next' }); if (host) return; if (next?.state?.finished && next.result?.went?.length) setJustMade(true); else if (next?.state?.finished) { toast.success(tr('goals.goal_activity_player.step_done_nice_work', 'Step done. Nice work.')); leave() } } : undefined
     if (beat.moment === 'end' && script.result.sections.length) {
       return <div className="mx-auto h-[100dvh] max-w-[480px]">
         <ResultMoment mode="ended" heading={beat.heading} face={beat.face} button={beat.button} onButton={moveOn} galleryCount={entries.length} onGallery={() => setGallery(true)}
@@ -150,38 +158,45 @@ export default function CoachActivityThread({ orgslug, initial, host }: { orgslu
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-foreground/10" role="progressbar" aria-label={tr('coach.preview.progress', 'Progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(state.progress * 100)}>
           <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${state.progress * 100}%` }} />
         </div>
-        {host && beat?.kind === 'ask' ? <button type="button" onClick={() => void act({ action: 'pass' })} disabled={busy}
+        {host && beat?.kind === 'ask' && (beat.card.type as string) !== 'host' ? <button type="button" onClick={() => void act({ action: 'pass' })} disabled={busy}
           className="text-[14px] font-semibold text-muted-foreground hover:text-foreground">{tr('coach_onboarding.skip', 'Skip')}</button> : null}
       </div>
       <p className="mt-3 truncate text-[12px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground" data-activity-eyebrow>{eyebrow}</p>
       <div className="mt-2 flex items-center justify-between"><CoachFace emote={latestFace(state.thread)} size={56} />{galleryButton}</div>
     </header>
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
-      {state.thread.map((item) => {
-        if (item.kind === 'coach') return <CoachLine key={item.id} className="mr-10 w-fit max-w-[85%] text-[17px] leading-[23px]">{item.text}</CoachLine>
-        if (item.kind === 'learner') return <p key={item.id} className="ml-auto w-fit max-w-[80%] rounded-[18px] bg-brand px-3.5 py-2.5 text-[15px] leading-5 text-white [word-break:break-word]">{item.text}</p>
-        if (item.kind === 'look') return <LookCard key={item.id} orgslug={orgslug} resource={item.resource} />
+    {/* A quiet scroll bar; each new turn scrolls to the top, with room under it while Coach types (Henry, 2026-12-08). */}
+    <div ref={scroller} className="relative min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 scrollbar-subtle md:px-6" aria-live="polite">
+      {state.thread.slice(0, reveal.shown).map((item, position) => {
+        const pop = reveal.isNew(position) ? 'motion-safe:animate-[coach-pop_.26s_cubic-bezier(.2,1.2,.4,1)_both]' : ''
+        if (item.kind === 'coach') return <div key={item.id} data-thread-item={item.id}><CoachLine className="mr-10 w-fit max-w-[85%] text-[17px] leading-[23px]">{item.text}</CoachLine></div>
+        if (item.kind === 'learner') return <p key={item.id} data-thread-item={item.id} className={`ml-auto w-fit max-w-[80%] rounded-[18px] bg-brand px-3.5 py-2.5 text-[15px] leading-5 text-white [word-break:break-word] ${pop}`}>{item.text}</p>
+        if (item.kind === 'look') return <div key={item.id} data-thread-item={item.id} className={pop}><LookCard orgslug={orgslug} resource={item.resource} /></div>
         const owner = beatsById[item.beat_id]
-        if (item.kind === 'media') return owner?.kind === 'teach' && owner.media ? <div key={item.id} className="overflow-hidden rounded-[20px] border-2 border-border bg-card p-2.5">
+        if (item.kind === 'media') return owner?.kind === 'teach' && owner.media ? <div key={item.id} data-thread-item={item.id} className={`overflow-hidden rounded-[20px] border-2 border-border bg-card p-2.5 ${pop}`}>
           {owner.media.kind === 'picture' ? <img src={owner.media.url} alt={owner.media.alt || ''} className="w-full rounded-[14px] object-cover" /> : <video src={owner.media.url} controls className="w-full rounded-[14px]" />}</div> : null
         if (owner?.kind !== 'ask') return null
         const isLive = canPlay && item.id === live
         const commentKey = `${owner.id}:comment`
-        return <PreviewCard key={item.id} beat={owner as AskBeat} live={isLive} mark={item.mark} value={answers[owner.id]} onPicture={upload}
+        if ((owner.card.type as string) === 'host' && host?.renderCard) return <div key={item.id} data-thread-item={item.id} className={pop}>
+          {host.renderCard({ beatId: owner.id, live: isLive, value: answers[owner.id], onKeep: async (value) => { await finishCard(owner.id, { value: value as AnswerValue }) } })}</div>
+        return <div key={item.id} data-thread-item={item.id} className={pop}><PreviewCard beat={owner as AskBeat} live={isLive} mark={item.mark} value={answers[owner.id]} onPicture={upload}
           comment={typeof answers[commentKey] === 'string' ? answers[commentKey] as string : undefined}
           onAnswer={(value) => keep(owner.id, { value })} onComment={(text) => keep(owner.id, { comment: text })}
-          onDone={() => void finishCard(owner.id, drafts[owner.id])} doneLabel={item.mark && owner.card.type !== 'own_words' ? tr('coach.activity.continue', 'Continue') : undefined} />
+          onDone={() => void finishCard(owner.id, drafts[owner.id])} doneLabel={item.mark && owner.card.type !== 'own_words' ? tr('coach.activity.continue', 'Continue') : undefined} /></div>
       })}
-      {canPlay && last?.kind === 'coach' ? <LineActions failed={!!last.failed} more={!!last.more} busy={busy} onRetry={() => void act({ action: 'retry' })} onSkip={() => void act({ action: 'skip' })}
+      {reveal.typing ? <div key={reveal.typing.id} data-thread-item={reveal.typing.id}><CoachLine className="mr-10 w-fit max-w-[85%] text-[17px] leading-[23px]">
+        <span aria-hidden="true">{reveal.typing.text}</span><span className="sr-only">{reveal.typing.full}</span></CoachLine></div> : null}
+      {canPlay && !reveal.revealing && last?.kind === 'coach' ? <LineActions failed={!!last.failed} more={!!last.more} busy={busy} onRetry={() => void act({ action: 'retry' })} onSkip={() => void act({ action: 'skip' })}
         onMore={() => void act({ action: 'say', text: tr('coach.activity.tell_me_more', 'Tell me more') })} onBack={() => void act({ action: 'back' })} /> : null}
       {busy ? <p className="text-[13px] text-muted-foreground" role="status">{tr('coach.activity.coach_is_thinking', 'Coach is thinking…')}</p> : null}
       <div ref={end} />
+      <div ref={room} aria-hidden="true" />
     </div>
     {canPlay ? <div className="space-y-2 px-4 pb-4 md:px-6">
-      {beat?.kind === 'teach' && beat.quick_replies.length ? <div className="flex flex-wrap gap-2" role="group" aria-label={tr('coach.follow_ups', 'Things you could say next')}>
+      {!reveal.revealing && beat?.kind === 'teach' && beat.quick_replies.length ? <div className="flex flex-wrap gap-2" role="group" aria-label={tr('coach.follow_ups', 'Things you could say next')}>
         {beat.quick_replies.map((reply) => <CoachFollowUpChip key={reply.label} label={reply.label} onClick={() => void act(reply.moves_on ? { action: 'next', text: reply.label } : { action: 'say', text: reply.label })} />)}
       </div> : null}
-      {beat?.kind === 'teach' && !beat.quick_replies.some((reply) => reply.moves_on) ? <div className="flex flex-wrap gap-2">
+      {!reveal.revealing && beat?.kind === 'teach' && !beat.quick_replies.some((reply) => reply.moves_on) ? <div className="flex flex-wrap gap-2">
         <CoachFollowUpChip label={tr('coach.activity.keep_going', 'Keep going')} onClick={() => void act({ action: 'next' })} />
       </div> : null}
       <CoachReplyBar onSend={(text) => void act({ action: 'say', text })} placeholder={chatPlaceholder(beat)} disabled={busy} onTyping={setTyping} />

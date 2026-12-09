@@ -1,7 +1,8 @@
 """GS-1 Welcome on the coach activity engine (DEV-289, Henry 2026-12-08), named after the rule each test proves.
 
-Welcome is the sign-up chat with Coach, played as one coach activity thread outside any plan. It ends on the first
-phase with nothing assumed, and every starter plan opens with a Welcome step that is already done for anyone welcomed.
+Welcome is the sign-up chat with Coach, played as one coach activity thread outside any plan. The current phase and
+the first plan come down as cards of their own, one at a time, with nothing assumed, and moments between them say
+why. Every starter plan opens with a Welcome step that is already done for anyone welcomed.
 """
 
 import asyncio
@@ -15,9 +16,11 @@ from src.db.goals import Goal, GoalStep, StepProgress
 from src.db.users import User
 from src.services.coach import activity_turns as turns
 from src.services.coach import welcome
-from src.services.coach.welcome import WelcomeAction, WelcomeFinish
+from src.services.coach.welcome import WelcomeAction
 from src.tests.test_goals import ADMIN, LEARNER, OTHER, _user
 from src.tests.test_gs1_coach_onboarding import _all_starters, _phases, _session
+
+ORDER = ["name", "about_phases", "phase", "phase_card", "about_goals", "goal", "plan_card", "all_set"]
 
 
 def _act(db, user_id: int, action: str, **fields) -> dict:
@@ -37,18 +40,31 @@ def _beat(view: dict, beat_id: str) -> dict:
     return next(beat for beat in view["script"]["beats"] if beat["id"] == beat_id)
 
 
-def _welcomed(db, user_id: int, phase: str = "High school, at school or home", goal: str = "Get my first job") -> dict:
+def _at(view: dict) -> str:
+    return view["script"]["beats"][view["state"]["at"]]["id"]
+
+
+def _keep_phase(db, user_id: int, **changes) -> dict:
+    """Looks good on the phase card, with any changes."""
+    suggested = welcome.view(db, _user(user_id))["cards"]["phase"]
+    value = {key: suggested[key] for key in ("title", "starts", "months", "activity")}
+    return _answer(db, user_id, "phase_card", {**value, **changes})
+
+
+def _welcomed(db, user_id: int, phase: str = "High school, at school or home", goal: str = "Get my first job", plan_goal: str | None = None) -> dict:
     _act(db, user_id, "start")
     _answer(db, user_id, "name", "Mo")
+    _act(db, user_id, "next")
     _answer(db, user_id, "phase", phase)
-    return _answer(db, user_id, "goal", goal)
+    _keep_phase(db, user_id)
+    _act(db, user_id, "next")
+    _answer(db, user_id, "goal", goal)
+    _answer(db, user_id, "plan_card", {"goal": plan_goal})
+    return _act(db, user_id, "next")
 
 
-def _finish(db, user_id: int, **changes) -> dict:
-    view = welcome.view(db, _user(user_id))
-    phase = view["ending"]["phase"]
-    body = {"phase_title": phase["title"], "starts": phase["starts"], "months": phase["months"], "activity": phase["activity"], **changes}
-    return welcome.finish(db, _user(user_id), WelcomeFinish(**body))
+def _finish(db, user_id: int) -> dict:
+    return welcome.finish(db, _user(user_id))
 
 
 def _welcome_step_status(db, goal_uuid: str) -> str:
@@ -73,15 +89,41 @@ def _welcome_starters(db) -> None:
 def test_ch01_ch02_welcome_is_one_coach_thread_asking_name_then_phase_then_goal():
     with _session() as db:
         view = _act(db, LEARNER, "start")
-        assert [beat["id"] for beat in view["script"]["beats"]] == ["name", "phase", "goal"]
+        assert [beat["id"] for beat in view["script"]["beats"]] == ORDER
         assert _cards(view) == ["name"] and view["goal"]["goal_uuid"] == ""  # outside any plan
         view = _answer(db, LEARNER, "name", "Mo")
+        # A moment says what a phase is and why it comes first.
+        assert _at(view) == "about_phases" and _beat(view, "about_phases")["heading"] == "Nice to meet you, Mo!"
+        assert "chapter of your life" in _beat(view, "about_phases")["says"]
+        view = _act(db, LEARNER, "next")
         assert _cards(view) == ["name", "phase"]
-        assert any(item.get("text") == "Nice to meet you, Mo! Where are you at right now?" for item in view["state"]["thread"])
         view = _answer(db, LEARNER, "phase", "Working")
-        assert _cards(view)[-1] == "goal"
+        assert _cards(view)[-1] == "phase_card"
+        assert any(item.get("text", "").startswith("Working, got it.") for item in view["state"]["thread"])
         # The thread keeps everything said so far, to scroll back through.
         assert [item["kind"] for item in view["state"]["thread"]].count("card") == 3
+
+
+def test_gs1_the_phase_card_comes_after_the_phase_question_and_the_plan_card_after_the_goal_one():
+    with _session() as db:
+        _all_starters(db)
+        _act(db, LEARNER, "start")
+        _answer(db, LEARNER, "name", "Mo")
+        _act(db, LEARNER, "next")
+        view = _answer(db, LEARNER, "phase", "College or training")
+        assert _at(view) == "phase_card" and view["cards"]["plan"] is None
+        assert _beat(view, "phase_card")["card"]["type"] == "host"
+        view = _keep_phase(db, LEARNER)
+        assert _at(view) == "about_goals" and _beat(view, "about_goals")["heading"] == "Your phase is set"
+        _act(db, LEARNER, "next")
+        view = _answer(db, LEARNER, "goal", "Land an internship")
+        assert _at(view) == "plan_card" and _cards(view)[-1] == "plan_card"
+        plan = view["cards"]["plan"]
+        assert plan["plan"] == "l" and plan["plan_preview"]["template_uuid"] == "starter_plan_l"
+        assert [item["key"] for item in plan["other_goals"]] == ["major", "internship", "pay", "finish", "job"]
+        view = _answer(db, LEARNER, "plan_card", {"goal": None})
+        assert _at(view) == "all_set" and _beat(view, "all_set")["button"] == "Show me my phase"
+        assert _act(db, LEARNER, "next")["state"]["finished"]
 
 
 def test_ch03_the_name_question_offers_the_account_names_and_takes_a_typed_one():
@@ -101,6 +143,7 @@ def test_ch05_the_goal_choices_follow_the_phase_given_with_not_sure_yet():
     with _session() as db:
         _act(db, LEARNER, "start")
         _answer(db, LEARNER, "name", "Mo")
+        _act(db, LEARNER, "next")
         view = _answer(db, LEARNER, "phase", "College or training")
         assert _beat(view, "goal")["card"]["choices"] == ["Pick my major or program", "Land an internship", "Pay for school", "Stay on track to finish",
                                                            "Get a job after school", "Not sure yet"]
@@ -127,43 +170,86 @@ def test_ch07_each_question_can_be_skipped_and_uses_its_default():
     with _session() as db:
         _all_starters(db)
         _act(db, LEARNER, "start")
-        for _ in range(3):
-            view = _act(db, LEARNER, "pass")
-        assert view["state"]["finished"] and view["state"]["answers"] == {}
-        assert view["ending"]["phase"]["title"] == "Getting started" and view["ending"]["plan"] == "f"
-        assert view["ending"]["plan_preview"]["template_uuid"] == "starter_plan_f"
+        _act(db, LEARNER, "pass")
+        _act(db, LEARNER, "next")
+        view = _act(db, LEARNER, "pass")
+        assert view["cards"]["phase"]["title"] == "Getting started"
+        # The phase card is never skipped: it is shown to keep or change.
+        with pytest.raises(HTTPException) as skipped:
+            _act(db, LEARNER, "pass")
+        assert skipped.value.status_code == 409
+        _keep_phase(db, LEARNER)
+        _act(db, LEARNER, "next")
+        view = _act(db, LEARNER, "pass")
+        assert view["cards"]["plan"]["plan"] == "f" and view["cards"]["plan"]["plan_preview"]["template_uuid"] == "starter_plan_f"
+        assert set(view["state"]["answers"]) == {"phase_card"}
 
 
 def test_gs1_nothing_about_the_first_phase_is_assumed_it_is_shown_to_keep_or_change():
     with _session() as db:
         _all_starters(db)
-        view = _welcomed(db, LEARNER)
-        phase = view["ending"]["phase"]
-        assert set(phase) == {"title", "starts", "months", "activity"}
+        _act(db, LEARNER, "start")
+        _answer(db, LEARNER, "name", "Mo")
+        _act(db, LEARNER, "next")
+        view = _answer(db, LEARNER, "phase", "High school, at school or home")
+        phase = view["cards"]["phase"]
+        assert set(phase) == {"title", "starts", "months", "activity", "phase_key"}
         assert phase["title"] == "High school" and phase["activity"] == {"kind": "learning", "level": "high"}
-        result = _finish(db, LEARNER, phase_title="Junior year", starts="2026-08", months=10, activity=None)
+        _keep_phase(db, LEARNER, title="Junior year", starts="2026-08", months=10, activity=None)
+        _act(db, LEARNER, "next")
+        _answer(db, LEARNER, "goal", "Get my first job")
+        _answer(db, LEARNER, "plan_card", {"goal": None})
+        _act(db, LEARNER, "next")
+        result = _finish(db, LEARNER)
         saved = _phases(db, LEARNER)[0]
         assert (saved["title"], saved["starts"], saved["months"], saved["activities"]) == ("Junior year", "2026-08", 10, [])
-        assert result["goal_uuid"] and saved["goals"] == [result["goal_uuid"]]
+        assert result["goal_uuid"] and saved["goals"] == [result["goal_uuid"]] and result["phase_id"] == saved["id"]
 
 
-def test_gs1_change_something_goes_back_to_the_questions_with_the_answers_kept():
+def test_gs1_the_plan_card_swaps_for_another_of_the_phases_plans_and_nothing_else():
     with _session() as db:
         _all_starters(db)
-        _welcomed(db, LEARNER)
-        view = _act(db, LEARNER, "reopen")
-        assert not view["state"]["finished"] and view["state"]["answers"]["goal"] == "Get my first job" and view["ending"] is None
-        view = _answer(db, LEARNER, "goal", "Pay for college")
-        assert view["ending"]["plan"] == "h"
+        _welcomed(db, LEARNER, plan_goal="pay")
+        assert _finish(db, LEARNER)["plan"] == "h"
+    with _session() as db:
+        _act(db, LEARNER, "start")
+        _answer(db, LEARNER, "name", "Mo")
+        _act(db, LEARNER, "next")
+        _answer(db, LEARNER, "phase", "Working")
+        with pytest.raises(HTTPException) as odd:
+            _act(db, LEARNER, "answer", beat_id="phase_card", value={"title": "", "starts": "2026-13", "months": 0})
+        assert odd.value.status_code == 422
+        _keep_phase(db, LEARNER)
+        _act(db, LEARNER, "next")
+        _answer(db, LEARNER, "goal", "Change careers")
+        with pytest.raises(HTTPException) as other:
+            _act(db, LEARNER, "answer", beat_id="plan_card", value={"goal": "major"})  # a college goal, not a working one
+        assert other.value.status_code == 422
 
 
-def test_ch07_skip_the_rest_and_finish_goes_straight_to_the_ending():
+def test_ch07_skip_the_rest_and_finish_still_shows_the_phase_and_plan_cards():
     with _session() as db:
         _all_starters(db)
         _act(db, LEARNER, "start")
         _answer(db, LEARNER, "name", "Mo")
         view = _act(db, LEARNER, "wrap")
-        assert view["state"]["finished"] and view["ending"]["phase"]["title"] == "Getting started"
+        assert _at(view) == "phase_card" and not view["state"]["finished"]
+        assert view["cards"]["phase"]["title"] == "Getting started"
+        _keep_phase(db, LEARNER)
+        view = _act(db, LEARNER, "wrap")
+        assert _at(view) == "plan_card"
+        _answer(db, LEARNER, "plan_card", {"goal": None})
+        assert _act(db, LEARNER, "wrap")["state"]["finished"]
+        assert _finish(db, LEARNER)["phase_title"] == "Getting started"
+
+
+def test_gs1_finishing_needs_both_cards_kept():
+    with _session() as db:
+        _all_starters(db)
+        _act(db, LEARNER, "start")
+        with pytest.raises(HTTPException) as early:
+            _finish(db, LEARNER)
+        assert early.value.status_code == 409 and _phases(db, LEARNER) == []
 
 
 def test_gs1_welcome_runs_once():
@@ -215,7 +301,7 @@ def test_gs1_a_learner_reads_and_plays_only_their_own_welcome():
     with _session() as db:
         _welcomed(db, LEARNER)
         theirs = welcome.view(db, _user(OTHER))
-        assert theirs["state"] is None and theirs["ending"] is None
+        assert theirs["state"] is None and theirs["cards"] == {"phase": None, "plan": None}
         _act(db, OTHER, "start")
         assert welcome.view(db, _user(LEARNER))["state"]["answers"]["name"] == "Mo"
 
@@ -232,7 +318,7 @@ def test_gs1_welcome_needs_the_signed_in_learner():
         with TestClient(app) as client:
             assert client.get("/onboarding/welcome").status_code == 401
             assert client.post("/onboarding/welcome", json={"action": "start"}).status_code == 401
-            assert client.post("/onboarding/welcome/finish", json={"phase_title": "X", "starts": "2026-01", "months": 12}).status_code == 401
+            assert client.post("/onboarding/welcome/finish").status_code == 401
         assert _phases(db, LEARNER) == [] and db.exec(select(Goal)).all() == []
 
 
