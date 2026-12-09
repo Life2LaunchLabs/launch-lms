@@ -21,14 +21,16 @@ def test_pn70_there_are_16_starter_plans_one_per_letter_on_the_starter_plans_pag
     assert all(plan["icon"] in GOAL_ICONS for plan in plans)
 
 
-def test_pn73_each_is_two_stages_opening_with_welcome_then_the_profiler_five_or_six_steps_after_welcome_ending_with_whats_next():
+def test_pn73_each_is_two_stages_opening_with_welcome_then_the_profiler_and_ending_on_its_last_real_step():
     for plan in starter_plans.plans():
         assert len(plan["document"]["stages"]) == 2, plan["letter"]
         steps = _steps(plan)
         assert steps[0]["config"] == {"builtin": "welcome"}  # Henry 2026-12-08: the sign-up chat is every starter plan's first step
-        assert 5 <= len(steps[1:]) <= 6, plan["letter"]
+        assert 4 <= len(steps[1:]) <= 5, plan["letter"]  # five or six, less the dropped What's next
         assert steps[1]["config"] == {"builtin": "pathway_profiler"}
-        assert steps[-1]["key"] == "whats_next"
+        # Review round 1 (Product lead, 2026-12-09): no What's next step; each ends on its last real step.
+        assert all(step["key"] != "whats_next" and step["title"] != "What's next" for step in steps), plan["letter"]
+        assert steps[-1]["type"] != "activity" or steps[-1]["config"].get("builtin"), plan["letter"]
         assert len({step["key"] for step in steps}) == len(steps), plan["letter"]
 
 
@@ -67,3 +69,52 @@ def test_pn77_seeding_makes_16_unpublished_drafts_in_the_owner_org_and_never_ove
         assert [t.template_uuid for t in again] == ["starter_plan_p"]
         assert db.exec(select(GoalTemplate).where(GoalTemplate.template_uuid == "starter_plan_a")).one().title == "Edited by a platform admin"
         assert len(db.exec(select(GoalTemplate).where(GoalTemplate.template_uuid.startswith("starter_plan_"))).all()) == 16  # type: ignore[union-attr]
+
+
+def _seeded_with_whats_next(db, letter: str) -> GoalTemplate:
+    """A starter draft as the first seed left it: What's next last, no drop marker."""
+    template = db.exec(select(GoalTemplate).where(GoalTemplate.template_uuid == f"starter_plan_{letter}")).one()
+    document = dict(template.document)
+    stages = [dict(stage) for stage in document["stages"]]
+    stages[-1]["steps"] = [*stages[-1]["steps"], {"key": "whats_next", "type": "activity", "title": "What's next", "description": "", "config": {}}]
+    templates._store(db, template, templates._validated(db, template, {**document, "stages": stages}))
+    template.draft = {key: value for key, value in template.draft.items() if key != starter_plans.WHATS_NEXT_DROPPED}
+    db.add(template)
+    db.commit()
+    return template
+
+
+def _keys(template: GoalTemplate) -> list[str]:
+    return [step["key"] for stage in template.document["stages"] for step in stage["steps"]]
+
+
+def test_pn73_startup_takes_whats_next_out_of_unpublished_drafts_seeded_with_it_once():
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        template = _seeded_with_whats_next(db, "a")
+        placeholder = next(step["config"]["activity_uuid"] for stage in template.document["stages"] for step in stage["steps"] if step["key"] == "whats_next")
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert "whats_next" not in _keys(template)
+        assert _keys(template)[-1] == "save_two"
+        assert db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == placeholder)).first() is None
+        # Once: an admin who adds a step called What's next back keeps it.
+        _seeded_with_whats_next(db, "a")
+        template.draft = {**template.draft, starter_plans.WHATS_NEXT_DROPPED: True}
+        db.add(template)
+        db.commit()
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert _keys(template)[-1] == "whats_next"
+
+
+def test_pn77_startup_never_changes_a_published_starter_plan():
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        template = _seeded_with_whats_next(db, "b")
+        template.published_version_id = 1  # As if the Product lead had published it: only an admin edit changes it.
+        db.add(template)
+        db.commit()
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert _keys(template)[-1] == "whats_next"
