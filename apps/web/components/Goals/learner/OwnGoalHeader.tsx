@@ -7,12 +7,13 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { CalendarBlank, CaretRight, Check, DotsThree, Plus, Sparkle, X } from '@phosphor-icons/react'
 import { PLAN_HEADER_BUTTON } from '@components/Plans/parts/PlanHeader'
 import { PLAN_PALETTES, planPalette, planVars } from '@components/Goals/planColors'
-import { useGoalChat } from '@components/Goals/chat/GoalChat'
+import { GoalChatChip, useGoalChat } from '@components/Goals/chat/GoalChat'
+import { goalsApi, goalUrl, isGoalsKey } from '@services/goals/goals'
+import { swrFetcher } from '@services/utils/ts/requests'
 import { useGoalEditing } from '@components/Goals/edit/GoalEditing'
 import GoalShareDialog from '@components/Goals/share/GoalShareDialog'
 import { useGoalMutation } from '@components/Goals/useGoalActions'
 import { getUriWithOrg } from '@services/config/config'
-import { goalsApi, isGoalsKey } from '@services/goals/goals'
 import { goalLifecycleApi } from '@services/goals/lifecycle'
 import { lifeApi, lifeUrl } from '@services/life/life'
 import { can, type Goal } from '@services/goals/types'
@@ -118,7 +119,6 @@ export function GoalOptionsButton({ goal, token, orgslug, color, setColor, onBac
   const [shareOpen, setShareOpen] = React.useState(false)
   const [showing, setShowing] = React.useState<'color' | 'move' | null>(null)
   const editing = useGoalEditing()
-  const chat = useGoalChat()
   const { mutate } = useSWRConfig()
   React.useEffect(() => { setOpen(false); setShareOpen(false) }, [goal.goal_uuid])
   React.useEffect(() => { if (!open) setShowing(null) }, [open])
@@ -152,7 +152,6 @@ export function GoalOptionsButton({ goal, token, orgslug, color, setColor, onBac
           </div>
           <div className="flex flex-col">
             {can(goal, 'manage_collaborators') || can(goal, 'request_collaborators') ? <Line title={tr('goals.own_goal.share', 'Share with someone')} detail={tr('goals.own_goal.share_detail', 'Let a friend, parent or counselor follow along')} onClick={() => { close(); setShareOpen(true) }} /> : null}
-            {chat && chat.chat.count ? <Line title={tr('goals.goal_chat.chat', 'Chat')} detail={tr('goals.own_goal.chat_detail', '{{count}} messages about this goal', { count: chat.chat.count })} onClick={() => { close(); chat.open(null) }} /> : null}
             {setColor ? <>
               <Line title={tr('goals.own_goal.color', 'Color')} detail={palette.label} expanded={showing === 'color'} onClick={() => setShowing(showing === 'color' ? null : 'color')}
                 end={<span aria-hidden="true" className="size-7 shrink-0 rounded-full" style={{ background: palette.face }} />} />
@@ -189,4 +188,13 @@ export function CoachWorking({ onEnd }: { onEnd: () => void }) {
     <Sparkle size={14} weight="fill" aria-hidden="true" className="animate-pulse text-[var(--plan-accent)] motion-reduce:animate-none" />{tr('goals.goal_header_actions.coach_is_working_with_you', 'Coach is working with you')}
     <button type="button" onClick={onEnd} aria-label={tr('goals.goal_header_actions.end_coach_s_session', 'End Coach’s session')} className="ml-1 grid h-7 w-7 place-items-center rounded-lg bg-muted hover:bg-raised"><X size={13} aria-hidden="true" /></button>
   </p>
+}
+
+/** The goal's Chat, under the header, once someone else follows the goal or it has messages: shared goals keep their chat in reach. */
+export function OwnGoalChat({ goal, token }: { goal: Goal; token?: string }) {
+  const chat = useGoalChat()
+  const { data } = useSWR<{ collaborators: Array<{ is_subject: boolean }> }>(token ? goalUrl(goal.goal_uuid, '/people') : null, (url: string) => swrFetcher(url, token))
+  const shared = (data?.collaborators || []).some((person) => !person.is_subject)
+  if (!chat || !(shared || chat.chat.count)) return null
+  return <div className="flex"><GoalChatChip className="flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-bold text-foreground transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" /></div>
 }

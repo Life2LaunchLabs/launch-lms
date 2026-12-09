@@ -27,7 +27,7 @@ import { swrFetcher } from '@services/utils/ts/requests'
 import { planJoiningApi, type HandedPlan } from '@services/goals/planJoining'
 import GoalPath from './GoalPath'
 import GoalHeaderActions from './GoalHeaderActions'
-import { CoachWorking, GoalDetailChips, GoalNameField, GoalOptionsButton, ownGoalHeader } from './OwnGoalHeader'
+import { CoachWorking, GoalDetailChips, GoalNameField, GoalOptionsButton, OwnGoalChat, ownGoalHeader } from './OwnGoalHeader'
 import { goalSource, summaryHeader, type HeaderGoal } from './GoalHeader'
 import { phaseOfGoal } from './phases'
 import { GoalPathSkeleton } from './GoalStepRow'
@@ -247,6 +247,7 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
           {/* Why the goal matters, the learner's own words from setting it up, stays in view under the header. */}
           {header?.description && !own ? <p className="line-clamp-2 px-1 text-sm text-muted-foreground">{header.organization ? <Tx text={header.description} /> : header.description}</p> : null}
           {own && coach.session ? <CoachWorking onEnd={() => void coach.end()} /> : null}
+          {own ? <OwnGoalChat goal={own} token={token} /> : null}
           {goal && !celebrating && !own ? <GoalHeaderActions onPage orgslug={orgslug} goal={goal} badge={badge} token={token} onBack={clear} coachWorking={Boolean(coach.session)} onEndCoach={() => void coach.end()}
             onPlanWithCoach={coach.available && goal.ownership === 'personal' && can(goal, 'delete_plan') && can(goal, 'edit_structure') && !coach.session ? () => void coach.start() : undefined} /> : null}
           {/* A learner's own one-checklist goal has no Coach bar; Coach's first look still runs, once it has a name, for its ideas. */}

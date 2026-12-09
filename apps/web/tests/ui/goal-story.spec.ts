@@ -16,6 +16,11 @@ test('goal.story: finishing a goal opens its story, which ends on the medal and 
   const title = `Story practice ${Date.now().toString(36).slice(-6)}`
   const { goalUuid } = await launchGoal(page, title)
 
+  // A goal of their own shows Finish once it has a step (New goal round 1).
+  const addStep = page.getByRole('textbox', { name: 'Add a step' })
+  await addStep.fill('Pick a first thing to do')
+  await addStep.press('Enter')
+  await expect(page.locator('[data-step-shell]').filter({ hasText: 'Pick a first thing to do' })).toBeVisible()
   // Finish is the goal's last section, locked until its steps are done; a learner can still finish early from its menu.
   const finish = page.getByRole('region', { name: 'Finish' })
   await expect(finish.getByRole('button', { name: 'Claim victory' })).toBeDisabled()

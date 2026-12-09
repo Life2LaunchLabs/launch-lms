@@ -41,7 +41,8 @@ test('goal.coach-notes: a check-in leaves a note on the goal that runs from the 
   await expect(page.getByText('Coach is working with you')).toBeVisible()
   await expect(note).toHaveCount(0)
   if (testInfo.project.name.includes('phone')) await page.getByRole('button', { name: 'Show the page', exact: true }).click()
-  await expect(page.getByRole('button', { name: /^Coach checks in weekly/ })).toBeVisible()
+  // A goal of their own with one checklist shows Coach's bar only while Coach has a note (New goal round 1).
+  await expect(bar).toHaveCount(0)
 
   expect(browserErrors, `Browser errors:\n${browserErrors.join('\n')}`).toEqual([])
 })

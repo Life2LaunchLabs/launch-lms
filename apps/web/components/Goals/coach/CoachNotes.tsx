@@ -64,14 +64,15 @@ function useFirstLook(goalUuid: string, data: GoalCoachNotes | undefined, orgId:
  */
 export function GoalCoachBar({ goalUuid, token, quiet = false }: {
   goalUuid: string; token?: string
-  /** Only Coach's first look, with no bar: a learner's own goal shows its suggested steps as ideas instead (New goal round 1). */
+  /** Only when Coach has a note: a learner's own one-checklist goal drops the first-look and check-in line, and shows
+   * Coach's suggested steps as ideas instead (New goal round 1). The first look still runs. */
   quiet?: boolean
 }) {
   const hub = useHub()
   const org = useOrg() as { id?: number } | null
   const { data, mutate: refresh } = useGoalCoachNotes(goalUuid, token)
   const looking = useFirstLook(goalUuid, data, org?.id, token, refresh)
-  if (!data || quiet) return null
+  if (!data || (quiet && !(data.notes || []).length)) return null
   const notes = data.notes || []
   const line = looking && !notes.length ? tr('lit.coach_notes.coach_is_taking_a_first', 'Coach is taking a first look…') : notes.length ? notes[0].title : checkInLine(data)
   return <button type="button" onClick={() => hub?.open()} disabled={!hub} aria-label={notes.length ? tr('goals.coach_notes.coach_has_value_line', 'Coach has {{value}}: {{line}}', { value: notes.length === 1 ? 'a note' : `${notes.length} notes`, line }) : line}
