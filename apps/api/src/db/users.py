@@ -64,7 +64,7 @@ class UserRead(UserBase):
 # its Google sign-in state (PF-3), the Coach tips they dismissed (CH-24), what's hard about planning for them (PN-81)
 # and their Welcome chat with Coach (GS-1).
 # Other people never see them.
-PRIVATE_DETAILS = ("accessibility", "email_notifications", "phone", "google_sign_in", "coach_tips", "planning_worries", "welcome")
+PRIVATE_DETAILS = ("accessibility", "email_notifications", "phone", "google_sign_in", "coach_tips", "planning_worries", "welcome", "goal_setup")
 
 
 class UserReadPublic(UserBase):

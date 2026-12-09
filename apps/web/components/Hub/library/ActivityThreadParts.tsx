@@ -1,6 +1,6 @@
 'use client'
 
-import { ChatCircleText, Check, Image as ImageIcon, X } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, ChatCircleText, Check, Image as ImageIcon, X } from '@phosphor-icons/react'
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { tr } from '@/lib/tr'
 import { CoachFace } from './CoachFace'
@@ -94,8 +94,9 @@ export function GalleryButton({ count, thumb = 'question', pictureSrc, onOpen }:
 export type GalleryCard = { id: string; coachLine: string; emote?: CoachEmote; content: ReactNode; onChange?: () => void }
 
 /**
- * The card gallery (D-31): every card so far, newest first, each with what Coach said with it. Answered questions
- * offer Change. Swipe, the dots or the arrow keys move between cards; `index` 0 is the newest.
+ * The card gallery (D-31): every card so far, newest first. Coach's message for the card sits on top and changes with
+ * it, and the card itself sits under it with no frame of its own. Answered questions offer Change. The arrows, the
+ * dots, a swipe or the arrow keys move between cards; `index` 0 is the newest.
  */
 export function CardGallery({ cards, index, onIndexChange, onClose }: {
   cards: GalleryCard[]
@@ -120,31 +121,32 @@ export function CardGallery({ cards, index, onIndexChange, onClose }: {
     if (Math.abs(moved) > 40) go(moved > 0 ? index + 1 : index - 1)
   }
   if (!card) return null
+  const arrow = 'grid size-11 shrink-0 place-items-center rounded-full border-2 border-border bg-card text-foreground transition-colors hover:border-brand/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-30'
   return <section aria-label={tr('coach.activity.your_cards', 'Your cards')} aria-roledescription="carousel" onKeyDown={keys} tabIndex={-1} className="flex flex-col outline-none" data-card-gallery>
-    <header className="flex items-center gap-3 px-5 pb-3 pt-2">
+    <header className="flex items-center gap-3 px-5 pb-4 pt-2">
       <h2 className="min-w-0 flex-1 text-[22px] font-extrabold tracking-[-0.02em]">{tr('coach.activity.your_cards', 'Your cards')}</h2>
       <span className="text-[15px] text-muted-foreground" aria-live="polite">{tr('coach.activity.card_position', '{{position}} of {{count}}', { position, count: cards.length })}</span>
       {onClose ? <button type="button" onClick={onClose} aria-label={tr('coach.activity.close_gallery', 'Close your cards')} className="-mr-1 rounded-full p-1 hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-brand"><X size={22} weight="bold" aria-hidden="true" /></button> : null}
     </header>
-    <div className="relative mx-5 touch-pan-y select-none" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null }}>
-      {index < cards.length - 1 ? <span aria-hidden="true" className="absolute inset-x-3 -bottom-4 top-4 rounded-[20px] border border-border bg-card" /> : null}
-      {index < cards.length - 2 ? <span aria-hidden="true" className="absolute inset-x-6 -bottom-6 top-6 -z-10 rounded-[20px] border border-border bg-card" /> : null}
-      <article aria-roledescription="slide" aria-label={tr('coach.activity.card_position', '{{position}} of {{count}}', { position, count: cards.length })} className="relative rounded-[20px] border border-border bg-card p-4 shadow-[0_6px_16px_rgba(0,0,0,0.08)]">
-        <div className="flex items-start gap-2.5">
-          <CoachFace emote={card.emote || 'idle'} size={30} />
-          <CoachLine className="flex-1 text-[16px] leading-[22px]">{card.coachLine}</CoachLine>
-        </div>
-        <div className="mt-4">{card.content}</div>
-        {card.onChange ? <button type="button" onClick={card.onChange} className={`${pushButton} mt-4 w-full border-border bg-card text-foreground hover:bg-foreground/[0.04]`}>{tr('coach.activity.change', 'Change')}</button> : null}
-      </article>
+    <article key={card.id} aria-roledescription="slide" aria-label={tr('coach.activity.card_position', '{{position}} of {{count}}', { position, count: cards.length })}
+      className="mx-5 touch-pan-y select-none motion-safe:animate-[plan-rise_.22s_ease-out_both]" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null }}>
+      <div className="flex items-start gap-2.5">
+        <CoachFace emote={card.emote || 'idle'} size={40} />
+        <CoachLine className="flex-1 text-[17px] leading-[23px]">{card.coachLine}</CoachLine>
+      </div>
+      <div className="mt-4">{card.content}</div>
+      {card.onChange ? <button type="button" onClick={card.onChange} className={`${pushButton} mt-4 w-full border-border bg-card text-foreground hover:bg-foreground/[0.04]`}>{tr('coach.activity.change', 'Change')}</button> : null}
+    </article>
+    <div className="mt-8 flex items-center justify-center gap-4 px-5">
+      <button type="button" onClick={() => go(index + 1)} disabled={index >= cards.length - 1} aria-label={tr('coach.activity.earlier_card', 'Earlier card')} className={arrow}><CaretLeft size={20} weight="bold" aria-hidden="true" /></button>
+      <div className="flex justify-center gap-1.5" role="group" aria-label={tr('coach.activity.choose_card', 'Choose a card')}>
+        {[...cards].reverse().map((item, order) => {
+          const at = cards.length - 1 - order
+          return <button key={item.id} type="button" onClick={() => go(at)} aria-label={tr('coach.activity.card_position', '{{position}} of {{count}}', { position: order + 1, count: cards.length })} aria-current={at === index ? 'true' : undefined}
+            className={`h-1.5 rounded-full transition-all ${at === index ? 'w-5 bg-brand' : 'w-1.5 bg-muted-foreground/40 hover:bg-muted-foreground/70'}`} />
+        })}
+      </div>
+      <button type="button" onClick={() => go(index - 1)} disabled={index <= 0} aria-label={tr('coach.activity.later_card', 'Later card')} className={arrow}><CaretRight size={20} weight="bold" aria-hidden="true" /></button>
     </div>
-    <div className="mt-10 flex justify-center gap-1.5" role="group" aria-label={tr('coach.activity.choose_card', 'Choose a card')}>
-      {[...cards].reverse().map((item, order) => {
-        const at = cards.length - 1 - order
-        return <button key={item.id} type="button" onClick={() => go(at)} aria-label={tr('coach.activity.card_position', '{{position}} of {{count}}', { position: order + 1, count: cards.length })} aria-current={at === index ? 'true' : undefined}
-          className={`h-1.5 rounded-full transition-all ${at === index ? 'w-5 bg-brand' : 'w-1.5 bg-muted-foreground/40 hover:bg-muted-foreground/70'}`} />
-      })}
-    </div>
-    <p className="mt-3 text-center text-[13px] text-muted-foreground">{tr('coach.activity.swipe_for_earlier', 'Swipe for earlier cards')}</p>
   </section>
 }

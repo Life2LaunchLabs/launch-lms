@@ -76,6 +76,6 @@ async def api_welcome_act(payload: welcome.WelcomeAction, db: Session = Depends(
 
 
 @router.post("/welcome/finish")
-def api_welcome_finish(payload: welcome.WelcomeFinish, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
+def api_welcome_finish(db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
     """Make the first phase as the learner kept or changed it, with its starter plan. Runs once."""
-    return welcome.finish(db, _learner(user), payload)
+    return welcome.finish(db, _learner(user))

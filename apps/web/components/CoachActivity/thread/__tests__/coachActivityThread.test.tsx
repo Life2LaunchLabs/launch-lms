@@ -94,3 +94,13 @@ describe('CH-80, CH-81 a card filled from the chat', () => {
     expect(html).not.toContain('>Done<')
   })
 })
+
+describe('a new turn comes to the top of the thread (Henry, 2026-12-08)', () => {
+  test('it starts at what the learner said, else at Coach’s first new line', () => {
+    const { anchorOf } = require('../useThreadReveal') as typeof import('../useThreadReveal')
+    expect(anchorOf(thread, 4)).toBe('t5')  // they asked, so their message leads the turn
+    expect(anchorOf(thread, 2)).toBe('t3')  // a card's Done: Coach's next line goes to the top
+    expect(anchorOf(thread, 6)).toBe('t7')
+    expect(anchorOf(thread, 7)).toBe(undefined)
+  })
+})
