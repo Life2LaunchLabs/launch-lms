@@ -1,6 +1,6 @@
 """Platform › Coach: the coaching policy, its releases, tests, provider keys, playbooks, routines and conversation starters."""
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from sqlmodel import Session
 
 from src.core.events.database import get_db_session
@@ -9,7 +9,7 @@ from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.security.superadmin import require_superadmin
 from src.services import hub_launch
-from src.services.coach import avatars, keys, policy, releases, reports, scenarios
+from src.services.coach import avatar_kit, avatars, keys, policy, releases, reports, scenarios
 from src.services.hub_launch import Audience, HubLaunchCardsUpdate
 
 router = APIRouter(dependencies=[Depends(require_superadmin)])
@@ -160,13 +160,28 @@ def rename_coach_avatar_set(set_uuid: str, payload: CoachAvatarSetCreate, db_ses
 
 
 @router.put("/avatar-sets/{set_uuid}/images/{emote}")
-async def upload_coach_avatar_image(set_uuid: str, emote: str, image: UploadFile = File(...), db_session: Session = Depends(get_db_session)):
-    return await avatars.upload_image(db_session, set_uuid, emote, image)
+async def upload_coach_avatar_image(set_uuid: str, emote: str, image: UploadFile = File(...), style: str = "dark", db_session: Session = Depends(get_db_session)):
+    return await avatars.upload_image(db_session, set_uuid, emote, image, style)
+
+
+@router.post("/avatar-sets/{set_uuid}/kit")
+async def upload_coach_avatar_kit(set_uuid: str, files: list[UploadFile] = File(...), paths: list[str] = Form(default=[]), db_session: Session = Depends(get_db_session)):
+    """A whole kit at once (DEV-352): loose files, a folder (``paths`` carries each file's folder path) or a .zip."""
+    if len(files) > avatar_kit.MAX_FILES:
+        raise HTTPException(status_code=400, detail=f"A kit has at most {avatar_kit.MAX_FILES} files")
+    named = []
+    for index, file in enumerate(files):
+        limit = avatar_kit.MAX_ZIP_BYTES if (file.filename or "").lower().endswith(".zip") else avatars.MAX_BYTES
+        content = await file.read(limit + 1)
+        if len(content) > limit:
+            raise HTTPException(status_code=413, detail=f"{file.filename} is too large")
+        named.append((paths[index] if index < len(paths) and paths[index] else file.filename or "", content))
+    return await avatars.upload_kit(db_session, set_uuid, named)
 
 
 @router.delete("/avatar-sets/{set_uuid}/images/{emote}")
-def remove_coach_avatar_image(set_uuid: str, emote: str, db_session: Session = Depends(get_db_session)):
-    return avatars.remove_image(db_session, set_uuid, emote)
+def remove_coach_avatar_image(set_uuid: str, emote: str, style: str = "dark", db_session: Session = Depends(get_db_session)):
+    return avatars.remove_image(db_session, set_uuid, emote, style)
 
 
 @router.post("/avatar-sets/{set_uuid}/turn-on")
