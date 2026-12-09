@@ -5,7 +5,7 @@ user.details["look"]: the one picked on its portfolio (the old color looks were 
 which is what it wore before. The accent picked on the portfolio comes along.
 
 Revision ID: b7c1d9e3f5a2
-Revises: c9d3e7a1f5b2
+Revises: d5f1b8e3a7c4
 Create Date: 2026-12-09
 """
 import re
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'b7c1d9e3f5a2'
-down_revision: Union[str, None] = 'c9d3e7a1f5b2'
+down_revision: Union[str, None] = 'd5f1b8e3a7c4'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
