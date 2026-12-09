@@ -19,7 +19,7 @@ const ACCEPT = 'image/png,image/jpeg,image/webp'
 const KIT_ACCEPT = `${ACCEPT},.zip,application/zip`
 /** Each style drawn on the kind of background it is for (DEV-352). */
 const STYLE_INFO: Record<CoachStyle, { title: string; hint: string; surface: string }> = {
-  dark: { title: 'Dark faces', hint: 'for light backgrounds', surface: 'bg-gray-50' },
+  dark: { title: 'Dark faces', hint: 'for light backgrounds', surface: 'bg-[#f4f5fa]' },
   light: { title: 'Light faces', hint: 'for dark backgrounds', surface: 'bg-[#0a0d2c]' },
 }
 const isRequired = (emote: CoachEmote) => (REQUIRED_EMOTES as readonly string[]).includes(emote)
