@@ -115,7 +115,7 @@ PRIVATE = PortfolioVisibility.PRIVATE.value
 
 
 def _chip_text(chip_id: str, custom: list) -> str:
-    from src.services.goals.starter import option_text
+    from src.services.goals.trait_options import option_text
 
     for option in custom or []:
         if isinstance(option, dict) and option.get("id") == chip_id and option.get("text"):

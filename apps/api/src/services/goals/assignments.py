@@ -47,7 +47,7 @@ from src.db.usergroup_user import UserGroupUser
 from src.db.usergroups import UserGroup
 from src.db.users import PublicUser, User
 from src.security.org_auth import is_org_admin, require_org_admin, require_org_membership
-from src.services.goals import access, plan_issuers, retired, templates
+from src.services.goals import access, plan_issuers, templates
 from src.services.orgs import member_status
 from src.services.goals.assignment_staff import _apply_staff, _collaborators, _drop_staff, require_assignment_manager
 from src.services.goals.assignment_summary import assignment_dict
@@ -158,8 +158,8 @@ def sync_assignment(db: Session, assignment: GoalAssignment, actor_user_id: int 
         return []
     template = db.get(GoalTemplate, assignment.template_id)
     version = db.get(GoalTemplateVersion, assignment.version_id)
-    if not template or not version or retired.is_launch_ready(template):
-        return []  # an old Launch Ready assignment reaches nobody new (C-5)
+    if not template or not version:
+        return []
     external = bool(assignment.subject_email) and not assignment.user_id and not assignment.usergroup_id
     if external and db.exec(select(Goal.id).where(Goal.assignment_id == assignment.id)).first():
         return []
@@ -232,8 +232,6 @@ def assign(db: Session, current_user: PublicUser, org_id: int, template_uuid: st
     if sum([bool(payload.user_id), bool(payload.usergroup_id), bool(email)]) != 1:
         raise HTTPException(status_code=422, detail="Hand it to one person, one group or one email address")
     template = plan_issuers.runnable(db, org_id, template_uuid)
-    if retired.is_launch_ready(template):
-        raise HTTPException(status_code=409, detail={"code": "retired", "message": "Launch Ready is retired. New learners get a starter plan from onboarding."})
     version = templates.issuable_version(db, template)
     if payload.usergroup_id and not db.exec(select(UserGroup.id).where(UserGroup.id == payload.usergroup_id, UserGroup.org_id == org_id)).first():
         raise HTTPException(status_code=404, detail="Group not found")

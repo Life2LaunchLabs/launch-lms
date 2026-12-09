@@ -19,7 +19,6 @@ from src.db.organizations import Organization
 from src.db.usergroup_user import UserGroupUser
 from src.db.usergroups import UserGroup
 from src.security.org_auth import require_org_membership
-from src.services.goals import retired
 
 STARTER_KIND = "starter"
 MAX_TAGS = 8
@@ -50,7 +49,6 @@ def learner_contexts(db: Session, org_id: int, user_id: int) -> dict[str, dict]:
             # theirs (CN-74).
             or_(Goal.subject_user_id == user_id, (Goal.owner_user_id == user_id) & Goal.subject_user_id.is_(None)),  # type: ignore[union-attr]
             Goal.status.in_([status.value for status in _PLAN_STATUSES]),  # type: ignore[attr-defined]
-            retired.shown(),
         ).order_by(Goal.id)
     ).all()
     for goal in goals:

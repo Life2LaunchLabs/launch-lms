@@ -8,7 +8,7 @@ active and lays down the chosen template's stages. A draft left part-way shows a
 setting up" in the goals list and resumes the same run.
 
 The activity comes from ``launch_activity.json`` through a system goal template
-(``system_type`` "launch"), synced on startup the way the starter is.
+(``system_type`` "launch"), synced on startup (``system_activities``).
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def launch_data() -> dict:
 def sync_launch_template(db: Session) -> GoalTemplate:
     """Create or update the launch template and its activity from launch_activity.json."""
     from src.services.goals.document import DOCUMENT_FORMAT, DOCUMENT_FORMAT_VERSION, default_roles
-    from src.services.goals.starter import _sync_activity
+    from src.services.goals.system_activities import sync_activity
     from src.services.orgs.owner import require_owner_org
 
     org = require_owner_org(db)
@@ -77,7 +77,7 @@ def sync_launch_template(db: Session) -> GoalTemplate:
     db.flush()
     steps = []
     for item in data["steps"]:
-        meta = _sync_activity(db, template, item, now)
+        meta = sync_activity(db, template, item, now)
         steps.append({"key": f"goal_step_launch_{item['key']}", "type": "activity", "title": meta.title, "description": item["description"], "config": {"activity_uuid": meta.activity_uuid}})
     document = {
         "format": DOCUMENT_FORMAT, "format_version": DOCUMENT_FORMAT_VERSION,

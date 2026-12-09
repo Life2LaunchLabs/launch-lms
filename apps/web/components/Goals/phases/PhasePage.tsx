@@ -108,7 +108,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
 
   const { phase } = time
   // Goals the learner works toward, in this phase. A goal filed nowhere sits in the phase they're in.
-  const mine = all.filter((goal) => goal.is_subject && goal.target_kind !== 'group' && goal.status !== 'pending' && goal.source !== 'starter' && goal.status !== 'draft')
+  const mine = all.filter((goal) => goal.is_subject && goal.target_kind !== 'group' && goal.status !== 'pending' && goal.status !== 'draft')
   const here = mine.filter((goal) => phaseOfGoal(doc, goal.goal_uuid) === phase.id)
   const active = here.filter((goal) => goal.status !== 'finished')
   const done = here.filter((goal) => goal.status === 'finished')

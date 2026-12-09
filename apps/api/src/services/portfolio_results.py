@@ -113,7 +113,7 @@ TRAIT_RESULTS = {"strength": ("strengths", "Strengths"), "value": ("values", "Va
 
 def _trait_label(label: str) -> str:
     """Activities keep a picked option's id ("curious"); show its text ("Curious")."""
-    from src.services.goals.starter import option_text
+    from src.services.goals.trait_options import option_text
 
     return option_text(label) or (label if label != label.lower() else label.capitalize())
 

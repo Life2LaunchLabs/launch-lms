@@ -8,7 +8,7 @@ export type StepCompleter = 'learner' | 'staff'
 export type CompletionMethod = 'learner' | 'staff' | 'auto'
 export type GoalStatus = 'draft' | 'pending' | 'active' | 'finished' | 'archived'
 export type GoalOwnership = 'personal' | 'external'
-export type GoalSource = 'none' | 'assignment' | 'joined' | 'starter' | 'template'
+export type GoalSource = 'none' | 'assignment' | 'joined' | 'template'
 export type EntryKind = 'file' | 'link' | 'item' | 'resource' | 'note' | 'log'
 
 export interface PersonSummary {

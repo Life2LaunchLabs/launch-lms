@@ -15,7 +15,6 @@ from sqlmodel import Session, select
 from src.db.goals import Goal, GoalOwnership, GoalStatus, StepStatus
 from src.db.organizations import Organization
 from src.db.users import PublicUser
-from src.services.goals import retired
 from src.services.goals.home_week import Entry, goal_entries, week_start_of
 
 SHOWN = 3
@@ -67,7 +66,7 @@ def _worked_on(goal: Goal, entries: list[Entry]) -> str:
 def phase_goals(db: Session, current_user: PublicUser, today: date | None = None) -> list[dict]:
     """The learner's open goals with their steps, in phase-page order (PH-08)."""
     today = today or date.today()
-    goals = db.exec(select(Goal).where(Goal.subject_user_id == current_user.id, Goal.status == GoalStatus.ACTIVE.value, retired.shown())).all()
+    goals = db.exec(select(Goal).where(Goal.subject_user_id == current_user.id, Goal.status == GoalStatus.ACTIVE.value)).all()
     by_goal = goal_entries(db, list(goals), today)
     rows = []
     for goal in goals:
