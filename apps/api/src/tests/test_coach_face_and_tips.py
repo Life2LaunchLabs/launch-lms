@@ -1,6 +1,6 @@
 """CO-2 (DEV-302): Coach's face, uploaded avatar sets, the face Coach picks per reply, and first-time tips.
 
-Tests are named after the rules they prove (CH-50, CH-51, CH-52, CH-24).
+Tests are named after the rules they prove (CH-50, CH-51, CH-52, CH-24) and DEV-352 (the acorn, styles, the kit upload).
 """
 
 import io
@@ -136,7 +136,7 @@ async def test_CH51_uploads_must_be_square_images_of_at_least_240px(db):
         await avatars.upload_image(db, set_uuid, "grumpy", upload(_png()))
     assert unknown.value.status_code == 400
     view = await avatars.upload_image(db, set_uuid, "idle", upload(_png()))
-    assert view["images"]["idle"].startswith("/content/orgs/org_1/coach_avatars/avatarset_x_idle_")
+    assert view["images"]["idle"].startswith("/content/orgs/org_1/coach_avatars/avatarset_x_dark_idle_")
 
 
 def test_safety_only_platform_admins_manage_avatar_sets(db):
@@ -207,3 +207,78 @@ def test_CH24_tip_keys_are_checked_and_stay_private(db):
     coach_tips.dismiss(db, _user(LEARNER), "portfolio.intro")
     user = db.get(User, LEARNER)
     assert "coach_tips" not in (UserReadPublic.model_validate(user).details or {})
+
+
+# DEV-352: two styles per set, and the designer's kit uploads as it is.
+
+def _kit_zip(names: list[str], size: int = 512) -> bytes:
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name in names:
+            archive.writestr(name, _png(size))
+    return buffer.getvalue()
+
+
+KIT = [f"coach-acorn/{style}/{emote}.png" for style in ("light", "dark") for emote in avatars.EMOTES]
+
+
+def test_DEV352_kit_files_are_matched_by_the_emote_and_style_in_their_path():
+    from src.services.coach.avatar_kit import match_kit_file
+
+    assert match_kit_file("coach-acorn/light/idle.png") == ("light", "idle")
+    assert match_kit_file("dark/thinking.png") == ("dark", "thinking")
+    assert match_kit_file("Emote=cheer, Style=Light.png") == ("light", "cheer")
+    assert match_kit_file("Neutral-light.png") == ("light", "idle")  # the designer's face names work too
+    assert match_kit_file("oops.png") == ("dark", "oops")  # no style named: the dark side, as sets were before
+    assert match_kit_file("light/readme.png") is None
+
+
+def test_DEV352_uploading_the_16_file_kit_works_without_renaming_or_resizing(db):
+    set_uuid = _set(db, {})
+    with _app(db, PLATFORM_ADMIN) as client:
+        response = client.post(f"/superadmin/coach/avatar-sets/{set_uuid}/kit", files=[("files", ("coach-acorn.zip", _kit_zip(KIT + ["coach-acorn/notes.txt"]), "application/zip"))])
+    assert response.status_code == 200, response.text
+    view = response.json()
+    assert len(view["added"]) == 16 and [skip["file"] for skip in view["skipped"]] == ["coach-acorn/notes.txt"]
+    assert set(view["sides"]["light"]) == set(view["sides"]["dark"]) == set(avatars.EMOTES)
+    assert view["missing"] == {"dark": [], "light": []}
+    assert view["sides"]["light"]["idle"] != view["sides"]["dark"]["idle"]
+
+
+def test_DEV352_a_folder_of_loose_kit_files_uploads_by_their_folder_paths(db):
+    set_uuid = _set(db, {})
+    files = [("files", ("idle.png", _png(), "image/png")), ("files", ("idle.png", _png(), "image/png")), ("files", ("hello.png", _png(100), "image/png"))]
+    with _app(db, PLATFORM_ADMIN) as client:
+        view = client.post(f"/superadmin/coach/avatar-sets/{set_uuid}/kit", files=files,
+                           data={"paths": ["kit/light/idle.png", "kit/dark/idle.png", "kit/light/hello.png"]}).json()
+    assert sorted(view["added"]) == ["dark/idle", "light/idle"]
+    assert view["skipped"] == [{"file": "kit/light/hello.png", "reason": f"Images must be at least {avatars.MIN_SIZE} px"}]
+
+
+def test_DEV352_a_set_turns_on_with_either_style_complete_and_serves_both(db):
+    light_only = {f"light/{emote}": f"/u/light-{emote}.png" for emote in avatars.REQUIRED_EMOTES}
+    set_uuid = _set(db, light_only)
+    view = avatars.set_active(db, set_uuid, True)
+    assert view["missing_required"] == [] and view["missing"]["dark"] == list(avatars.REQUIRED_EMOTES)
+    served = avatars.active_set(db)
+    assert served["sides"]["light"]["idle"] == "/u/light-idle.png" and served["sides"]["dark"] == {}
+
+
+def test_DEV352_images_saved_before_styles_are_the_dark_side_and_a_new_dark_image_replaces_them(db):
+    set_uuid = _set(db, FULL)
+    assert avatars.list_sets(db)["sets"][0]["sides"]["dark"] == FULL
+    view = avatars.remove_image(db, set_uuid, "talk", "light")  # nothing on the light side: the dark side stays
+    assert view["sides"]["dark"] == FULL
+    view = avatars.remove_image(db, set_uuid, "talk", "dark")
+    assert "talk" not in view["sides"]["dark"] and "talk" not in db.get(CoachAvatarSet, 1).images
+
+
+def test_safety_only_platform_admins_upload_a_kit(db):
+    set_uuid = _set(db, {})
+    for who in (LEARNER, OTHER):
+        with _app(db, who) as client:
+            response = client.post(f"/superadmin/coach/avatar-sets/{set_uuid}/kit", files=[("files", ("kit.zip", _kit_zip(KIT), "application/zip"))])
+            assert response.status_code == 403
+    assert db.get(CoachAvatarSet, 1).images == {}

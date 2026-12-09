@@ -41,8 +41,10 @@ def state_of(place: str | None) -> str | None:
 
 
 def find_phase(db: Session, user_id: int, phase_id: str) -> dict:
+    from src.services import experiences
+
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == user_id)).first()
-    phase = next((p for p in ((plan.document or {}).get("phases") or []) if isinstance(p, dict) and p.get("id") == phase_id), None) if plan else None
+    phase = next((p for p in (experiences.filled(db, user_id, plan.document).get("phases") or []) if isinstance(p, dict) and p.get("id") == phase_id), None) if plan else None
     if phase is None:
         raise HTTPException(status_code=404, detail={"message": "That phase isn't in your plan."})
     return phase

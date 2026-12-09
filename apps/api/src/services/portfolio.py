@@ -37,7 +37,7 @@ from src.db.portfolio import (
 from src.db.user_organizations import UserOrganization
 from src.db.users import AnonymousUser, PublicUser, User
 from src.services.users.names import shown_name
-from src.services import portfolio_media
+from src.services import experiences, portfolio_media
 
 DEFAULT_SECTIONS = (
     "about",
@@ -1160,6 +1160,7 @@ def create_timeline(
     db_session.flush()
     _replace_timeline_blocks(entry, payload.blocks, db_session)
     _replace_timeline_project_links(entry, payload.project_links, portfolio, db_session)
+    experiences.portfolio_edited(db_session, portfolio.user_id, entry, None)  # the plan's phases read it too (PL-15)
     _save(portfolio, db_session, now)
     db_session.refresh(entry)
     return _timeline_dto(entry, db_session)
@@ -1188,6 +1189,7 @@ def update_timeline(
 ) -> dict:
     portfolio, entry = _owner_timeline(timeline_uuid, current_user, db_session)
     _check_revision(entry.revision, payload.revision)
+    before = experiences.snapshot(entry)
     values = payload.model_dump(
         exclude={"revision", "project_links", "blocks", "cover_asset_uuid"},
         exclude_unset=True,
@@ -1219,6 +1221,7 @@ def update_timeline(
     entry.status = PortfolioContentStatus.PUBLISHED
     entry.revision += 1
     entry.update_date = _now()
+    experiences.portfolio_edited(db_session, portfolio.user_id, entry, before)
     db_session.add(entry)
     db_session.commit()
     db_session.refresh(entry)
@@ -1228,8 +1231,9 @@ def update_timeline(
 def archive_timeline(
     timeline_uuid: str, revision: int, current_user: PublicUser, db_session: Session
 ) -> dict:
-    _, entry = _owner_timeline(timeline_uuid, current_user, db_session)
+    portfolio, entry = _owner_timeline(timeline_uuid, current_user, db_session)
     _check_revision(entry.revision, revision)
+    experiences.portfolio_edited(db_session, portfolio.user_id, entry, None)
     entry.status = PortfolioContentStatus.ARCHIVED
     entry.revision += 1
     entry.update_date = _now()

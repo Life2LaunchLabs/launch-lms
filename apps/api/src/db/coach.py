@@ -289,7 +289,7 @@ class CoachAvatarSet(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     set_uuid: str = Field(sa_column=Column(String, nullable=False, unique=True, index=True))
     name: str = Field(sa_column=Column(String(120), nullable=False))
-    # {emote: "/content/orgs/<owner org>/coach_avatars/<file>"} for the emotes the set has.
+    # {"<style>/<emote>": "/content/orgs/<owner org>/coach_avatars/<file>"}; a bare "<emote>" key (before DEV-352) is the dark style.
     images: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
     active: bool = Field(default=False, sa_column=Column(Boolean, nullable=False, server_default="false"))
     created_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))

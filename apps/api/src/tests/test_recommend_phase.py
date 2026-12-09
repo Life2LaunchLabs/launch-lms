@@ -7,6 +7,8 @@ from sqlmodel import Session, SQLModel, create_engine, select
 
 from src.db.goals import Goal
 from src.db.life_plans import CareerEntry, EstimateSource, LifePlan, SchoolEntry
+from src.db.portfolio import Portfolio, TimelineEntry
+from src.services import experiences
 from src.db.organization_config import OrganizationConfig
 from src.db.organizations import Organization
 from src.db.recommendations import PhaseResourceList, RecommendationEvent
@@ -42,6 +44,8 @@ def _world() -> Session:
         LifePlan, EstimateSource, CareerEntry, SchoolEntry, RecommendationEvent, PhaseResourceList,
         # Saving to a phase checks the learner's Complete… steps on it (services/goals/phase_steps.py).
         Goal,
+        # What a phase holds is the learner's experiences (PL-15, services/experiences.py).
+        Portfolio, TimelineEntry,
     )])
     db = Session(db_engine)
     for org_id in (PLATFORM, SCHOOL, OTHER):
@@ -60,6 +64,8 @@ def _world() -> Session:
                                         ("300", "Tiny College", 400, "https://tiny.edu")):
         db.add(SchoolEntry(unitid=unitid, name=name, state="OR", degree="bachelor", control="public", students=students, url=url, source_id=1, status="reviewed", creation_date=NOW))
     db.add(LifePlan(plan_uuid="plan_1", user_id=PERSON, document={"version": 1, "start": "2026-09", "phases": [COLLEGE, WORK]}, creation_date=NOW, update_date=NOW))
+    db.commit()
+    experiences.move_phase_activities(db)
     db.commit()
     return db
 

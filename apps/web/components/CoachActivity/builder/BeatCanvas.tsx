@@ -57,7 +57,7 @@ export function MomentScreen({ beat, onButton, eyebrow, className = '' }: { beat
   return <div data-moment={beat.style} className={`relative flex flex-col items-center justify-center gap-4 px-8 text-center ${coach ? 'bg-brand text-white' : 'bg-background text-foreground'} ${className}`}>
     {eyebrow ? <p className={`absolute inset-x-6 top-6 truncate text-[12px] font-extrabold uppercase tracking-[0.08em] ${coach ? 'text-white/80' : 'text-muted-foreground'}`} data-activity-eyebrow>{eyebrow}</p> : null}
     {/* On the brand color, Coach sits on a light disc so its face stays visible. */}
-    <span className={coach ? 'rounded-full bg-white/95 p-3' : ''}><CoachFace emote={beat.face} size={coach ? 104 : 120} /></span>
+    <span className={coach ? 'rounded-full bg-white/95 p-3' : ''}><CoachFace emote={beat.face} size={coach ? 104 : 120} tone={coach ? 'dark' : undefined} /></span>
     <h2 className="text-[22px] font-extrabold leading-7 tracking-[-0.02em] [word-break:break-word]">{beat.heading || tr('coach.builder.moment_title_hint', 'Title')}</h2>
     {beat.says ? <p className={`max-w-[34ch] text-[15px] leading-[22px] [word-break:break-word] ${coach ? 'text-white/90' : 'text-muted-foreground'}`}>{beat.says}</p> : null}
     <button type="button" onClick={onButton} className={`h-12 rounded-[14px] border-2 border-b-[5px] px-6 text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 ${coach ? 'border-white/80 bg-white text-[#10191e] focus-visible:outline-white' : 'border-brand bg-brand text-white focus-visible:outline-brand'}`}>
