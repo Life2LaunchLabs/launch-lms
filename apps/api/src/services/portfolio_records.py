@@ -414,7 +414,7 @@ def records_for_shell(portfolio: Portfolio, db_session: Session, public_only: bo
     if public_only:
         credentials = [item for item in credentials if not _private(item)]
         quotes = [item for item in quotes if not _private(item) and item.body and item.status != QuoteStatus.REQUESTED.value]
-        return display_for_shell(portfolio) | {
+        return display_for_shell(portfolio, db_session) | {
             "identity": {"shown_name": shown_name(user)} if user else None,
             "credentials": [credential_dto(item, db_session, True) for item in credentials],
             "quotes": [quote_dto(item, db_session, True) for item in quotes],
@@ -424,7 +424,7 @@ def records_for_shell(portfolio: Portfolio, db_session: Session, public_only: bo
             "resume_unlocked": resume_unlocked(portfolio, bool(_rows(ResumeVersion, portfolio, db_session, (ResumeVersion.id,)))),
             "connect_requests": taking_requests(portfolio),
         }
-    return display_for_shell(portfolio) | {
+    return display_for_shell(portfolio, db_session) | {
         "identity": identity_dto(user) if user else None,
         "credentials": [credential_dto(item, db_session) for item in credentials],
         "quotes": [quote_dto(item, db_session) for item in quotes],

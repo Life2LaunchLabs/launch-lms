@@ -28,14 +28,18 @@ DEEP_LINKING_RESPONSE = "LtiDeepLinkingResponse"
 # Long enough to browse the school's plans; still one use only.
 PICKER_TICKET_TTL_SECONDS = 1800
 
-# The faces of the web's plan colors (components/Goals/planColors.ts), with the ink that reads on each.
+# The faces of the web's plan colors (components/Goals/planColors.ts), with the ink that reads on each. Since the
+# Launch look (DEV-351) the keys name the brand colorways (violet Explore, lime Build, pink Care, teal Create, blue),
+# and amber, orange and sky show the colorway closest to them.
 PLAN_FACES = {
-    "violet": ("#8B5CF6", "#FFFFFF"), "teal": ("#13B3A4", "#FFFFFF"), "amber": ("#F5A524", "#2B1700"),
-    "blue": ("#4C8DFF", "#FFFFFF"), "pink": ("#EC4F9A", "#FFFFFF"), "lime": ("#7CC423", "#18230A"),
-    "orange": ("#E8642C", "#FFFFFF"), "sky": ("#2CB5E0", "#08222C"),
+    "violet": ("#8A38F5", "#FFFFFF"), "teal": ("#1BA6C4", "#05252C"), "amber": ("#D149AF", "#FFFFFF"),
+    "blue": ("#0067D0", "#FFFFFF"), "pink": ("#D149AF", "#FFFFFF"), "lime": ("#1FAF73", "#06291A"),
+    "orange": ("#D149AF", "#FFFFFF"), "sky": ("#1BA6C4", "#05252C"),
 }
 _LEGACY_FACES = {"#7c3aed": "violet", "#0f9f9a": "teal", "#d97706": "amber", "#2563eb": "blue",
-                 "#db2777": "pink", "#65a30d": "lime", "#dc2626": "orange", "#0891b2": "sky"}
+                 "#db2777": "pink", "#65a30d": "lime", "#dc2626": "orange", "#0891b2": "sky",
+                 "#8b5cf6": "violet", "#13b3a4": "teal", "#f5a524": "amber", "#4c8dff": "blue",
+                 "#ec4f9a": "pink", "#7cc423": "lime", "#e8642c": "orange", "#2cb5e0": "sky"}
 
 
 def plan_color(color: str | None) -> str:

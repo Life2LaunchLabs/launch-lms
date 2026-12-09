@@ -12,18 +12,19 @@
 
 @media screen {
 html.dark[data-surface='admin'] {
-  /* Neutrals turn over: the light end becomes surfaces and lines, the dark end text. */
-  --admin-n50: hsl(198 30% 13%);
-  --admin-n100: hsl(199 26% 18%);
-  --admin-n200: hsl(201 24% 24%);
-  --admin-n300: hsl(201 20% 32%);
-  --admin-n400: hsl(199 13% 52%);
-  --admin-n500: hsl(199 13% 62%);
-  --admin-n600: hsl(199 15% 72%);
-  --admin-n700: hsl(200 25% 82%);
-  --admin-n800: hsl(204 35% 89%);
-  --admin-n900: hsl(204 45% 95%);
-  --admin-n950: hsl(204 50% 97%);
+  /* Neutrals turn over: the light end becomes surfaces and lines, the dark end text. They come from the look's
+     own dark tokens, so admin and learner sides match (Launch's navy by default, DEV-351). */
+  --admin-n50: hsl(var(--card));
+  --admin-n100: hsl(var(--muted));
+  --admin-n200: hsl(var(--border));
+  --admin-n300: hsl(var(--input));
+  --admin-n400: color-mix(in srgb, hsl(var(--muted-foreground)) 78%, hsl(var(--card)));
+  --admin-n500: hsl(var(--muted-foreground));
+  --admin-n600: color-mix(in srgb, hsl(var(--foreground)) 30%, hsl(var(--muted-foreground)));
+  --admin-n700: color-mix(in srgb, hsl(var(--foreground)) 55%, hsl(var(--muted-foreground)));
+  --admin-n800: color-mix(in srgb, hsl(var(--foreground)) 75%, hsl(var(--muted-foreground)));
+  --admin-n900: color-mix(in srgb, hsl(var(--foreground)) 92%, hsl(var(--muted-foreground)));
+  --admin-n950: hsl(var(--foreground));
   --color-gray-50: var(--admin-n50);
   --color-gray-100: var(--admin-n100);
   --color-gray-200: var(--admin-n200);

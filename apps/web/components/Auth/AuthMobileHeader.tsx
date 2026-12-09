@@ -5,6 +5,10 @@ import Link from 'next/link'
 import appIcon from 'public/app_icon.svg'
 import { getOrgLogoMediaDirectory, getOrgAuthBackgroundMediaDirectory } from '@services/media/media'
 import { getUriWithOrg } from '@services/config/config'
+import { LAUNCH_BANNERS } from '@components/Looks/looks'
+
+/** Without the org's own picture: the Launch look's blue colorway (DEV-351). */
+const LAUNCH_PANEL: React.CSSProperties = { background: LAUNCH_BANNERS[0].css }
 
 interface AuthMobileHeaderProps {
   org: any
@@ -19,9 +23,7 @@ export default function AuthMobileHeader({ org }: AuthMobileHeaderProps) {
 
   const getBackgroundStyle = (): React.CSSProperties => {
     if (background_type === 'gradient' || !background_image) {
-      return {
-        background: 'linear-gradient(041.61deg, #202020 7.15%, #000000 90.96%)',
-      }
+      return LAUNCH_PANEL
     }
     if (background_type === 'custom' && background_image) {
       return {
@@ -37,9 +39,7 @@ export default function AuthMobileHeader({ org }: AuthMobileHeaderProps) {
         backgroundPosition: 'center',
       }
     }
-    return {
-      background: 'linear-gradient(041.61deg, #202020 7.15%, #000000 90.96%)',
-    }
+    return LAUNCH_PANEL
   }
 
   const hasCustomBackground = background_type !== 'gradient' && background_image

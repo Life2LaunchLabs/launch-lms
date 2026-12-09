@@ -21,6 +21,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
 
 /** Each look names the sections its own way; a name the learner gives one holds in every look. */
 export const LOOK_NAMES: Record<LookId, Record<SectionType, string>> = {
+  get launch() { return { ...SECTION_LABELS } },
   get playful() { return { ...SECTION_LABELS } },
   gallery: { get highlights() { return tr('lit.model.numbers', 'Numbers') }, get feature() { return tr('lit.model.now_showing', 'Now showing') }, get about() { return tr('lit.model.info', 'Info') }, experience: 'CV', get projects() { return tr('lit.model.work', 'Work') }, get credentials() { return tr('lit.model.certified', 'Certified') }, get results() { return tr('lit.model.character', 'Character') }, get headed() { return tr('lit.model.next', 'Next') }, get people() { return tr('lit.model.said_about_me', 'Said about me') } },
   professional: { get highlights() { return tr('lit.model.at_a_glance', 'At a glance') }, get feature() { return tr('lit.model.featured', 'Featured') }, get about() { return tr('lit.model.about', 'About') }, get experience() { return tr('lit.model.experience', 'Experience') }, get projects() { return tr('lit.model.projects', 'Projects') }, get credentials() { return tr('lit.model.licenses_and_certifications', 'Licenses and certifications') }, get results() { return tr('lit.model.strengths', 'Strengths') }, get headed() { return tr('lit.model.goals', 'Goals') }, get people() { return tr('lit.model.recommendations', 'Recommendations') } },
@@ -32,11 +33,12 @@ export const LOOK_NAMES: Record<LookId, Record<SectionType, string>> = {
  * The smallest and largest height a section can be dragged to in each look, in px: one range for every
  * section, so sections sharing a row never fight over it. In between, a section shows as much as fits.
  */
-export const HEIGHTS: Record<LookId, [number, number]> = { playful: [140, 900], professional: [120, 900], gallery: [160, 1000], volt: [140, 900], arcade: [140, 900] }
+export const HEIGHTS: Record<LookId, [number, number]> = { launch: [140, 900], playful: [140, 900], professional: [120, 900], gallery: [160, 1000], volt: [140, 900], arcade: [140, 900] }
 
 const full = (type: SectionType): Row => [{ type, u: 6 }]
 const pair = (a: SectionType, b: SectionType): Row => [{ type: a, u: 3 }, { type: b, u: 3 }]
 const SUGGESTED: Record<LookId, Row[]> = {
+  launch: [full('highlights'), full('feature'), full('about'), full('experience'), pair('projects', 'credentials'), full('results'), full('people')],
   playful: [full('highlights'), full('feature'), full('about'), full('experience'), pair('projects', 'credentials'), full('results'), full('people')],
   gallery: [full('feature'), full('projects'), [{ type: 'about', u: 2 }, { type: 'experience', u: 4 }], full('highlights'), [{ type: 'credentials', u: 2 }, { type: 'results', u: 2 }], full('people')],
   // The identity column sits beside the stack, so it reads like a profile: summary, then experience first.
@@ -45,7 +47,11 @@ const SUGGESTED: Record<LookId, Row[]> = {
   volt: [full('feature'), full('highlights'), full('projects'), pair('about', 'experience'), [{ type: 'credentials', u: 4 }, { type: 'results', u: 2 }], full('people')],
 }
 
-export const lookOf = (layout?: PortfolioLayout | null): LookId => (layout?.look && layout.look in SUGGESTED ? layout.look : 'playful')
+/** The look a portfolio is shown in: the one picked, else the account's (Playful for accounts made before Launch), else Launch. */
+export const lookOf = (layout?: PortfolioLayout | null): LookId => {
+  const look = layout?.look || layout?.look_default
+  return look && look in SUGGESTED ? look : 'launch'
+}
 export const copyRows = (rows: Row[]): Row[] => rows.map((row) => row.map((item) => ({ ...item })))
 export const suggested = (look: LookId) => copyRows(SUGGESTED[look])
 

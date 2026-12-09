@@ -348,7 +348,7 @@ const LoginClient = (props: LoginClientProps) => {
                 type="submit"
                 disabled={isSubmitting || isGoogleLoading || ssoLoading}
                 size="cta"
-                className="w-full bg-gray-950 text-[16px] font-semibold text-white shadow-none hover:bg-gray-800"
+                className="w-full bg-foreground text-[16px] font-semibold text-background shadow-none hover:bg-foreground/90"
               >
                 {isSubmitting ? t('common.loading') : t('auth.login')}
               </Button>

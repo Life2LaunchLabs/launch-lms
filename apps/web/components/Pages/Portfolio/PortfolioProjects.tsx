@@ -29,7 +29,7 @@ export function ProjectDetail({ project, orgslug, owner, layout }: { project: Pr
   const { resolvedTheme } = useTheme()
   const gallery = project.blocks.filter((block) => block.block_type === 'image' && block.data.asset_uuid !== project.cover_asset_uuid)
   const story = project.blocks.find((block) => block.block_type === 'text')
-  const look = layout?.look || null
+  const look = layout?.look || layout?.look_default || null
   const mode = layout ? modeOf(layout) : 'system'
   const dark = mode === 'dark' || (mode === 'system' && resolvedTheme === 'dark')
   const when = formatProjectDate(project.start_date, project.end_date)

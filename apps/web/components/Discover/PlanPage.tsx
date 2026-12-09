@@ -38,7 +38,7 @@ function Hero({ page, action, note, signIn, orgslug }: { page: PublicPlanPage; a
   const steps = stepCount(page)
   const chips = [steps ? `${steps} step${steps === 1 ? '' : 's'}` : '', page.stages.length > 1 ? `${page.stages.length} stages` : '', page.badge ? `Earns a ${badgeKindLabel(page.badge.kind).toLowerCase()}` : ''].filter(Boolean)
   const art = { template_uuid: page.template_uuid, title: page.title, thumbnail_image: page.thumbnail_image, icon: page.icon, color: page.color, badge: page.badge }
-  return <section className="relative overflow-hidden bg-[#2E62C9] bg-[url('/rough_blue_background.png')] bg-cover bg-center">
+  return <section className="relative overflow-hidden bg-[#0A0D2C] bg-[url('/images/launch/grain.webp')] bg-[length:256px_256px]">
     <div className="absolute inset-0 bg-[url('/landing/cta.png')] bg-cover bg-center opacity-40" aria-hidden="true" />
     <div className="relative mx-auto max-w-[1056px] px-4 pb-16 pt-6 sm:px-6">
       <div className="mt-3 flex flex-wrap-reverse items-center gap-10">

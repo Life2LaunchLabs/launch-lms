@@ -12,14 +12,15 @@ from sqlmodel import Session, select
 from src.db.media import MediaAsset
 from src.db.portfolio import Portfolio
 from src.db.portfolio_records import HighlightsUpdate, LayoutUpdate, ProgressSeen
-from src.db.users import PublicUser
+from src.db.users import PublicUser, User
 from src.services import portfolio as portfolio_service
-
-LOOKS = {"playful", "professional", "gallery", "volt", "arcade"}
+from src.services.users.look import LOOKS, default_look, remember_look
 # Looks before the section stack were color themes. Each becomes Playful with its color as the accent.
 LEGACY_LOOKS = {"pop": None, "studio": "#111111", "midnight": "#5b2bd6", "sunset": "#e8642c"}
-# Banner backgrounds (components/Looks/looks.ts), drawn in the accent; "look" follows the look's own colors.
-BANNERS = {"look", "solid", "fade", "glow", "duo", "mesh", "stripes", "dots", "grid", "rays", "dusk", "ink"}
+# Banner backgrounds (components/Looks/looks.ts): "look" follows the look's own colors, then the six Launch colorways
+# the picker offers (DEV-351), then the earlier patterns drawn in the accent, still drawn for anyone who picked one.
+LAUNCH_BANNERS = {"blue", "explore", "build", "care", "create", "sunrise"}
+BANNERS = {"look"} | LAUNCH_BANNERS | {"solid", "fade", "glow", "duo", "mesh", "stripes", "dots", "grid", "rays", "dusk", "ink"}
 LAYOUT_CHOICES = {
     "header": {"left", "center"},
     "sections": {"grid", "list"},
@@ -38,7 +39,7 @@ REQUIRED_SECTIONS = {"about", "experience"}
 WIDTHS = {2, 3, 4, 6}
 FEATURE_KINDS = {"project", "experience", "quote", "badge", "credential", "link"}
 MAX_FEATURES = 12
-HEIGHT_KEY = re.compile(r"^(playful|professional|gallery|volt|arcade)(:phone)?$")
+HEIGHT_KEY = re.compile(r"^(launch|playful|professional|gallery|volt|arcade)(:phone)?$")
 
 
 def _clean_stack(stack) -> list[list[dict]] | None:
@@ -104,7 +105,9 @@ def _clean_features(features) -> list[dict]:
     return clean[:MAX_FEATURES]
 
 
-def display_for_shell(portfolio: Portfolio) -> dict:
+def display_for_shell(portfolio: Portfolio, db_session: Session | None = None) -> dict:
+    """The highlights and layout. With a session, the layout also says which look the account wears while none is
+    picked here (``look_default``: Playful for accounts made before Launch, else Launch)."""
     settings = portfolio.theme_settings or {}
     stored = dict(settings.get("layout") or {})
     legacy = stored.get("look") in LEGACY_LOOKS
@@ -126,6 +129,7 @@ def display_for_shell(portfolio: Portfolio) -> dict:
     layout["heights"] = _clean_heights(stored.get("heights"))
     layout["features"] = _clean_features(stored.get("features"))
     layout["feature_autoplay"] = bool(stored.get("feature_autoplay"))
+    layout["look_default"] = default_look(db_session.get(User, portfolio.user_id) if db_session is not None else None)
     return {"highlights": list(settings.get("highlights") or []), "layout": layout}
 
 
@@ -133,7 +137,7 @@ def _store(portfolio: Portfolio, db_session: Session, **values) -> dict:
     portfolio.theme_settings = {**(portfolio.theme_settings or {}), **values}
     portfolio_service._save(portfolio, db_session)
     db_session.refresh(portfolio)
-    return display_for_shell(portfolio)
+    return display_for_shell(portfolio, db_session)
 
 
 def update_highlights(payload: HighlightsUpdate, current_user: PublicUser, db_session: Session) -> dict:
@@ -147,6 +151,8 @@ def update_highlights(payload: HighlightsUpdate, current_user: PublicUser, db_se
 def update_layout(payload: LayoutUpdate, current_user: PublicUser, db_session: Session) -> dict:
     portfolio = portfolio_service.get_or_create_portfolio(current_user, db_session)
     layout = display_for_shell(portfolio)["layout"]
+    layout.pop("look_default", None)
+    before = (layout["look"], layout["accent"])
     shape = {"stack", "names", "heights", "features", "feature_autoplay"}
     for key, value in payload.model_dump(exclude_none=True, exclude={"accent", "banner_image_uuid"} | shape).items():
         if value not in LAYOUT_CHOICES[key]:
@@ -177,7 +183,12 @@ def update_layout(payload: LayoutUpdate, current_user: PublicUser, db_session: S
         layout["banner"] = "image"
     if layout["banner"] == "image" and not layout.get("banner_image"):
         raise HTTPException(status_code=422, detail="Add a photo for the banner first")
-    return _store(portfolio, db_session, layout=layout)
+    stored = _store(portfolio, db_session, layout=layout)
+    # The look is the theme for the whole app: the account carries it to every device (services/users/look).
+    if (layout["look"], layout["accent"]) != before:
+        remember_look(db_session, current_user.id, layout["look"], layout["accent"])
+        stored = display_for_shell(portfolio, db_session)
+    return stored
 
 
 def seen_quests(portfolio: Portfolio) -> list[int]:

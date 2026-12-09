@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, ImagePlus, LayoutGrid, Monitor, Moon, Pipette, Sun } from 'lucide-react'
 import MediaPickerDialog from '@components/Objects/Media/MediaPickerDialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@components/ui/dialog'
-import { ACCENTS, BANNERS, LOOKS, MODES, type LookMode } from '@components/Looks/looks'
+import { ACCENTS, BANNERS, DEFAULT_LOOK, LAUNCH_BANNERS, LOOKS, MODES, type LookMode } from '@components/Looks/looks'
 import { normalizeMediaUrl } from '@services/media/media'
 import type { LayoutChange } from '@services/portfolio/records'
 import type { OpenChange } from './parts'
@@ -23,7 +23,13 @@ function Mini({ look, dark }: { look: (typeof LOOKS)[number]; dark: boolean }) {
   const cut = (n: number) => `polygon(0 0, calc(100% - ${n}px) 0, 100% ${n}px, 100% 100%, ${n}px 100%, 0 calc(100% - ${n}px))`
   const box = 'absolute block'
   return <div className="relative h-[150px] min-w-0 flex-1 overflow-hidden rounded-2xl border border-black/10" style={{ background }} aria-hidden="true">
-    {look.id === 'playful' ? <>
+    {look.id === 'launch' ? <>
+      <i className={`${box} inset-x-3 top-3 h-[48px] rounded-[16px]`} style={{ background: LAUNCH_BANNERS[0].css }} />
+      <i className={`${box} left-5 top-[40px] h-9 w-9 rounded-full border-[3px]`} style={{ background: b, borderColor: background }} />
+      <b className={`${box} left-5 top-[82px] text-[19px] font-bold`} style={{ ...font, color: ink }}>{tr('portfolio.look_dialog.maya_torres', 'Maya Torres')}</b>
+      <i className={`${box} bottom-3 left-3 h-[26px] w-[44%] rounded-[12px] border`} style={{ background: c, borderColor: line }} />
+      <i className={`${box} bottom-[14px] right-3 h-[24px] w-[calc(56%-30px)] rounded-full`} style={{ background: a }} />
+    </> : look.id === 'playful' ? <>
       <i className={`${box} inset-x-3 top-3 h-[44px] rounded-[14px]`} style={{ background: `linear-gradient(120deg, ${a}, ${b})` }} />
       <i className={`${box} left-5 top-[38px] h-9 w-9 rounded-full border-[3px]`} style={{ background: c, borderColor: background }} />
       <b className={`${box} left-5 top-[80px] text-[20px] font-extrabold`} style={{ color: ink }}>{tr('portfolio.look_dialog.maya_torres', 'Maya Torres')}</b>
@@ -91,7 +97,8 @@ export function LookDialog({ open, onOpenChange, layout, mode, dark, onChange, o
   const accent = layout.accent || ''
   const banner = layout.banner || 'look'
   const custom = accent && !ACCENTS.includes(accent)
-  const index = Math.max(0, LOOKS.findIndex((look) => look.id === layout.look))
+  // Until a look is picked here, the card shows the one the account wears (Playful for accounts made before Launch).
+  const index = Math.max(0, LOOKS.findIndex((look) => look.id === (layout.look || layout.look_default || DEFAULT_LOOK)))
   const ring = (on: boolean) => on ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''
   // Stepping puts the next look on right away, so you can try them on.
   const step = (by: number) => onChange({ look: LOOKS[(((index + by) % LOOKS.length) + LOOKS.length) % LOOKS.length].id })

@@ -6,7 +6,7 @@ import { RequestBodyFormWithAuthHeader, RequestBodyWithAuthHeader, errorHandling
 
 /** A number people notice first, and what it means. */
 export type Highlight = { value: string; label: string }
-export type LookId = 'playful' | 'professional' | 'gallery' | 'volt' | 'arcade'
+export type LookId = 'launch' | 'playful' | 'professional' | 'gallery' | 'volt' | 'arcade'
 export type LookMode = 'light' | 'dark' | 'system'
 export type SectionType = 'highlights' | 'feature' | 'about' | 'experience' | 'projects' | 'credentials' | 'results' | 'headed' | 'people'
 /** One section in a row of the stack: its width in sixths (2, 3, 4 or 6). */
@@ -16,6 +16,8 @@ export type FeatureItem = { kind: FeatureKind; ref: string }
 /** The front page's layout and the learner's look (null until they pick one), light or dark, accent and banner. */
 export type PortfolioLayout = {
   header: 'left' | 'center'; sections: 'grid' | 'list'; look?: LookId | null
+  /** The account's look while none is picked here: Playful for accounts made before Launch, else Launch. Read only. */
+  look_default?: LookId | null
   mode?: LookMode | null; accent?: string | null; banner?: string; banner_image?: { asset_uuid: string; url: string } | null
   /** Rows of up to three sections; null while the learner is on the look's suggested layout. */
   stack?: StackItem[][] | null
