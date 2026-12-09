@@ -194,3 +194,12 @@ def test_pn81_a_profile_save_cannot_overwrite_or_read_out_the_worries():
             pass  # a refused save leaves them too
         db.expire_all()
         assert profiler.worries_of(db.get(User, LEARNER))["picked"] == ["money", "direction"]
+
+
+def test_c8_the_tie_breaker_adds_a_point_to_the_pathway_it_picks():
+    ratings = {**_ratings(build=4, create=4), "art_music": 3}  # build 20, create 19
+    payload, found, _ = profiler.result_write({"ratings": ratings, "tiebreak": "create", "causes": ["1"]})
+    assert payload.data["scores"]["create"] == 20 and payload.data["scores"]["build"] == 20 and found["pathway"] == "create"
+    # Skipped, or not close enough to ask: the scores are the cards' own.
+    skipped, _, _ = profiler.result_write({"ratings": ratings, "causes": ["1"]})
+    assert skipped.data["scores"] == profiler.scores(ratings)

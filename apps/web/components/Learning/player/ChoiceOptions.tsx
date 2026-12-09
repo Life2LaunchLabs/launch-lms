@@ -1,10 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Check } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
 
-/** How a choice question draws its options: a lettered list (the default), pills, a sized scale, or cards with an icon and description. */
-export type ChoiceStyle = 'list' | 'pills' | 'scale' | 'cards'
+/** How a choice question draws its options: a lettered list (the default), pills, a sized scale, cards with an icon and description, or a row of stars (lowest first). */
+export type ChoiceStyle = 'list' | 'pills' | 'scale' | 'cards' | 'stars'
 
 type Option = { id: string; text: string; icon?: string; description?: string }
 
@@ -38,6 +38,25 @@ export default function ChoiceOptions({ options, selected, multiple, style = 'li
       </div>
       <div className="mt-2 flex justify-between text-xs text-muted-foreground"><span>{options[0]?.text}</span><span>{options.at(-1)?.text}</span></div>
     </div>
+  }
+  if (style === 'stars') {
+    // A row of stars, 1 to N: the picked one and every star before it filled, its words underneath.
+    const picked = options.findIndex((option, index) => selected.includes(option.id || String(index)))
+    return <div className="mt-6 flex justify-center"><div className="inline-grid gap-2">
+      <div role="radiogroup" className="flex items-center justify-center gap-1.5 sm:gap-2.5" data-choice-stars>
+        {options.map((option, index) => {
+          const id = option.id || String(index)
+          const filled = picked >= index
+          return <button key={id} type="button" role="radio" aria-checked={picked === index} aria-label={`${index + 1} of ${options.length}: ${label(option, index)}`} onClick={() => onToggle(id)}
+            className="rounded-full p-1 transition hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-primary-color)]">
+            <Star aria-hidden="true" className={`h-11 w-11 sm:h-12 sm:w-12 ${filled ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'}`} strokeWidth={1.75} />
+          </button>
+        })}
+      </div>
+      <div className="flex justify-between gap-3 px-1 text-xs font-semibold text-muted-foreground">
+        <span>{options[0]?.text}</span><b className="text-sm text-foreground">{picked >= 0 ? label(options[picked], picked) : ''}</b><span>{options.at(-1)?.text}</span>
+      </div>
+    </div></div>
   }
   if (style === 'cards') {
     return <div role={multiple ? 'group' : 'radiogroup'} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">

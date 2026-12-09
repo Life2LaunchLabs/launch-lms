@@ -166,11 +166,14 @@ def test_c7_answers_are_checked_on_each_page_and_nothing_is_written_until_the_la
         # Every item answered, the result page not yet finished: nothing in the portfolio, the step not done.
         _submit(db, run, ARTSY, stop_before="Your interests")
         assert _result(db) is None and _progress(db, goal, "Find your interests") != "completed"
-        # The result page shows what it will save, scored as the portfolio scores it.
+        # The result page shows the card it will save, built by the same code the portfolio saves it with.
         shown = run_navigation._serialize_run(db, _run_row(db, run)).render_context["variables"][builtin_activities.RESULT_VARIABLE]
-        assert shown["scores"] == interest_quiz.score(ARTSY) and shown["top"][0]["key"] == "A"
+        card = shown["result"]
+        assert card["kind"] == "interests" and card["data"]["template"] == "riasec" and card["data"]["scores"] == interest_quiz.score(ARTSY)
+        assert "answers" not in card["data"] and card["source"] == interest_quiz.SOURCE
         _submit(db, run, ARTSY)
-        assert _result(db).data["answers"] == ARTSY
+        saved = _result(db)
+        assert saved.data["answers"] == ARTSY and (saved.summary, saved.data["scores"]) == (card["summary"], card["data"]["scores"])
 
 
 def test_c7_a_result_already_in_the_portfolio_stays_until_the_learner_takes_it_again():

@@ -170,13 +170,17 @@ export function PathwayResult({ profiler, shown, children }: { profiler: Pick<Pa
 }
 
 export function PathwayBars({ profiler, scores }: { profiler: Pick<PathwayProfiler, 'pathways' | 'min' | 'max'>; scores: Partial<Record<PathwayKey, number>> }) {
+  // Most to least, each pathway's name in its own colour (Henry, 2026-12-08). A tie-breaker's extra point can
+  // take a score one past the top, so the bar stops at full.
   const span = profiler.max - profiler.min
-  return <div className="grid w-full gap-2" role="list">{profiler.pathways.map((item) => {
+  const order = profiler.pathways.map((item) => item.key)
+  const rows = [...profiler.pathways].sort((a, b) => Number(scores[b.key] || 0) - Number(scores[a.key] || 0) || order.indexOf(a.key) - order.indexOf(b.key))
+  return <div className="grid w-full gap-2.5" role="list" data-pathway-bars>{rows.map((item) => {
     const value = Number(scores[item.key] || 0)
-    return <div key={item.key} role="listitem" aria-label={`${item.label} ${value} of ${profiler.max}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-[13px] font-bold">
-      <span className="truncate text-muted-foreground">{item.label}</span>
-      <span className="h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, Math.round(((value - profiler.min) / span) * 100))}%`, background: PATHWAY_COLORS[item.key] }} /></span>
-      <span className="text-right tabular-nums text-muted-foreground">{value}</span>
+    return <div key={item.key} role="listitem" aria-label={`${item.label} ${value} of ${profiler.max}`} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2rem] items-center gap-2.5">
+      <span className="truncate text-left text-[16px] font-black" style={{ color: PATHWAY_COLORS[item.key] }}>{item.label}</span>
+      <span className="h-4 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.max(4, Math.round(((value - profiler.min) / span) * 100)))}%`, background: PATHWAY_COLORS[item.key] }} /></span>
+      <span className="text-right text-[13px] font-bold tabular-nums text-muted-foreground">{value}</span>
     </div>
   })}</div>
 }

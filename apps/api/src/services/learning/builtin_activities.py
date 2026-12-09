@@ -84,7 +84,7 @@ def _pathway_pages() -> list[dict]:
         pages.append(_page(f"card_{card['key']}", card["title"], [
             _heading("card_heading", card["title"]),
             _text("card_line", card["line"]),
-            _choice(f"card_{card['key']}", scale, "scale", label="How much would you enjoy this?"),
+            _choice(f"card_{card['key']}", scale, "stars", label="How much would you enjoy this?"),
         ], ADVANCE))
     for first, second in combinations(p.PATHWAYS, 2):
         pages.append(_page(f"tiebreak_{first}_{second}", "Which sounds like a better Saturday?", [
@@ -298,17 +298,15 @@ def preview(key: str, found: dict[str, dict]) -> dict | None:
 
 
 def _preview(key: str, answers: Any) -> dict:
+    """The result card as the portfolio will show it once saved: built by the same code that saves it."""
     if key == PATHWAY:
-        checked = pathway_profiler.check(answers)
-        totals = pathway_profiler.scores(checked["ratings"])
-        return {"kind": "pathway", **pathway_profiler.outcome(totals, checked["tiebreak"]), "scores": totals,
-                "min": pathway_profiler.MIN, "max": pathway_profiler.MAX, "top_cards": pathway_profiler._top_cards(checked["ratings"]),
-                "pathways": [{"key": name, "label": value["label"], "meaning": value["meaning"]} for name, value in pathway_profiler.PATHWAYS.items()]}
-    totals = interest_quiz.score(answers) if key == QUIZ else picture_sort.score(answers)
-    top = interest_quiz.ranked(totals)
-    return {"kind": "interests", "scores": totals, "min": 0, "max": interest_quiz.MAX if key == QUIZ else picture_sort.MAX,
-            "top": [{"key": name, "label": interest_quiz.TYPES[name]} for name in top[:3]],
-            "types": [{"key": name, "label": label} for name, label in interest_quiz.TYPES.items()]}
+        payload, source = pathway_profiler.result_write(answers)[0], pathway_profiler.SOURCE
+    elif key == QUIZ:
+        payload, source = interest_quiz.result_write(answers), interest_quiz.SOURCE
+    else:
+        payload, source = picture_sort.result_write(answers), picture_sort.SOURCE
+    data = {name: value for name, value in (payload.data or {}).items() if name != "answers"}
+    return {"kind": payload.kind, "result": {**payload.model_dump(), "data": data, "source": source}}
 
 
 def worries_from(answer: dict) -> dict:

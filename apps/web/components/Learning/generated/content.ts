@@ -69,8 +69,8 @@ export interface BlockDesign {
   entrance?: "rise" | "fade" | "none"
   /** Continue buttons only: `footer` draws the button beside Continue as a secondary action. */
   placement?: "inline" | "footer"
-  /** Choice questions only: how options are drawn. Cards show each option's `icon` and `description`. */
-  style?: "list" | "pills" | "scale" | "cards"
+  /** Choice questions only: how options are drawn. Cards show each option's `icon` and `description`; stars draw the options, lowest first, as a row of stars. */
+  style?: "list" | "pills" | "scale" | "cards" | "stars"
   /** Version 3: how the block comes in. Replaces `entrance`; blocks rise in, staggered in page order, by default. */
   motion?: "rise" | "fade" | "pop" | "slide_left" | "slide_right" | "zoom" | "none"
   /** Version 3: seconds to wait before the block comes in. */
