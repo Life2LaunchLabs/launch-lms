@@ -129,12 +129,12 @@ def render(db: Session, user: User, stream_key: str, rows: list[NotificationEven
     greeting = html.escape(shown_first_name(user) or user.username or "there")
     lines = "".join(
         f'<tr><td style="padding:12px 0;border-top:1px solid #eee;font-size:15px;line-height:22px">{item.line}<br>'
-        f'<a href="{html.escape(item.link)}" style="color:#2563eb;font-weight:600">{html.escape(item.link_label)}</a></td></tr>'
+        f'<a href="{html.escape(item.link)}" style="color:#C8322A;font-weight:600">{html.escape(item.link_label)}</a></td></tr>'
         for item in items
     )
     sender = f"Sent by {html.escape(', '.join(names))}. " if names else ""
     body = f"""<html>
-  <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111;margin:0;padding:24px">
+  <body style="font-family:Poppins,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0A0D2C;margin:0;padding:24px">
     <div style="max-width:560px;margin:0 auto">
       <p style="font-size:15px">Hi {greeting},</p>
       <table role="presentation" style="width:100%;border-collapse:collapse">{lines}</table>

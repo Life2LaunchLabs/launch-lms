@@ -16,7 +16,7 @@ const kinds: { value: DiscoverSlideKind; label: string }[] = [
   { value: 'link', get label() { return tr('discover.discover_settings_panel.custom_story', 'Custom story') } },
   { value: 'challenges', get label() { return tr('discover.discover_settings_panel.challenges_coming_soon', 'Challenges coming soon') } },
 ]
-const blank = (): DiscoverSlideConfig => ({ kind: 'challenges', target: 'challenges', title: '', description: '', eyebrow: '', action_label: '', image_url: '/jungle_landscape.jpg', thumbnail_url: '', theme: 'dark' })
+const blank = (): DiscoverSlideConfig => ({ kind: 'challenges', target: 'challenges', title: '', description: '', eyebrow: '', action_label: '', image_url: '', thumbnail_url: '', theme: 'dark' })
 const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm'
 
 /** Organization › Learner Discover: the carousel at the top of learners' Discover page. */

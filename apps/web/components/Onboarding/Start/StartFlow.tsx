@@ -183,7 +183,7 @@ export default function StartFlow() {
 
   if (!restored) return null
   return <div className="flex min-h-screen flex-col bg-[#fbfaf7] text-foreground">
-    <AdminSurface />
+    <AdminSurface orgColors={false} />
     <header className="flex min-h-[68px] items-center gap-4 px-6 py-3.5">
       <span className="flex items-center gap-2.5 text-[17px] font-extrabold"><img src="/images/start/l2l.webp" alt="" className="h-[30px] w-[30px] rounded-lg" />{tr('onboarding.start_flow.life2launch', 'Life2Launch')}</span>
       <span className="ml-auto text-[13px] text-muted-foreground">

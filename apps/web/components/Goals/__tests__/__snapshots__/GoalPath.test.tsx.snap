@@ -1,7 +1,7 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
 exports[`an assigned plan opens at the step to do next, with its chat counts 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -579,7 +579,7 @@ exports[`an assigned plan opens at the step to do next, with its chat counts 1`]
 `;
 
 exports[`a step waiting on staff, opened 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -1144,7 +1144,7 @@ exports[`a step waiting on staff, opened 1`] = `
 `;
 
 exports[`a step sent back, opened 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -1722,7 +1722,7 @@ exports[`a step sent back, opened 1`] = `
 `;
 
 exports[`a locked step, opened, points at the step it waits on 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -2252,7 +2252,7 @@ exports[`a locked step, opened, points at the step it waits on 1`] = `
 `;
 
 exports[`a done step, opened 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -2798,7 +2798,7 @@ exports[`a done step, opened 1`] = `
 `;
 
 exports[`the learner’s own plan: edited in place, stages moved, claimed at the end 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -3544,7 +3544,7 @@ exports[`the learner’s own plan: edited in place, stages moved, claimed at the
 `;
 
 exports[`the current stage done shows the way on 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -4030,7 +4030,7 @@ exports[`the current stage done shows the way on 1`] = `
 `;
 
 exports[`a finished plan 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <section id="goal-stage-stage-research" aria-label="Research" class="flex scroll-mt-24 flex-col gap-3 rounded-3xl px-2 py-4 sm:px-4">
 <div class="flex items-center gap-3 rounded-2xl py-3 pl-4 pr-3 sticky z-10 top-[calc(var(--test-persona-bar-h,0px)+var(--join-banner-h,0px)+4rem)] opacity-90" style="background:color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 13%,hsl(var(--card)))">
 <div class="grid min-w-0 flex-1 gap-0.5">
@@ -4436,7 +4436,7 @@ exports[`a finished plan 1`] = `
 `;
 
 exports[`a plan with no steps yet 1`] = `
-"<div data-plan="" style="--plan-face:#8B5CF6;--plan-edge:#6539D8;--plan-face-ink:#FFFFFF;--plan-deep:#6B3FE0;--plan-deep-edge:#4A24B0;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B69CFF;--plan-accent-light:#6539D8" class="flex flex-col gap-4">
+"<div data-plan="" style="--plan-face:#8A38F5;--plan-edge:#6A1FD0;--plan-face-ink:#FFFFFF;--plan-deep:#2A1654;--plan-deep-edge:#170B33;--plan-deep-ink:#FFFFFF;--plan-accent-dark:#B98BFF;--plan-accent-light:#7A2BE0" class="flex flex-col gap-4">
 <div class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border px-6 py-10 text-center">
 <p class="font-bold">No steps yet</p>
 </div>

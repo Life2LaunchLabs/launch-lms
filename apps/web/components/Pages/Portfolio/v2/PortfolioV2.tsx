@@ -34,7 +34,7 @@ import { ResultDialog } from './ResultDialog'
 import { SKILLS_VALUES } from './resultTemplates'
 import { LookDialog } from './LookDialog'
 import { WelcomeDialog } from './WelcomeDialog'
-import { BANNERS, accentVars, applyLook, modeOf, storedAccent, storedLook } from '@components/Looks/looks'
+import { accentVars, applyLook, bannerCss as bannerCssOf, modeOf, storedAccent, storedLook } from '@components/Looks/looks'
 import { EmptyAdd, QuestMark, SectionTools, SpotTip, Tile } from './parts'
 import { PortfolioHeader, cornerClass } from './PortfolioHeader'
 import { shellSocials } from '../PortfolioHeaderParts'
@@ -99,13 +99,13 @@ export function PortfolioV2({ initialShell, orgslug, username, owner = false, pr
   const editing = owner && !preview
   const [welcomeOpen, setWelcomeOpen] = useState(() => editing && !(initialShell.progress?.seen || []).length && !initialShell.portfolio.published_at && firstWelcome())
   const layout: PortfolioLayout = shell.layout || { header: 'left', sections: 'grid' }
-  const look = layout.look || null
+  const look = layout.look || layout.look_default || null
   const accent = layout.accent || null
   const mode = modeOf(layout)
   // Visitors see it light or dark as the owner chose; "System" follows the visitor's device.
   const dark = mode === 'dark' || (mode === 'system' && resolvedTheme === 'dark')
   const bannerImage = layout.banner === 'image' && layout.banner_image ? normalizeMediaUrl(layout.banner_image.url) || layout.banner_image.url : ''
-  const bannerCss = BANNERS.find((item) => item.id === layout.banner && item.id !== 'look')?.css
+  const bannerCss = bannerCssOf(layout.banner)
   // The learner's look themes the whole app; on another device it arrives with their portfolio.
   useEffect(() => {
     if (!owner || (!look && !accent) || (storedLook() === look && storedAccent() === accent)) return

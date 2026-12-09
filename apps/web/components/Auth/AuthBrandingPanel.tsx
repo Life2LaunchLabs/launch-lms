@@ -1,6 +1,10 @@
 'use client'
 import React from 'react'
 import { getOrgAuthBackgroundMediaDirectory } from '@services/media/media'
+import { LAUNCH_BANNERS } from '@components/Looks/looks'
+
+/** Without the org's own picture: the Launch look's blue colorway (gradient, grain, one halftone shape), DEV-351. */
+const LAUNCH_PANEL: React.CSSProperties = { background: LAUNCH_BANNERS[0].css }
 
 interface AuthBrandingPanelProps {
   org: any
@@ -16,10 +20,7 @@ export default function AuthBrandingPanel({ org }: AuthBrandingPanelProps) {
 
   const getBackgroundStyle = (): React.CSSProperties => {
     if (background_type === 'gradient' || !background_image) {
-      // Keep the original black gradient
-      return {
-        background: 'linear-gradient(041.61deg, #202020 7.15%, #000000 90.96%)',
-      }
+      return LAUNCH_PANEL
     }
     if (background_type === 'custom' && background_image) {
       return {
@@ -35,9 +36,7 @@ export default function AuthBrandingPanel({ org }: AuthBrandingPanelProps) {
         backgroundPosition: 'center',
       }
     }
-    return {
-      background: 'linear-gradient(041.61deg, #202020 7.15%, #000000 90.96%)',
-    }
+    return LAUNCH_PANEL
   }
 
   const hasCustomBackground = background_type !== 'gradient' && background_image

@@ -75,7 +75,7 @@ export default function JoinedFlow() {
 
   const shown = name.preferred_name.trim() || [name.first_name, name.last_name].filter(Boolean).join(' ') || tr('lit.chat_cards.you', 'You')
   return <div className="flex min-h-screen flex-col bg-[#fbfaf7] text-foreground">
-    <AdminSurface />
+    <AdminSurface orgColors={false} />
     <header className="flex min-h-[68px] items-center gap-4 px-6 py-3.5">
       <span className="text-[17px] font-extrabold">{org?.name}</span>
       {typeof step === 'number' ? <button type="button" className="ml-auto text-[13px] font-bold underline underline-offset-4" onClick={() => router.push(home)}>{tr('onboarding.joined_flow.skip_intro', 'Skip intro')}</button> : null}

@@ -1,6 +1,6 @@
 // Every typeface is served from our own domain (no request leaves for Google Fonts):
 // visitors' addresses are not sent to a font host. DEV-26.
-// Wix Madefor Text is the app's text face; the rest are the portfolio looks' type (styles/looks.css).
+// Wix Madefor Text is the app's text face; Poppins is the Launch look's; the rest are the portfolio looks' type (styles/looks.css).
 import '@fontsource/wix-madefor-text/400.css'
 import '@fontsource/wix-madefor-text/400-italic.css'
 import '@fontsource/wix-madefor-text/500.css'
@@ -9,6 +9,10 @@ import '@fontsource/wix-madefor-text/600.css'
 import '@fontsource/wix-madefor-text/600-italic.css'
 import '@fontsource/wix-madefor-text/700.css'
 import '@fontsource/wix-madefor-text/700-italic.css'
+import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
 import '@fontsource/instrument-serif/400.css'
 import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource/jetbrains-mono/400.css'

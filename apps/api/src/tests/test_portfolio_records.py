@@ -190,10 +190,10 @@ def test_highlights_and_layout_show_to_visitors():
         assert public["highlights"] == [{"value": "300+", "label": "hours worked"}, {"value": "3.8", "label": "GPA"}]
         # No look until one is picked; then visitors see the portfolio in it.
         plain = {"header": "center", "sections": "grid", "look": None, "mode": None, "banner": "look", "accent": None, "banner_image": None,
-                 "stack": None, "names": {}, "heights": {}, "features": [], "feature_autoplay": False}
+                 "stack": None, "names": {}, "heights": {}, "features": [], "feature_autoplay": False, "look_default": "launch"}
         assert public["layout"] == plain
         portfolio_display.update_layout(LayoutUpdate(look="gallery", mode="dark", accent="#E8642C", banner="glow"), actor, db)
-        assert service.get_public_shell(1, "maya", db)["layout"] == {**plain, "look": "gallery", "mode": "dark", "accent": "#e8642c", "banner": "glow"}
+        assert service.get_public_shell(1, "maya", db)["layout"] == {**plain, "look": "gallery", "mode": "dark", "accent": "#e8642c", "banner": "glow", "look_default": "gallery"}
         # Clearing the accent goes back to the look's own.
         assert portfolio_display.update_layout(LayoutUpdate(accent=""), actor, db)["layout"]["accent"] is None
         with pytest.raises(HTTPException):

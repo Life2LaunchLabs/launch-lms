@@ -86,7 +86,7 @@ const AvatarSpot = ({ p, className }: { p: HeaderProps; className: string }) => 
 function Banner({ p, className, children }: { p: HeaderProps; className: string; children?: ReactNode }) {
   const { image, css, fallback } = p.banner
   return <div data-pf-banner className={`relative overflow-hidden ${image || css ? '' : fallback} ${className}`} style={css && !image ? { background: css } : undefined}>
-    {image ? <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[url('/texture_overlay.png')] bg-cover opacity-25 mix-blend-overlay" aria-hidden="true" />}
+    {image ? <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[url('/images/launch/grain.webp')] bg-[length:256px_256px] opacity-60" aria-hidden="true" />}
     {children}
   </div>
 }

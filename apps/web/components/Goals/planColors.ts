@@ -24,29 +24,35 @@ export type PlanPalette = {
 const palette = (key: string, label: string, face: string, edge: string, faceInk: string, deep: string, deepEdge: string, deepInk: string, accentDark: string, accentLight: string): PlanPalette =>
   ({ key, label, face, edge, faceInk, deep, deepEdge, deepInk, accentDark, accentLight })
 
+/**
+ * The brand colorways (DEV-351): Explore, Build, Care and Create, each a light, mid and deep shade, plus brand blue.
+ * Keys stay the stored ones (plans and goals keep their color), each now naming a colorway.
+ */
 export const PLAN_PALETTES: PlanPalette[] = [
-  palette('violet', 'Violet', '#8B5CF6', '#6539D8', '#FFFFFF', '#6B3FE0', '#4A24B0', '#FFFFFF', '#B69CFF', '#6539D8'),
-  palette('teal', 'Teal', '#13B3A4', '#0B7D73', '#FFFFFF', '#0B8077', '#06554F', '#FFFFFF', '#4FD8CB', '#0B7D73'),
-  palette('amber', 'Amber', '#F5A524', '#B86E12', '#2B1700', '#F2A33A', '#B86E12', '#2B1700', '#FFC56B', '#9A5A0C'),
-  palette('blue', 'Blue', '#4C8DFF', '#2F66D6', '#FFFFFF', '#2F66D6', '#1F4590', '#FFFFFF', '#8DB8FF', '#2F66D6'),
-  palette('pink', 'Pink', '#EC4F9A', '#B42C6F', '#FFFFFF', '#C8327D', '#8C2058', '#FFFFFF', '#FF8DC2', '#B42C6F'),
-  palette('lime', 'Lime', '#7CC423', '#548A12', '#18230A', '#5E9A14', '#3F6A0B', '#FFFFFF', '#A8E35A', '#4E7F10'),
-  palette('orange', 'Orange', '#E8642C', '#A9431A', '#FFFFFF', '#C9501E', '#8E3512', '#FFFFFF', '#FF9B6E', '#A9431A'),
-  palette('sky', 'Sky', '#2CB5E0', '#1A82A6', '#08222C', '#1A86AE', '#105E7B', '#FFFFFF', '#7FD6F2', '#1A82A6'),
+  palette('violet', 'Explore', '#8A38F5', '#6A1FD0', '#FFFFFF', '#2A1654', '#170B33', '#FFFFFF', '#B98BFF', '#7A2BE0'),
+  palette('lime', 'Build', '#1FAF73', '#158553', '#06291A', '#0C462E', '#072B1C', '#FFFFFF', '#74CDA8', '#137A4F'),
+  palette('pink', 'Care', '#D149AF', '#A3338A', '#FFFFFF', '#541D33', '#35101F', '#FFFFFF', '#E28ECC', '#AE3391'),
+  palette('teal', 'Create', '#1BA6C4', '#147E95', '#05252C', '#0B424E', '#062830', '#FFFFFF', '#72C8DA', '#127A91'),
+  palette('blue', 'Blue', '#0067D0', '#004E9E', '#FFFFFF', '#081487', '#050C55', '#FFFFFF', '#5AA7F0', '#0067D0'),
 ]
 
-/** Plan colors are stored per browser as a face hex; these are the faces of the previous palette. */
+/** Keys of the colors before the brand colorways, and the colorway each now shows. */
+const RETIRED: Record<string, string> = { amber: 'pink', orange: 'pink', sky: 'teal' }
+
+/** Plan colors are stored per browser as a face hex; these are the faces of earlier palettes. */
 const LEGACY: Record<string, string> = {
   '#7c3aed': 'violet', '#0f9f9a': 'teal', '#d97706': 'amber', '#2563eb': 'blue',
   '#db2777': 'pink', '#65a30d': 'lime', '#dc2626': 'orange', '#0891b2': 'sky',
+  '#8b5cf6': 'violet', '#13b3a4': 'teal', '#f5a524': 'amber', '#4c8dff': 'blue',
+  '#ec4f9a': 'pink', '#7cc423': 'lime', '#e8642c': 'orange', '#2cb5e0': 'sky',
 }
 
 export const PLAN_COLORS = PLAN_PALETTES.map((item) => item.face)
 
 export function planPalette(color?: string | null): PlanPalette {
   const value = String(color || '').toLowerCase()
-  const key = LEGACY[value]
-  return PLAN_PALETTES.find((item) => item.face.toLowerCase() === value || item.key === key || item.key === value) || PLAN_PALETTES[0]
+  const key = RETIRED[LEGACY[value] || value] || LEGACY[value] || value
+  return PLAN_PALETTES.find((item) => item.face.toLowerCase() === value || item.key === key) || PLAN_PALETTES[0]
 }
 
 /**

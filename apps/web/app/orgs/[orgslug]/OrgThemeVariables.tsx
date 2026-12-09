@@ -30,7 +30,8 @@ export default function OrgThemeVariables({ children }: { children: React.ReactN
   const primaryColor = general?.color || ''
   const darkAccent = general?.dark_color || ''
 
-  const lightPrimary = primaryColor || '#8b5cf6'
+  // Brand blue until the organization sets its own (DEV-351).
+  const lightPrimary = primaryColor || '#0067d0'
   const darkPrimary = darkAccent || lightPrimary
   const themeVariables = {
     '--org-page-background-light': 'hsl(var(--background))',

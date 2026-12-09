@@ -3,6 +3,7 @@ import PageLoading from '@components/Objects/Loaders/PageLoading';
 import { useSession } from '@components/Contexts/AuthContext';
 import React, { useContext, createContext } from 'react'
 import { LanguageSync } from '@components/Utils/useLanguage'
+import { LookSync } from '@components/Looks/LookSync'
 
 export const SessionContext = createContext({}) as any
 
@@ -16,6 +17,7 @@ function LHSessionProvider({ children }: { children: React.ReactNode }) {
     return (
         <SessionContext.Provider value={session}>
             <LanguageSync />
+            <LookSync />
             {children}
         </SessionContext.Provider>
     )

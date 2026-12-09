@@ -17,7 +17,7 @@ const ACCENT_KEYS = ['--accent-h', '--accent-s', '--accent-l', '--accent-hex', '
  */
 export function VisitorPage({ layout, name, detail }: { layout?: PortfolioLayout | null; name?: string | null; detail?: string }) {
   const { resolvedTheme } = useTheme()
-  const raw = layout?.look
+  const raw = layout?.look || layout?.look_default
   const look = isLook(raw) ? raw : null
   const accent = layout?.accent || null
   const mode = layout ? modeOf(layout) : 'system'
@@ -26,6 +26,8 @@ export function VisitorPage({ layout, name, detail }: { layout?: PortfolioLayout
   useEffect(() => {
     const root = document.documentElement
     const before = { look: root.dataset.look, accent: 'accent' in root.dataset, vars: ACCENT_KEYS.map((key) => root.style.getPropertyValue(key)) }
+    // The page holds the look while it is open, so the account's own look (LookSync) doesn't take it back.
+    root.dataset.lookPinned = ''
     if (look) root.dataset.look = look; else delete root.dataset.look
     const vars = accentVars(accent)
     for (const key of ACCENT_KEYS) root.style.removeProperty(key)
@@ -34,6 +36,7 @@ export function VisitorPage({ layout, name, detail }: { layout?: PortfolioLayout
     // A look's light or dark side is the owner's choice; "System" leaves the visitor's own.
     if (look && mode !== 'system') root.classList.toggle('dark', mode === 'dark')
     return () => {
+      delete root.dataset.lookPinned
       if (before.look) root.dataset.look = before.look; else delete root.dataset.look
       ACCENT_KEYS.forEach((key, at) => { if (before.vars[at]) root.style.setProperty(key, before.vars[at]); else root.style.removeProperty(key) })
       if (before.accent) root.dataset.accent = ''; else delete root.dataset.accent

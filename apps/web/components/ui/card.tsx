@@ -46,6 +46,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <Comp
         ref={ref}
+        data-ui-card=""
         className={cn(cardVariants({ variant, size, className }))}
         {...props}
       />
