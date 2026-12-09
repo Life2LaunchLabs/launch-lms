@@ -7,15 +7,16 @@ from fastapi import HTTPException
 from sqlmodel import SQLModel, select
 
 from src.db.goals import GoalStep, StepProgress
-from src.db.learning import LearningActivity, LearningPage
-from src.db.learning_requests import LearningResponseSubmit
+from src.db.learning import LearningActivity, LearningPage, LearningRun
+from src.db.learning_requests import LearningPageComplete, LearningResponseSubmit
 from src.db.life_plans import CareerEntry, EstimateFact, EstimateSource
 from src.db.portfolio import (Portfolio, PortfolioLink, PortfolioSection, ProfileTrait, ProjectItem, ProjectItemBlock, TimelineEntry, TimelineEntryBlock,
                               TimelineProjectLink)
 from src.db.portfolio_records import PortfolioResult
 from src.services import interest_quiz, picture_sort
 from src.services.goals import goals, templates
-from src.services.learning import runtime
+from src.services.learning import assessments, builtin_activities, run_navigation, runtime
+from src.services.learning_page_convert import find_question_blocks
 from src.tests.plan_world import _request
 from src.tests.test_portfolio import RECORD_TABLES
 from src.tests.test_goals import ADMIN, LEARNER, OTHER, _issue, _published, _session as _goal_session, _step, _user
@@ -41,14 +42,59 @@ def _start(db, goal, title: str = "Find your interests", user: int = LEARNER) ->
     return goals.start_activity(db, _user(user), goal.goal_uuid, step["step_uuid"])
 
 
-def _page(db, run: dict) -> LearningPage:
+def _run_row(db, run: dict) -> LearningRun:
+    db.expire_all()
+    return db.exec(select(LearningRun).where(LearningRun.run_uuid == run["run"]["run_uuid"])).one()
+
+
+def _pages(db, run: dict) -> list[LearningPage]:
     activity = db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == run["activity_uuid"])).one()
-    return db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id)).one()
+    return list(db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id).order_by(LearningPage.order)).all())
 
 
-def _submit(db, run: dict, answers, user: int = LEARNER):
-    payload = LearningResponseSubmit(run_uuid=run["run"]["run_uuid"], page_uuid=_page(db, run).page_uuid, answer={"answers": answers})
-    return asyncio.run(runtime.submit_response(_request(), payload, _user(user), db))
+def _choice(answers, block_id: str) -> list[str]:
+    """The option ids a learner taps on one block, from the answers as the portfolio takes them."""
+    if isinstance(answers, list):  # the interest quiz: item_<n>
+        return [str(answers[int(block_id.split("_")[1]) - 1])]
+    if "ratings" in answers:  # the pathway profiler
+        if block_id.startswith("card_"):
+            return [str(answers["ratings"][block_id[5:]])]
+        if block_id == "tiebreak":
+            return [answers.get("tiebreak") or builtin_activities.KEEP_BOTH]
+        if block_id == "worries":
+            return list((answers.get("worries") or {}).get("picked") or [])
+        return [str(value) for value in answers.get(block_id) or []]
+    return [str(answers[block_id[5:]])]  # the picture sort: card_<key>
+
+
+def _answer(page: LearningPage, answers) -> dict:
+    questions = {}
+    for block in find_question_blocks(page.content):
+        if block["kind"] == "text_input":
+            questions[block["id"]] = {"inputs": {"other": {"text": (answers.get("worries") or {}).get("other", "")}}}
+        else:
+            questions[block["id"]] = {"option_ids": _choice(answers, block["id"])}
+    return {"questions": questions}
+
+
+def _submit(db, run: dict, answers, user: int = LEARNER, stop_before: str | None = None):
+    """Play the activity page by page along its route, as the player does: answer each question page, Continue on the
+    rest. ``stop_before`` stops at the first page whose title starts with it."""
+    last = None
+    by_uuid = {page.page_uuid: page for page in _pages(db, run)}
+    for _ in range(len(by_uuid) + 1):
+        current = run_navigation._run_navigation(db, _run_row(db, run))["current_page_uuid"]
+        if not current:
+            break
+        page = by_uuid[current]
+        if stop_before and page.title.startswith(stop_before):
+            break
+        if find_question_blocks(page.content):
+            payload = LearningResponseSubmit(run_uuid=run["run"]["run_uuid"], page_uuid=current, answer=_answer(page, answers))
+            last = asyncio.run(runtime.submit_response(_request(), payload, _user(user), db))
+        else:
+            last = asyncio.run(runtime.complete_page(_request(), LearningPageComplete(run_uuid=run["run"]["run_uuid"], page_uuid=current), _user(user), db))
+    return last
 
 
 def _result(db, user: int = LEARNER) -> PortfolioResult | None:
@@ -64,14 +110,20 @@ def _progress(db, goal, title: str) -> str:
     return str(getattr(row.status, "value", row.status)) if row else "not_started"
 
 
-def test_c7_a_new_activity_step_made_with_a_builtin_gets_one_page_asking_it():
+def test_c7_a_builtin_step_is_a_real_activity_with_a_page_per_item_not_a_flow_inside_one_page():
     with _session() as db:
-        template = _plan(db, "interest_quiz")
-        step = template.document["stages"][0]["steps"][0]
-        assert step["config"]["builtin"] == "interest_quiz" and step["config"]["activity_uuid"]
-        activity = db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == step["config"]["activity_uuid"])).one()
-        page = db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id)).one()
-        assert page.content["blocks"][0]["kind"] == "assessment" and page.content["blocks"][0]["content"] == {"assessment": "interest_quiz"}
+        for builtin, items in (("interest_quiz", len(interest_quiz.ITEMS)), ("picture_sort", len(picture_sort.CARDS))):
+            template = _plan(db, builtin)
+            step = template.document["stages"][0]["steps"][0]
+            assert step["config"]["builtin"] == builtin and step["config"]["activity_uuid"]
+            activity = db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == step["config"]["activity_uuid"])).one()
+            pages = db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id).order_by(LearningPage.order)).all()
+            # A start page, one page per item, and the result: the player counts them like any activity's pages.
+            assert len(pages) == items + 2 and activity.settings["builtin"] == builtin
+            blocks = [block for page in pages for block in page.content["blocks"]]
+            assert not [block for block in blocks if block.get("kind") == "assessment"]
+            assert sum(1 for block in blocks if block.get("kind") == "multiple_choice") == items
+            assert pages[-1].content["blocks"][-1]["content"]["variant"] == "assessment_result"
         with pytest.raises(HTTPException):
             templates.create_template(db, _user(ADMIN), 1, {"template": {"title": "Bad"}, "stages": [{"key": "s", "title": "S", "steps": [
                 {"type": "activity", "title": "Mystery", "config": {"builtin": "horoscope"}}]}]})
@@ -102,14 +154,26 @@ def test_pn78_the_picture_sort_works_the_same_way():
         assert _progress(db, goal, "Sort the pictures") == "completed"
 
 
-def test_c7_answers_are_checked_like_the_portfolio_checks_them_and_nothing_is_written_until_they_are_whole():
+def test_c7_answers_are_checked_on_each_page_and_nothing_is_written_until_the_last_page():
     with _session() as db:
         goal = _issue(db, _plan(db, "interest_quiz"))
         run = _start(db, goal)
-        for bad in (ARTSY[:-1], [5] + ARTSY[1:], {"R": 1}, None):
+        first = next(page for page in _pages(db, run) if find_question_blocks(page.content))
+        for bad in (["5"], ["0", "1"], []):
             with pytest.raises(HTTPException):
-                _submit(db, run, bad)
+                asyncio.run(runtime.submit_response(_request(), LearningResponseSubmit(run_uuid=run["run"]["run_uuid"], page_uuid=first.page_uuid,
+                                                                                        answer={"questions": {"item_1": {"option_ids": bad}}}), _user(LEARNER), db))
+        # Every item answered, the result page not yet finished: nothing in the portfolio, the step not done.
+        _submit(db, run, ARTSY, stop_before="Your interests")
         assert _result(db) is None and _progress(db, goal, "Find your interests") != "completed"
+        # The result page shows the card it will save, built by the same code the portfolio saves it with.
+        shown = run_navigation._serialize_run(db, _run_row(db, run)).render_context["variables"][builtin_activities.RESULT_VARIABLE]
+        card = shown["result"]
+        assert card["kind"] == "interests" and card["data"]["template"] == "riasec" and card["data"]["scores"] == interest_quiz.score(ARTSY)
+        assert "answers" not in card["data"] and card["source"] == interest_quiz.SOURCE
+        _submit(db, run, ARTSY)
+        saved = _result(db)
+        assert saved.data["answers"] == ARTSY and (saved.summary, saved.data["scores"]) == (card["summary"], card["data"]["scores"])
 
 
 def test_c7_a_result_already_in_the_portfolio_stays_until_the_learner_takes_it_again():
@@ -135,3 +199,42 @@ def test_c7_another_person_cannot_take_it_for_the_learner_or_write_to_their_port
         with pytest.raises(HTTPException):
             _submit(db, run, ARTSY, user=ADMIN)
         assert _result(db) is None and _result(db, OTHER) is None and _result(db, ADMIN) is None
+
+
+def test_c7_a_builtin_step_made_as_one_page_is_rebuilt_as_pages_until_someone_has_a_run_of_it():
+    with _session() as db:
+        template = _plan(db, "picture_sort")
+        older = []
+        for key in ("pathway_profiler", "interest_quiz"):
+            activity = LearningActivity(activity_uuid=f"learning_activity_old_{key}", goal_template_id=template.id, org_id=template.org_id, title="Old", settings={})
+            db.add(activity)
+            db.flush()
+            db.add(LearningPage(activity_id=activity.id, org_id=template.org_id, page_uuid=f"learning_page_old_{key}", page_type="standard", title="Old",
+                                content=assessments.page_content(key)))
+            older.append(activity)
+        db.add(LearningRun(run_uuid="learning_run_old", activity_id=older[1].id, org_id=template.org_id, user_id=LEARNER))
+        db.commit()
+        assert builtin_activities.upgrade_older(db) == 1
+        db.commit()
+        rebuilt = db.exec(select(LearningPage).where(LearningPage.activity_id == older[0].id)).all()
+        assert older[0].settings["builtin"] == "pathway_profiler" and len(rebuilt) > 20
+        # The one someone already has a run of stays as they have it.
+        assert len(db.exec(select(LearningPage).where(LearningPage.activity_id == older[1].id)).all()) == 1
+        assert builtin_activities.upgrade_older(db) == 0
+
+
+def test_pn78_taking_it_from_the_portfolio_plays_the_same_pages_and_saves_the_same_result():
+    with _session() as db:
+        started = builtin_activities.start_standalone(db, _user(LEARNER), "interest_quiz")
+        run = {"activity_uuid": started["activity"]["activity_uuid"], "run": started["run"]}
+        assert len(started["activity"]["pages"]) == len(interest_quiz.ITEMS) + 2 and started["run"]["goal_id"] is None
+        # Resuming gives the same run until it's finished.
+        assert builtin_activities.start_standalone(db, _user(LEARNER), "interest_quiz")["run"]["run_uuid"] == started["run"]["run_uuid"]
+        with pytest.raises(HTTPException):
+            _submit(db, run, ARTSY, user=OTHER)
+        _submit(db, run, ARTSY)
+        assert _result(db).data["answers"] == ARTSY and _result(db, OTHER) is None
+        # Taking it again is a new run.
+        assert builtin_activities.start_standalone(db, _user(LEARNER), "interest_quiz")["run"]["run_uuid"] != started["run"]["run_uuid"]
+        with pytest.raises(HTTPException):
+            builtin_activities.start_standalone(db, _user(LEARNER), "horoscope")

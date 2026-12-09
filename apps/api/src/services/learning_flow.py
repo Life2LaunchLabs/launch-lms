@@ -24,6 +24,7 @@ ALLOWED_FACTS = {
     "work_count",
     "timeline_count",
     "readiness_blockers",
+    "pathway_tie",  # built-in pathway profiler: the two closest pathways when the tie-breaker is needed
 }
 ALLOWED_CONTEXT = {"mode", "bindings"}
 COMPARISONS = {"eq", "ne", "gt", "gte", "lt", "lte", "in", "contains", "exists"}

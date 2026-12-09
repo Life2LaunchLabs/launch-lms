@@ -140,8 +140,10 @@ export function ActivityPlayer({
 
   // `button` is the continue button the learner pressed, if any; the flow can
   // route on it via `<page_uuid>.button`.
+  const moving = React.useRef(false)
   const completeAndNext = async (button?: string) => {
-    if (!run || !page) return
+    if (!run || !page || moving.current) return
+    moving.current = true
     try {
       const submitting = isQuestionResponseRequired(page)
       const nextRun = submitting ? await runtime.submit(page.page_uuid, answer, button) : await runtime.complete(page.page_uuid, button)
@@ -155,8 +157,25 @@ export function ActivityPlayer({
       const message = error?.message || 'Could not complete page'
       onEvent?.({ type: 'error', page_uuid: page.page_uuid, message })
       toast.error(message)
+    } finally {
+      moving.current = false
     }
   }
+
+  // A page with `design.advance_on_answer` (a rating card) moves on as soon as the learner picks, with no Continue.
+  // Only a pick the learner makes counts: arriving on a page with its saved answer doesn't skip it.
+  const picked = React.useRef(false)
+  const advanceOnAnswer = Boolean(page?.design?.advance_on_answer)
+  React.useEffect(() => { picked.current = false }, [page?.page_uuid])
+  const answerFromLearner = React.useCallback((value: any) => {
+    if (advanceOnAnswer) picked.current = true
+    setAnswer(value)
+  }, [advanceOnAnswer])
+  React.useEffect(() => {
+    if (!picked.current || !unlocked || feedback) return
+    picked.current = false
+    void completeAndNext()
+  }, [answer, unlocked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // After an answer (and any feedback on it), go to the next page or finish.
   const goOn = (nextRun: any) => {
@@ -236,7 +255,7 @@ export function ActivityPlayer({
       <LearningPageContent
         page={page}
         answer={answer}
-        setAnswer={setAnswer}
+        setAnswer={answerFromLearner}
         setUnlocked={setUnlocked}
         pages={pages}
         run={run}

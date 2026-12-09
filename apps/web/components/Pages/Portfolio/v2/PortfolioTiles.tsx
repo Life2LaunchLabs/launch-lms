@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { BriefcaseBusiness, EyeOff, FolderOpen, GraduationCap, IdCard, Link2, ShieldCheck, Sparkles, User, Users } from 'lucide-react'
+import { BriefcaseBusiness, FolderOpen, GraduationCap, IdCard, Link2, ShieldCheck, Sparkles, User, Users } from 'lucide-react'
 
 import { BadgeMedal } from '@components/Badges/BadgeMedal'
 import { getUriWithOrg, routePaths } from '@services/config/config'
@@ -12,11 +12,10 @@ import { timelineDateLabel, type TimelineEntry } from '../Timeline'
 import { KindCover } from './covers'
 import { EmptyAdd, PALETTE, PersonDot, Tile, colorFor } from './parts'
 import type { Credential, PortfolioBadge, PortfolioResult, Project, Quote, SetShell, Shell } from '../portfolioTypes'
-import { RESULT_KINDS, fromInterestCheck } from './ResultDialog'
-import { ResultPicture } from './ResultView'
+import { fromInterestCheck } from './ResultDialog'
+import { ResultCard } from './ResultCard'
 import { useSection } from './stack/SectionStack'
 import type { SectionType } from '@services/portfolio/records'
-import { templateOf } from './resultTemplates'
 import type { Spot } from './progress'
 
 import { tr } from '@/lib/tr'
@@ -113,8 +112,9 @@ function ResultsTile({ spots, shell, owner, orgslug, onEditResult }: TileProps) 
   const tookQuiz = items.some((item) => fromInterestCheck(item.source))
   if (!owner && !items.length) return null
   return <Tile section="results" color="violet" spot={spots?.results} icon={Sparkles} title={tr('portfolio.portfolio_tiles.what_i_m_like', 'What I’m like')} count={items.length || null} href={owner ? getUriWithOrg(orgslug, '/portfolio/results') : undefined}>
-    {items.length ? <ul className="grid gap-2.5">{items.slice(0, limit).map((item) => <li key={item.result_uuid} data-item className={`min-w-0 ${item.visibility === 'private' ? 'opacity-55' : ''}`}>
-      {owner && onEditResult ? <button type="button" onClick={() => onEditResult(item)} className="w-full rounded-xl text-left hover:bg-muted/60"><ResultLine result={item} /></button> : <ResultLine result={item} />}
+    {items.length ? <ul className="grid gap-4 @lg:grid-cols-2">{items.slice(0, limit).map((item) => <li key={item.result_uuid} data-item className="min-w-0">
+      {/* The same card as on What I'm like (ResultCard): its test's picture, not just its line. */}
+      <ResultCard as="div" result={item} onOpen={owner && onEditResult ? () => onEditResult(item) : undefined} />
     </li>)}</ul> : null}
     {owner && onEditResult ? items.length ? <span className="flex flex-wrap gap-1">
       {!tookQuiz ? <Link href={quiz} className="w-fit rounded-lg px-2 py-1 text-sm font-bold text-[#6539D8] hover:bg-raised dark:text-[#b9a2ff]">{tr('portfolio.portfolio_tiles.take_the_interest_quiz', 'Take the interest quiz')}</Link> : null}
@@ -124,19 +124,6 @@ function ResultsTile({ spots, shell, owner, orgslug, onEditResult }: TileProps) 
       <button type="button" onClick={() => onEditResult()} className="w-fit rounded-lg px-2 py-1 text-sm font-bold text-muted-foreground hover:bg-raised hover:text-foreground">{tr('portfolio.portfolio_tiles.or_add_a_result_you', 'Or add a result you already have')}</button>
     </> : null}
   </Tile>
-}
-
-function ResultLine({ result }: { result: PortfolioResult }) {
-  // A result from a known assessment shows its picture beside its line: the RIASEC web, the type, the top five.
-  // A type already shows its letters, so its line is the test's name instead.
-  const same = result.summary === String(result.data?.type ?? '')
-  // Skills and values are their chips, under the name.
-  if (templateOf(result)?.input === 'chips') return <span className="grid gap-2 px-1 py-1"><span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">{result.name}{result.visibility === 'private' ? <EyeOff className="h-3 w-3" aria-label={tr('portfolio.portfolio_tiles.hidden_from_visitors', 'Hidden from visitors')} /> : null}</span><ResultPicture result={result} compact /></span>
-  if (templateOf(result)) return <span className="flex min-w-0 flex-wrap items-center gap-3 px-1 py-1"><ResultPicture result={result} compact /><span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">{same ? tr('portfolio.portfolio_tiles.personality_type', 'Personality type') : result.name}{result.visibility === 'private' ? <EyeOff className="h-3 w-3" aria-label={tr('portfolio.portfolio_tiles.hidden_from_visitors', 'Hidden from visitors')} /> : null}</span><b className="block text-[17px] font-extrabold leading-snug">{same ? result.name : result.summary}</b></span></span>
-  // A result with no line of its own (an imported skill, say) shows its kind above its name, not its name twice.
-  const bare = !result.summary?.trim() || result.summary.trim().toLowerCase() === result.name.trim().toLowerCase()
-  const label = bare ? RESULT_KINDS.find((kind) => kind.value === result.kind)?.label || '' : result.name
-  return <span className="block px-1 py-0.5"><span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}{result.visibility === 'private' ? <EyeOff className="h-3 w-3" aria-label={tr('portfolio.portfolio_tiles.hidden_from_visitors', 'Hidden from visitors')} /> : null}</span><b className="block text-[17px] font-extrabold leading-snug">{bare ? result.name : result.summary}</b></span>
 }
 
 function QuoteCard({ quote }: { quote: Quote }) {

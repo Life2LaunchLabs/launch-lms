@@ -302,5 +302,12 @@ def sync_starter_plans_on_startup(engine) -> None:
             made = sync_starter_plans(db)
             if made:
                 logger.info("Seeded %d starter plans", len(made))
+            # Built-in steps made when they were one page asking everything get their real pages (C-7, C-8).
+            from src.services.learning import builtin_activities
+
+            upgraded = builtin_activities.upgrade_older(db)
+            db.commit()
+            if upgraded:
+                logger.info("Rebuilt %d built-in activities as pages", upgraded)
     except Exception as error:  # noqa: BLE001 - never block startup on this
         logger.warning("Starter plans seed skipped (non-fatal): %s", error)

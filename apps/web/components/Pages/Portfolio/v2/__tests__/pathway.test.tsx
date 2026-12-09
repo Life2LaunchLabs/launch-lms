@@ -42,4 +42,13 @@ describe('pathway profiler scoring (C-8), the same as the API', () => {
     const html = renderToStaticMarkup(<PathwayBars profiler={PROFILER} scores={shown.scores} />)
     for (const key of KEYS) expect(html.includes(`${key[0].toUpperCase() + key.slice(1)} `)).toBe(true)
   })
+
+  test('the bars run from most to least and a tie-breaker point shows on the pathway it picked', () => {
+    const sums = totals(PROFILER, { ...rate({ build: 4, create: 4 }), create1: 3 })
+    const shown = shownFrom(PROFILER, { ratings: { ...rate({ build: 4, create: 4 }), create1: 3 }, tiebreak: 'create', strengths: [], causes: ['1'] })
+    expect(shown.scores.create).toBe(sums.create + 1)
+    const html = renderToStaticMarkup(<PathwayBars profiler={PROFILER} scores={{ care: 6, create: 9, build: 20, explore: 12 }} />)
+    const at = (label: string) => html.indexOf(`aria-label="${label} `)
+    expect(at('Build') < at('Explore') && at('Explore') < at('Create') && at('Create') < at('Care')).toBe(true)
+  })
 })

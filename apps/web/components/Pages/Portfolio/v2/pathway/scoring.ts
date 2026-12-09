@@ -39,5 +39,7 @@ export function topCards(profiler: Pick<PathwayProfiler, 'cards'>, ratings: Reco
 export type PathwayShown = { pathway: PathwayKey | null; also: PathwayKey | null; scores: Totals; top_cards: string[] }
 export function shownFrom(profiler: PathwayProfiler, answers: ProfilerAnswers): PathwayShown {
   const sums = totals(profiler, answers.ratings)
-  return { ...outcome(profiler, sums, answers.tiebreak), scores: sums, top_cards: topCards(profiler, answers.ratings) }
+  // The pathway the tie-breaker picks gets one more point, as the API keeps it.
+  const tie = answers.tiebreak && needsTiebreak(profiler, sums) ? { [answers.tiebreak]: (sums[answers.tiebreak] || 0) + 1 } : {}
+  return { ...outcome(profiler, sums, answers.tiebreak), scores: { ...sums, ...tie }, top_cards: topCards(profiler, answers.ratings) }
 }

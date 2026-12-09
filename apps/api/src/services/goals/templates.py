@@ -18,12 +18,12 @@ from sqlmodel import Session, func, select
 
 from src.db.goal_templates import TemplateCover
 from src.db.goals import PLAN_COLORS, GoalTemplate, GoalTemplateVersion, TemplateStatus
-from src.db.learning import LearningActivity, LearningPage, LearningPageType
+from src.db.learning import LearningActivity
 from src.db.users import PublicUser
 from src.security.org_auth import is_org_admin, require_org_admin
 from src.services.goals.document import empty_document, iter_steps, validate_document
 from src.services.coach.activity_script import SCRIPT_KEY, starter_script
-from src.services.learning import assessments
+from src.services.learning import assessments, builtin_activities
 from src.services.learning.activity_copy import activity_hash, content_hash, copy_activity
 from src.services.goals.welcome_step import BUILTIN as WELCOME
 
@@ -82,10 +82,8 @@ def _attach_activities(db: Session, template: GoalTemplate, document: dict) -> N
         db.add(activity)
         db.flush()
         if builtin and not welcome:
-            # A built-in activity (C-7): one page asking the assessment, written to the portfolio when taken.
-            db.add(LearningPage(activity_id=activity.id, org_id=template.org_id, page_uuid=f"learning_page_{uuid4()}", page_type=LearningPageType.STANDARD,
-                                title=assessments.assessment(builtin).title, content=assessments.page_content(builtin), creation_date=now, update_date=now))
-            db.flush()
+            # A built-in activity (C-7): its own pages, one per card, written to the portfolio when finished.
+            builtin_activities.build(db, activity, builtin, now)
         config["activity_uuid"] = activity.activity_uuid
 
 

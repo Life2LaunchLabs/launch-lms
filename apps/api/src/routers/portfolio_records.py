@@ -230,6 +230,15 @@ async def api_take_pathway_profiler(payload: ProfilerAnswers, current_user: Publ
     return pathway_profiler.take(payload.answers, current_user, db_session)
 
 
+@router.post("/me/builtin/{key}/run")
+async def api_start_builtin(key: str, current_user: PublicUser = User, db_session: Session = Db):
+    """Start or resume the learner's run of a built-in activity (pathway_profiler, interest_quiz, picture_sort) from
+    the portfolio: the same pages a plan's step plays. Finishing it saves the result, as taking it in a plan does."""
+    from src.services.learning import builtin_activities
+
+    return builtin_activities.start_standalone(db_session, current_user, key)
+
+
 @router.get("/me/planning-worries")
 async def api_planning_worries(current_user: PublicUser = User, db_session: Session = Db):
     """What the learner finds hard about planning: theirs alone (and Coach's), never shown to staff (PN-81)."""

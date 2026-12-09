@@ -53,7 +53,7 @@ PORTFOLIO_PREVIEW_VARIANTS = (
     "traits_panel",
     "links_strip",
     "portfolio_frame",
-    "share_panel",
+    "share_panel", "assessment_result",
 )
 
 
@@ -90,7 +90,7 @@ class BlockDesign(BaseModel):
     group: str | None = Field(default=None, description="Buttons sharing a group render side by side.")
     entrance: Literal["rise", "fade", "none"] | None = Field(default=None, description="How the block enters; blocks rise in, staggered in page order, by default.")
     placement: Literal["inline", "footer"] | None = Field(default=None, description="Continue buttons only: `footer` draws the button beside Continue as a secondary action.")
-    style: Literal["list", "pills", "scale", "cards"] | None = Field(default=None, description="Choice questions only: how options are drawn. Cards show each option's `icon` and `description`.")
+    style: Literal["list", "pills", "scale", "cards", "stars"] | None = Field(default=None, description="Choice questions only: how options are drawn. Cards show each option's `icon` and `description`; stars draw the options, lowest first, as a row of stars.")
     motion: Literal["rise", "fade", "pop", "slide_left", "slide_right", "zoom", "none"] | None = Field(default=None, description="Version 3: how the block comes in. Replaces `entrance`; blocks rise in, staggered in page order, by default.")
     motion_delay: float | None = Field(default=None, ge=0, le=10, description="Version 3: seconds to wait before the block comes in.")
 

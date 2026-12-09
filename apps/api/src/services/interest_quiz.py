@@ -171,10 +171,17 @@ def latest(current_user: PublicUser, db: Session) -> dict:
     return {"quiz": quiz(), "taken": taken}
 
 
-def take(answers: list[int], current_user: PublicUser, db: Session) -> dict:
+def result_write(answers: list[int]) -> ResultWrite:
+    """The Interests result these answers make, as saved and as the activity's last page shows it before saving."""
     scores = score(answers)
     top = ranked(scores)
     data = {"template": TEMPLATE, "scores": scores, "max": MAX, "quiz": REFERENCE, "answers": answers}
-    payload = ResultWrite(kind="interests", name=NAME, summary=" · ".join(TYPES[key] for key in top[:3]), data=data, taken_on=datetime.now(timezone.utc).strftime("%Y-%m"), visibility="public")
+    return ResultWrite(kind="interests", name=NAME, summary=" · ".join(TYPES[key] for key in top[:3]), data=data, taken_on=datetime.now(timezone.utc).strftime("%Y-%m"), visibility="public")
+
+
+def take(answers: list[int], current_user: PublicUser, db: Session) -> dict:
+    payload = result_write(answers)
+    scores = payload.data["scores"]
+    top = ranked(scores)
     result = save(current_user, payload, SOURCE, db)
     return {"way": SOURCE, "max": MAX, "result": result, "scores": scores, "code": "".join(top[:3]), "careers": careers(db, scores)}

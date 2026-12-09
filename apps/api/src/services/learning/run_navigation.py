@@ -96,6 +96,11 @@ def _flow_context(db_session: Session, run: LearningRun) -> dict:
                 facts["project_count"] > 0,
                 facts["timeline_count"] > 0,
             )
+    from src.services.learning import builtin_activities
+
+    activity = db_session.get(LearningActivity, run.activity_id)
+    if builtin_activities.key_of(activity) == builtin_activities.PATHWAY:
+        facts[builtin_activities.TIE_FACT] = builtin_activities.tie(builtin_activities.results_from_context(answers))
     data = run.data or {}
     variables = dict(data.get("variables") or {})
     if run.user_id:
@@ -274,6 +279,13 @@ def _serialize_run(db_session: Session, run: LearningRun) -> LearningRunRead:
                 }
                 for card in options.values()
             ][:6]
+    from src.services.learning import builtin_activities
+
+    builtin = builtin_activities.key_of(db_session.get(LearningActivity, run.activity_id))
+    if builtin:
+        # A built-in activity's last page shows the result its answers make, scored as the portfolio scores it.
+        render_context["variables"][builtin_activities.RESULT_VARIABLE] = builtin_activities.preview(
+            builtin, builtin_activities.results_from_context(render_context["answers"]))
     if run.goal_id:
         # Activities run inside a goal can show it: its title, why and numbers so far.
         from src.services.goals.story import goal_variables

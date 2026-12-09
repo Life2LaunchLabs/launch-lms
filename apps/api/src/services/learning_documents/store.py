@@ -177,7 +177,7 @@ async def save_activity_document(
     if claimed and claimed != activity.activity_uuid:
         raise HTTPException(status_code=422, detail="Document activity_uuid does not match the activity being saved")
     existing = {page.page_uuid: page for page in activity_pages(db_session, activity)}
-    if assessments.is_builtin(list(existing.values())):
+    if assessments.is_builtin(list(existing.values()), activity):
         raise HTTPException(status_code=409, detail="A built-in activity is added to a plan as it is: its pages can't be edited")
     prepared = prepare_document(
         payload.document.model_dump(),

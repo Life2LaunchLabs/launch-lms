@@ -178,6 +178,7 @@ class PageDesign(BaseModel):
     transition: TRANSITIONS | None = Field(default=None, description="How the page comes in; the activity's when empty.")
     celebrate: bool | None = None
     auto_advance_ms: int | None = Field(default=None, ge=0)
+    advance_on_answer: bool | None = Field(default=None, description="A page with one single-choice question moves on as soon as it's answered, as a rating card does.")
 
 
 class ActivityEnding(BaseModel):

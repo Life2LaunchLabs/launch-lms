@@ -230,20 +230,35 @@ def latest(current_user: PublicUser, db: Session) -> dict:
     return {"profiler": material(current_user.user_uuid), "taken": portfolio_results.result_dto(row) if row else None}
 
 
-def take(answers: Any, current_user: PublicUser, db: Session) -> dict:
-    """Score the answers and write the learner's one Pathway result (taking it again updates it)."""
+def with_tiebreak(totals: dict[str, int], tiebreak: str | None) -> dict[str, int]:
+    """The scores shown and kept: the pathway the tie-breaker picked gets one more point (Henry, 2026-12-08). The
+    outcome is still worked out on the cards' own totals."""
+    if tiebreak in PATHWAYS and needs_tiebreak(totals) and tiebreak in ranked(totals)[:2]:
+        return {**totals, tiebreak: totals[tiebreak] + 1}
+    return totals
+
+
+def result_write(answers: Any) -> tuple[ResultWrite, dict, list[str]]:
+    """The Pathway result these answers make, as saved and as the activity's last page shows it before saving."""
     checked = check(answers)
     totals = scores(checked["ratings"])
     found = outcome(totals, checked["tiebreak"])
+    shown = with_tiebreak(totals, checked["tiebreak"])
     strengths = [STRENGTHS[key] for key in checked["strengths"] if key in STRENGTHS]
     data = {
-        "template": TEMPLATE, "scores": totals, "min": MIN, "max": MAX, **found, "top_cards": _top_cards(checked["ratings"]),
+        "template": TEMPLATE, "scores": shown, "min": MIN, "max": MAX, **found, "top_cards": _top_cards(checked["ratings"]),
         "strengths": strengths, "causes": [CAUSE_TITLES[key] for key in checked["causes"]], "quiz": REFERENCE, "answers": checked,
     }
     payload = ResultWrite(kind=KIND, name=NAME, summary=found["summary"], data=data, taken_on=datetime.now(timezone.utc).strftime("%Y-%m"), visibility="public")
+    return payload, {**found, "scores": shown}, strengths
+
+
+def take(answers: Any, current_user: PublicUser, db: Session) -> dict:
+    """Score the answers and write the learner's one Pathway result (taking it again updates it)."""
+    payload, found, strengths = result_write(answers)
     _add_strengths(current_user, strengths, db)
     result = portfolio_results.record_result(current_user, payload, SOURCE, REFERENCE, db)
-    return {"result": result, **found, "scores": totals}
+    return {"result": result, **found}
 
 
 def _clean_worries(worries: Any) -> dict:

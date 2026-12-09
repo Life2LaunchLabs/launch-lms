@@ -66,11 +66,17 @@ def latest(current_user: PublicUser, db: Session) -> dict:
     return {"sort": deck(), "taken": taken}
 
 
-def take(answers: dict[str, int], current_user: PublicUser, db: Session) -> dict:
+def result_write(answers: dict[str, int]) -> ResultWrite:
+    """The Interests result these answers make, as saved and as the activity's last page shows it before saving."""
     scores = score(answers)
     top = interest_quiz.ranked(scores)
     data = {"template": interest_quiz.TEMPLATE, "scores": scores, "max": MAX, "quiz": REFERENCE, "answers": answers}
-    payload = ResultWrite(kind="interests", name=NAME, summary=" · ".join(interest_quiz.TYPES[key] for key in top[:3]), data=data,
-                          taken_on=datetime.now(timezone.utc).strftime("%Y-%m"), visibility="public")
+    return ResultWrite(kind="interests", name=NAME, summary=" · ".join(interest_quiz.TYPES[key] for key in top[:3]), data=data,
+                       taken_on=datetime.now(timezone.utc).strftime("%Y-%m"), visibility="public")
+
+
+def take(answers: dict[str, int], current_user: PublicUser, db: Session) -> dict:
+    payload = result_write(answers)
+    scores = payload.data["scores"]
     result = interest_quiz.save(current_user, payload, SOURCE, db)
     return _taken(scores, db, result)

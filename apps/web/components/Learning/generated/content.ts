@@ -69,8 +69,8 @@ export interface BlockDesign {
   entrance?: "rise" | "fade" | "none"
   /** Continue buttons only: `footer` draws the button beside Continue as a secondary action. */
   placement?: "inline" | "footer"
-  /** Choice questions only: how options are drawn. Cards show each option's `icon` and `description`. */
-  style?: "list" | "pills" | "scale" | "cards"
+  /** Choice questions only: how options are drawn. Cards show each option's `icon` and `description`; stars draw the options, lowest first, as a row of stars. */
+  style?: "list" | "pills" | "scale" | "cards" | "stars"
   /** Version 3: how the block comes in. Replaces `entrance`; blocks rise in, staggered in page order, by default. */
   motion?: "rise" | "fade" | "pop" | "slide_left" | "slide_right" | "zoom" | "none"
   /** Version 3: seconds to wait before the block comes in. */
@@ -325,6 +325,8 @@ export interface PageDesign {
   transition?: "slide" | "fade" | "rise" | "none"
   celebrate?: boolean
   auto_advance_ms?: number
+  /** A page with one single-choice question moves on as soon as it's answered, as a rating card does. */
+  advance_on_answer?: boolean
   [key: string]: any
 }
 
@@ -347,7 +349,7 @@ export interface PortfolioPreviewBlock {
 
 /** Restricted to trusted system activities. */
 export interface PortfolioPreviewContent {
-  variant: "timeline_card" | "project_card" | "identity_header" | "traits_panel" | "links_strip" | "portfolio_frame" | "share_panel"
+  variant: "timeline_card" | "project_card" | "identity_header" | "traits_panel" | "links_strip" | "portfolio_frame" | "share_panel" | "assessment_result"
   bindings?: Record<string, DisplayBinding>
 }
 

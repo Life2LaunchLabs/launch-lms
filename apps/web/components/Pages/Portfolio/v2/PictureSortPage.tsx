@@ -2,17 +2,19 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ArrowLeft, Images } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import { Button } from '@components/ui/button'
 import { getUriWithOrg } from '@services/config/config'
-import { getPictureSort, takePictureSort, type PictureCard, type PictureSort, type QuizTaken } from '@services/portfolio/records'
+import { getPictureSort, type PictureCard, type PictureSort, type QuizTaken } from '@services/portfolio/records'
 import { ReadAloudText, SpeakButton, SpokenQuestion, ReadToMeToggle, useAutoRead, useSpeechId } from '@components/Accessibility/ReadAloud'
 import { cn } from '@/lib/utils'
 import { DetailHeader } from './PortfolioDetail'
 import { Results } from './InterestQuizPage'
+import { takeHref } from './BuiltinActivityPlayer'
 
 import { tr } from '@/lib/tr'
 // The picture sort: a free interest check for learners who read little or not at all. One photo of someone
@@ -23,14 +25,6 @@ import { tr } from '@/lib/tr'
 const FACES = ['🙁', '🤷', '😍']
 const FACE_COLORS = ['#F97316', '#A3A3A3', '#22C55E']
 const TYPE_COLORS: Record<string, string> = { R: '#EA580C', I: '#2563EB', A: '#DB2777', S: '#16A34A', E: '#7C3AED', C: '#0891B2' }
-const DRAFT_KEY = 'picture-sort-answers'
-
-function readDraft(): Record<string, number> {
-  try { const saved = JSON.parse(window.localStorage.getItem(DRAFT_KEY) || '{}'); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {} } catch { return {} }
-}
-function writeDraft(answers: Record<string, number> | null) {
-  try { if (answers) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(answers)); else window.localStorage.removeItem(DRAFT_KEY) } catch { /* private mode: it still works, it just won't resume */ }
-}
 // eslint-disable-next-line no-unused-vars
 type Start = (fresh: boolean) => void
 // eslint-disable-next-line no-unused-vars
@@ -41,75 +35,28 @@ export function PictureSortPage({ orgslug }: { orgslug: string }) {
   const token = session?.data?.tokens?.access_token
   const [sort, setSort] = useState<PictureSort | null>(null)
   const [taken, setTaken] = useState<QuizTaken | null>(null)
-  const [answers, setAnswers] = useState<Record<string, number>>({})
-  const [mode, setMode] = useState<'loading' | 'intro' | 'sorting' | 'saving' | 'done'>('loading')
+  const [mode, setMode] = useState<'loading' | 'intro' | 'done'>('loading')
+  const router = useRouter()
 
-  useEffect(() => {
-    if (!token) return
-    getPictureSort(token).then((found) => {
-      setSort(found.sort)
-      setTaken(found.taken)
-      const keys = new Set(found.sort.cards.map((card) => card.key))
-      const draft = Object.fromEntries(Object.entries(readDraft()).filter(([key, value]) => keys.has(key) && [0, 1, 2].includes(value)))
-      setAnswers(draft)
-      // ?start=1 comes from the interest quiz's "Look at pictures": go to the start, not the saved result.
-      setMode(found.taken && !Object.keys(draft).length && !new URLSearchParams(window.location.search).has('start') ? 'done' : 'intro')
-    }).catch((error) => { toast.error(error?.message || tr('portfolio.picture_sort_page.could_not_load_the_picture', 'Could not load the picture sort')); setMode('intro') })
-  }, [token])
+  const load = () => token && getPictureSort(token).then((found) => {
+    setSort(found.sort)
+    setTaken(found.taken)
+    // ?start=1 comes from the interest quiz's "Look at pictures": go to the start, not the saved result.
+    setMode((found.taken && !new URLSearchParams(window.location.search).has('start') ? 'done' : 'intro'))
+  }).catch((error) => { toast.error(error?.message || tr('portfolio.picture_sort_page.could_not_load_the_picture', 'Could not load the picture sort')); setMode('intro') })
+  useEffect(() => { void load() }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cards = sort?.cards || []
-  const at = cards.findIndex((card) => !(card.key in answers))
-  const done = Object.keys(answers).length
-
-  async function answer(value: number) {
-    if (!sort || !token || mode !== 'sorting' || at < 0) return
-    const next = { ...answers, [cards[at].key]: value }
-    setAnswers(next)
-    if (Object.keys(next).length < cards.length) { writeDraft(next); return }
-    setMode('saving')
-    try {
-      setTaken(await takePictureSort(next, token))
-      writeDraft(null)
-      setAnswers({})
-      setMode('done')
-      window.scrollTo({ top: 0 })
-    } catch (error: any) {
-      toast.error(error?.message || tr('portfolio.interest_quiz_page.could_not_save_your_answers', 'Could not save your answers'))
-      const { [cards[at].key]: _dropped, ...rest } = next // eslint-disable-line no-unused-vars
-      setAnswers(rest)
-      setMode('sorting')
-    }
-  }
-
-  const back = () => setAnswers((current) => {
-    const last = [...cards].reverse().find((card) => card.key in current)
-    if (!last) return current
-    const { [last.key]: _dropped, ...rest } = current // eslint-disable-line no-unused-vars
-    writeDraft(rest)
-    return rest
-  })
-  const start = (fresh: boolean) => { if (fresh) { setAnswers({}); writeDraft(null) } setMode('sorting'); window.scrollTo({ top: 0 }) }
-
-  // Left arrow or 1 is no, down arrow or 2 is not sure, right arrow or 3 is yes; Backspace goes back.
-  useEffect(() => {
-    if (mode !== 'sorting') return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(event.target.tagName)) return
-      const value = ({ ArrowLeft: 0, '1': 0, ArrowDown: 1, '2': 1, ArrowRight: 2, '3': 2 } as Record<string, number>)[event.key]
-      if (value !== undefined) { event.preventDefault(); answer(value) }
-      else if (event.key === 'Backspace' && done) back()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
+  // Sorting plays the same activity a plan's step does, a page per picture; finishing saves the result (C-7).
+  // Taking it plays the same activity a plan's step does, on its own page (C-7).
+  const start = () => router.push(takeHref(orgslug, 'picture_sort'))
 
   return <main className="min-h-screen bg-background pb-24 text-foreground" data-portfolio-v2="picture-sort">
     <div className="mx-auto max-w-[760px] px-4 pt-4 sm:px-6 sm:pt-6">
       <DetailHeader href={getUriWithOrg(orgslug, '/portfolio')} owner color="violet" icon={Images} title={tr('portfolio.interest_quiz_page.your_interests', 'Your interests')} />
       {mode === 'loading' || !sort ? <div className="h-64 animate-pulse rounded-3xl bg-muted" />
-        : mode === 'intro' ? <Intro count={cards.length} resume={done} onStart={start} quizHref={getUriWithOrg(orgslug, '/portfolio/interests?start=1')} />
-        : mode === 'done' && taken ? <Results quiz={sort} taken={taken} orgslug={orgslug} onRetake={() => start(true)} other={{ label: tr('portfolio.picture_sort_page.answer_questions_instead', 'Answer questions instead'), href: getUriWithOrg(orgslug, '/portfolio/interests?start=1') }} />
-        : <Sorting sort={sort} card={cards[Math.max(0, at)]} done={done} saving={mode === 'saving'} onAnswer={answer} onBack={back} />}
+        : mode === 'done' && taken ? <Results quiz={sort} taken={taken} orgslug={orgslug} onRetake={start} other={{ label: tr('portfolio.picture_sort_page.answer_questions_instead', 'Answer questions instead'), href: getUriWithOrg(orgslug, '/portfolio/interests?start=1') }} />
+        : <Intro count={cards.length} resume={0} onStart={start} quizHref={getUriWithOrg(orgslug, '/portfolio/interests?start=1')} />}
       <p className="mt-8 px-1 text-[11.5px] font-semibold leading-relaxed text-muted-foreground">
         {tr('portfolio.picture_sort_page.the_picture_sort_and_its', 'The picture sort and its words are Life2Launch’s own. Photos are open-licensed (Wikimedia Commons, Flickr, StockSnap and US government sources), credited on each card. Career matches use O*NET interest profiles; pay is the BLS median.')}
       </p>
