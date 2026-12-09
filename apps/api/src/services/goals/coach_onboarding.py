@@ -220,6 +220,9 @@ def _first_phase(db: Session, user_id: int, resolved: dict, answers: OnboardingA
     })
     document = {"version": 1, "lengths": True, "debts": [], "savings": [], "assets": [], "events": [], "policies": [],
                 **document, "start": document.get("start") or month, "phases": phases}
+    from src.services import experiences
+
+    document = experiences.sync(db, user_id, document)  # what the learner does there is one of their experiences (PL-15)
     if plan is None:
         plan = LifePlan(plan_uuid=f"lifeplan_{uuid4()}", user_id=user_id, document=document, revision=1, creation_date=_now(), update_date=_now())
     else:

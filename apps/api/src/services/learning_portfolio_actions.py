@@ -9,9 +9,9 @@ from uuid import uuid4
 
 from sqlmodel import Session, select
 from src.db.media import MediaAsset
-from src.db.portfolio import Portfolio, PortfolioContentStatus, PortfolioLink, PortfolioSection, PortfolioVisibility, ProfileTrait
-from src.db.portfolio import ProjectItem, ProjectItemBlock, TimelineEntry, TimelineProjectLink
+from src.db.portfolio import Portfolio, PortfolioContentStatus, PortfolioLink, PortfolioSection, PortfolioVisibility, ProfileTrait, ProjectItem, ProjectItemBlock, TimelineEntry, TimelineProjectLink  # noqa: E501
 from src.db.users import User
+from src.services.experiences import portfolio_edited
 from src.services.portfolio_identity import adopt_display_name
 from src.services.portfolio_results import sync_trait_result
 
@@ -338,12 +338,12 @@ def apply_portfolio_outcomes(
                 visibility=PortfolioVisibility.PUBLIC,
                 source="activity",
                 source_reference=f"{run_ref}:{action_id}",
-                creation_date=now,
-                update_date=now,
+                creation_date=now, update_date=now,
                 **values,
             )
             db.add(timeline)
             db.flush()
+            portfolio_edited(db, int(portfolio.user_id), timeline, None)  # the plan's phases read it too (PL-15)
             binding = str(action.get("store_as") or "timeline_entry_id")
             bindings[binding] = timeline.timeline_uuid
             receipts[action_id] = {"type": kind, "entity_uuid": timeline.timeline_uuid}

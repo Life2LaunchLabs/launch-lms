@@ -35,8 +35,13 @@ def _session():
         db = _people_session()
     finally:
         goal_tests.create_engine = original
-    SQLModel.metadata.create_all(db.get_bind(), tables=[LifePlan.__table__, PhaseThreshold.__table__])  # type: ignore[attr-defined]
+    from src.db.portfolio import Portfolio, TimelineEntry
+    from src.services import experiences
+
+    SQLModel.metadata.create_all(db.get_bind(), tables=[LifePlan.__table__, PhaseThreshold.__table__, Portfolio.__table__, TimelineEntry.__table__])  # type: ignore[attr-defined]
     db.add(LifePlan(plan_uuid="lp_1", user_id=LEARNER, document={"start": "2026-09", "phases": PHASES}, revision=1, creation_date="", update_date=""))
+    db.commit()
+    experiences.move_phase_activities(db)  # what each phase holds is the learner's experiences (PL-15)
     db.commit()
     return db
 

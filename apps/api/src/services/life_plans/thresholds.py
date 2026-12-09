@@ -142,8 +142,10 @@ def _now() -> str:
 
 
 def _document(db: Session, user_id: int) -> dict:
+    from src.services import experiences
+
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == user_id)).first()
-    return plan.document if plan else {}
+    return experiences.filled(db, user_id, plan.document) if plan else {}  # what each phase holds comes from experiences (PL-15)
 
 
 def _phase(document: dict, phase_id: str) -> dict:
