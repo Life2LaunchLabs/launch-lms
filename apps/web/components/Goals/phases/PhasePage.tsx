@@ -3,7 +3,7 @@
 
 import React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import useSWR from 'swr'
 import { ChevronRight, Compass, Flag, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
@@ -21,8 +21,10 @@ import { goalsApi, goalsUrl } from '@services/goals/goals'
 import type { GoalSummary } from '@services/goals/types'
 import type { Activity, Career, LifeDoc, Phase } from '@services/life/life'
 import { PhotoCredit, coverOf } from './PhaseCover'
-import PhaseGoals from './PhaseGoals'
-import { PhaseHeader, phaseHeaderFloat } from '@components/Plans/phase-parts'
+import PhaseToday from './PhaseToday'
+import PhaseTools, { toolsCount, toolsState } from './PhaseTools'
+import { todayList } from './today'
+import { PhaseHeader, PhaseTabs, phaseHeaderFloat, type PhaseTab } from '@components/Plans/phase-parts'
 import { goalsHomeApi, phaseGoalsKey } from '@services/goals/home'
 import { uploadMediaAsset } from '@services/media/library'
 import { toast } from 'react-hot-toast'
@@ -39,12 +41,12 @@ import ResidencePicker from './planning/ResidencePicker'
 import { residenceOf, setResidence } from './residence'
 import { PlacePicker } from '@components/LifePlan/PhaseForm'
 import PhaseInsights, { useCareers } from './PhaseInsights'
-import { usePhaseSuggestions } from './PhaseSuggestions'
-import PlanThisPhase from './planning/PlanThisPhase'
+import { PhaseResources, usePhaseSuggestions } from './PhaseSuggestions'
 import PhaseDetails, { type DetailKey } from './planning/PhaseDetails'
-import { monthly, pickedNext, planningAreas, type AreaKey } from './planning/areas'
+import { pickedNext } from './planning/areas'
 import useLifePlan from './useLifePlan'
 import { thresholdApi, thresholdKey } from '@services/life/thresholds'
+import { THRESHOLD_SECTIONS } from '@components/Plans/threshold-parts/sections'
 import Invitations from '@components/Goals/home/Invitations'
 import SharedWithYou from '@components/LifePlan/SharedWithYou'
 
@@ -64,6 +66,16 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   const token: string | undefined = session?.data?.tokens?.access_token
   const viewerUserId = session?.data?.user?.id !== undefined ? Number(session.data.user.id) : undefined
   const router = useRouter()
+  const params = useSearchParams()
+  const pathname = usePathname()
+  const asked = params.get('tab')
+  const tab: PhaseTab = asked === 'resources' || asked === 'tools' ? asked : 'goals'
+  const setTab = (next: PhaseTab) => {
+    const query = new URLSearchParams(params.toString())
+    if (next === 'goals') query.delete('tab'); else query.set('tab', next)
+    query.delete('res'); query.delete('r')
+    router.replace(`${pathname}${query.size ? `?${query}` : ''}`, { scroll: false })
+  }
   const ask = useAsk()
   const hub = useHub()
   const { doc: raw, isLoading, error, change } = useLifePlan(token)
@@ -166,17 +178,20 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
   const chosen = threshold?.choice ? threshold.options.find((o) => o.id === threshold.choice)?.title : null
   const picked = pickedNext(nexts)
   const lineHere = byId(line, phase.id) || phase
-  const areas = planningAreas({
-    phase, money: monthly(line, lineHere, projection), next: { options: nexts.filter((p) => !p.pass).length, picked: chosen || picked?.title, open: threshold?.unlocked.length },
-    resources: { fresh: (suggestions.data?.picks || []).filter((item) => !item.is_saved).length, saved: suggestions.data?.list?.count || 0 },
-  })
   const budgetHref = getUriWithOrg(orgslug, routePaths.org.phaseBudget(phase.id))
-  const openArea = (area: AreaKey) => {
-    if (area === 'details') setDetails({ editing: null })
-    else if (area === 'budget') { if (phase.lines.length) router.push(budgetHref); else setEst({ mode: 'start', base: null }) }
-    else if (area === 'next') router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(phase.id)))
-    else router.push(getUriWithOrg(orgslug, routePaths.org.phaseSuggestions(phase.id)))
-  }
+  const openBudget = () => { if (phase.lines.length) router.push(budgetHref); else setEst({ mode: 'start', base: null }) }
+  const openThreshold = () => router.push(getUriWithOrg(orgslug, routePaths.org.phaseThreshold(phase.id)))
+  // DEV-353: the page's three parts. Goals (the Today list) is home; the others keep their place in the address.
+  const shownRows = rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid && !goal.unnamed))
+  const today = todayList(shownRows)
+  const tools = toolsState({ phase, line, lineHere, projection, threshold: { open: threshold?.unlocked.length || 1, total: THRESHOLD_SECTIONS.length, chosen: chosen || picked?.title } })
+  const fresh = (suggestions.data?.picks || []).filter((item) => !item.is_saved).length
+  const savedCount = suggestions.data?.list?.count || 0
+  const tabs = [
+    { key: 'goals' as const, label: tr('goals.goals_workspace.goals', 'Goals'), progress: { done: today.count.done, total: today.count.total } },
+    { key: 'resources' as const, label: tr('plans.planning.resources', 'Resources'), line: fresh ? tr('plans.planning.new', '{{count}} new', { count: fresh }) : savedCount ? tr('plans.planning.saved', '{{count}} saved', { count: savedCount }) : tr('plans.planning.find_some', 'Find some') },
+    { key: 'tools' as const, label: tr('plans.today.tools', 'Tools'), progress: toolsCount(tools) },
+  ]
   // An editor in the details sheet goes back to the list when it's done (PH-15).
   const closeEditor = () => setDetails((open) => open && { editing: null })
   // Done keeps a half-made pick (a job and employer not yet confirmed with the chip), as picking it would.
@@ -193,19 +208,54 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
     {key === 'insights' ? <PhaseInsights phase={phase} token={token} careers={careers} /> : null}
   </>
 
+  const goalsTab = <div className="flex flex-col gap-6">
+    {goalsLoading || rowsLoading ? <div className="grid gap-3"><Skeleton className="h-8 w-40" /><Skeleton className="h-40 rounded-[20px]" /><Skeleton className="h-16 rounded-[18px]" /></div>
+      : <PhaseToday rows={shownRows} goals={active.filter((goal) => !goal.unnamed)} finished={done} colorOf={getGoalColor} orgslug={orgslug} threshold={thresholdGoals}
+        onAdd={() => void startGoal(phase.id)} busy={busy} empty={<div className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center">
+        <p className="font-bold">{time.when === 'done' ? tr('goals.phase_page.no_goals_were_left_open', 'No goals were left open in {{lower}}.', { lower: lower(phase.title) }) : time.when === 'now' ? tr('goals.phase_page.what_are_you_working_toward', 'What are you working toward right now?') : tr('goals.phase_page.what_has_to_happen_first', 'What has to happen first?')}</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{planWithCoach ? tr('goals.phase_page.plan_it_with_coach_hint', 'Plan it out with Coach, say it in your own words, or pick one from Discover and earn a badge for it.') : tr('goals.phase_page.say_it_in_your_own', 'Say it in your own words, or pick one from Discover and earn a badge for it.')}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {planWithCoach && time.when !== 'done' ? <Button variant="brand" size="sm" onClick={planWithCoach}><Sparkles size={15} />{tr('goals.phase_page.plan_it_with_coach', 'Plan it with Coach')}</Button> : null}
+          <Button variant="surface" size="sm" onClick={() => void startGoal(phase.id)} disabled={busy}><Plus size={15} />{tr('goals.phase_page.create_your_own', 'Create your own')}</Button>
+          <Button variant="ghost" size="sm" asChild><Link href={getUriWithOrg(orgslug, '/discover')}><Compass size={15} />{tr('goals.phase_page.discover', 'Discover')}</Link></Button>
+        </div>
+      </div>} />}
+    {time.when === 'now' && active.length === 0 && done.length && nexts[0] ? <Button variant="surface" className="w-fit" asChild><Link href={getUriWithOrg(orgslug, routePaths.org.phase(nexts[0].id))}>{tr('goals.phase_page.all_done_here_look_at', 'All done here. Look at {{title}}', { title: nexts[0].title })}<ChevronRight size={15} /></Link></Button> : null}
+    {/* Plans shared with the learner and invitations, one line each, in the phase they belong to (PH-18). */}
+    {whenOf(doc, phase) === 'now' ? <div className="flex flex-col gap-3"><SharedWithYou token={token} /><Invitations token={token} orgslug={orgslug} compact /></div> : null}
+    {/* The learner's Education Plan, one tap away (PH-19), or a school's ask while it waits (DEV-111). */}
+    <EducationPlanEntry orgslug={orgslug} />
+  </div>
+
+  const toolsTab = <div className="flex flex-col gap-4">
+    {waiting || doc.auto_estimates ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {waiting ? <button type="button" onClick={() => setEst({ mode: 'change', base: waiting })} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--org-primary-color)_14%,transparent)] px-3 py-1.5 text-sm font-bold text-[var(--org-primary-color)]"><Sparkles size={15} aria-hidden="true" />{tr('goals.phase_page.budget_changes_to_look_at', 'Budget changes to look at')}</button> : null}
+      {doc.auto_estimates ? <p className="px-1 text-xs text-muted-foreground">{tr('goals.phase_page.estimate_changes_update_your_budget', 'Estimate changes update your budget without asking.')}{' '}<button type="button" className="font-bold text-[var(--org-primary-color)] underline-offset-2 hover:underline" onClick={() => { void change((next) => { next.auto_estimates = false }) }}>{tr('goals.phase_page.ask_me_next_time', 'Ask me next time')}</button></p> : null}
+    </div> : null}
+    {gaps.length ? <div className="grid auto-cols-[minmax(min(260px,82%),1fr)] grid-flow-col gap-2.5 overflow-x-auto p-0.5 pb-1.5">
+      {gaps.map((g) => <button key={g.title} type="button" onClick={() => { void change((next) => { Object.assign(next, g.fix(normalize(next))) }) }} className="flex items-center gap-3 rounded-[18px] bg-amber-100 px-3.5 py-3 text-left text-amber-950 dark:bg-amber-500/15 dark:text-amber-100">
+        <span className="grid size-[38px] shrink-0 place-items-center rounded-xl bg-white/60 text-amber-700 dark:bg-white/10"><Flag size={18} aria-hidden="true" /></span>
+        <span className="min-w-0"><b className="block text-[14.5px] font-extrabold">{g.title}</b><small className="block text-xs font-bold opacity-80">{tr('goals.phase_page.body_tap_to_add_one', '{{body}} Tap to add one.', { body: g.body })}</small></span>
+      </button>)}
+    </div> : null}
+    <PhaseTools phase={phase} ends={time.ends} state={tools} onDetails={() => setDetails({ editing: null })} onBudget={openBudget} onThreshold={openThreshold}
+      onNotes={(notes) => { void edit((p) => { p.notes = notes }) }} />
+  </div>
+
   return <GeneralWrapperStyled>
-    <main className="mx-auto flex w-full max-w-[720px] flex-col gap-4 pb-16">
-      {/* On a phone the photo runs wall to wall and stays put while the page is pulled up over it. */}
-      <div className="relative -mx-6 -mt-6 md:mx-0 md:mt-0">
-        <PhaseHeader title={phase.title} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
+    <main data-phase-page="" className="mx-auto flex w-full max-w-[720px] flex-col pb-16 max-md:pb-0">
+      {/* On a phone the photo runs wall to wall and stays put while the page is pulled up over it; the sheet runs to the bottom. */}
+      <div className="relative -mx-6 -mt-6 max-md:-mb-[calc(1.5rem+5rem+env(safe-area-inset-bottom))] md:mx-0 md:mt-0">
+        <PhaseHeader title={phase.title} when={whenLabel(time)} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
           photoUrl={coverOf(phase, photos)?.url} onBack={() => router.push(mapHref)}
-          credit={<PhotoCredit phase={phase} photos={photos} className="bottom-10 right-3 md:bottom-3" />}
+          credit={<PhotoCredit phase={phase} photos={photos} className="bottom-3 right-3" />}
+          sheetClassName="max-md:min-h-[70dvh] max-md:pb-[calc(7rem+env(safe-area-inset-bottom))]"
+          tabs={<PhaseTabs tabs={tabs} value={tab} onChange={setTab} />}
           menu={<DropdownMenu>
             <DropdownMenuTrigger asChild><button type="button" aria-label={tr('goals.phase_page.phase_options', 'Phase options')} className={cn(phaseHeaderFloat, 'w-[34px] justify-center')}><MoreHorizontal size={18} aria-hidden="true" /></button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {/* What the header shows, changed right here (PH-01). */}
               <DropdownMenuItem onSelect={() => setDetails({ editing: 'name' })}>{tr('goals.phase_page.rename', 'Rename')}</DropdownMenuItem>
-              {/* Details stays here once it's done and leaves the planning row (PH-12). */}
               <DropdownMenuItem onSelect={() => setDetails({ editing: null })}>{tr('plans.planning.details', 'Details')}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href={mapHref}>{tr('goals.phase_page.add_a_phase_on_the', 'Add a phase on the map')}</Link></DropdownMenuItem>
@@ -214,38 +264,8 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
               {time.when === 'now' || time.when === 'done' ? null : <><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive" onSelect={() => { void remove() }}>{tr('goals.phase_page.remove_this_phase', 'Remove this phase')}</DropdownMenuItem></>}
             </DropdownMenuContent>
           </DropdownMenu>}>
-          <div className="flex flex-col gap-4">
-          <PlanThisPhase areas={areas} title={phase.title} when={whenLabel(time)} onOpen={openArea} />
-          {waiting || doc.auto_estimates ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {waiting ? <button type="button" onClick={() => setEst({ mode: 'change', base: waiting })} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--org-primary-color)_14%,transparent)] px-3 py-1.5 text-sm font-bold text-[var(--org-primary-color)] dark:text-[color-mix(in_srgb,var(--org-primary-color)_45%,white)]"><Sparkles size={15} aria-hidden="true" />{tr('goals.phase_page.budget_changes_to_look_at', 'Budget changes to look at')}</button> : null}
-            {doc.auto_estimates ? <p className="px-1 text-xs text-muted-foreground">{tr('goals.phase_page.estimate_changes_update_your_budget', 'Estimate changes update your budget without asking.')}{' '}<button type="button" className="font-bold text-[var(--org-primary-color)] underline-offset-2 hover:underline" onClick={() => { void change((next) => { next.auto_estimates = false }) }}>{tr('goals.phase_page.ask_me_next_time', 'Ask me next time')}</button></p> : null}
-          </div> : null}
-          {gaps.length ? <div className="grid auto-cols-[minmax(min(260px,82%),1fr)] grid-flow-col gap-2.5 overflow-x-auto p-0.5 pb-1.5">
-            {gaps.map((g) => <button key={g.title} type="button" onClick={() => { void change((next) => { Object.assign(next, g.fix(normalize(next))) }) }} className="flex items-center gap-3 rounded-[18px] bg-amber-100 px-3.5 py-3 text-left text-amber-950 dark:bg-amber-500/15 dark:text-amber-100">
-              <span className="grid size-[38px] shrink-0 place-items-center rounded-xl bg-white/60 text-amber-700 dark:bg-white/10"><Flag size={18} aria-hidden="true" /></span>
-              <span className="min-w-0"><b className="block text-[14.5px] font-extrabold">{g.title}</b><small className="block text-xs font-bold opacity-80">{tr('goals.phase_page.body_tap_to_add_one', '{{body}} Tap to add one.', { body: g.body })}</small></span>
-            </button>)}
-          </div> : null}
-          <div className="mt-2 flex flex-col gap-6">
-            <section aria-label={tr('goals.goals_workspace.goals', 'Goals')} className="flex min-w-0 flex-col gap-3">
-              {goalsLoading || rowsLoading ? <Skeleton className="h-28 rounded-2xl" />
-                : <PhaseGoals rows={rows.filter((row) => here.some((goal) => goal.goal_uuid === row.goal_uuid && !goal.unnamed))} finished={done} colorOf={getGoalColor} orgslug={orgslug} threshold={thresholdGoals}
-                  onAdd={() => void startGoal(phase.id)} busy={busy} empty={<div className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center">
-                  <p className="font-bold">{time.when === 'done' ? tr('goals.phase_page.no_goals_were_left_open', 'No goals were left open in {{lower}}.', { lower: lower(phase.title) }) : time.when === 'now' ? tr('goals.phase_page.what_are_you_working_toward', 'What are you working toward right now?') : tr('goals.phase_page.what_has_to_happen_first', 'What has to happen first?')}</p>
-                  <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{planWithCoach ? tr('goals.phase_page.plan_it_with_coach_hint', 'Plan it out with Coach, say it in your own words, or pick one from Discover and earn a badge for it.') : tr('goals.phase_page.say_it_in_your_own', 'Say it in your own words, or pick one from Discover and earn a badge for it.')}</p>
-                  <div className="mt-4 flex flex-wrap justify-center gap-2">
-                    {planWithCoach && time.when !== 'done' ? <Button variant="brand" size="sm" onClick={planWithCoach}><Sparkles size={15} />{tr('goals.phase_page.plan_it_with_coach', 'Plan it with Coach')}</Button> : null}
-                    <Button variant="surface" size="sm" onClick={() => void startGoal(phase.id)} disabled={busy}><Plus size={15} />{tr('goals.phase_page.create_your_own', 'Create your own')}</Button>
-                    <Button variant="ghost" size="sm" asChild><Link href={getUriWithOrg(orgslug, '/discover')}><Compass size={15} />{tr('goals.phase_page.discover', 'Discover')}</Link></Button>
-                  </div>
-                </div>} />}
-              {time.when === 'now' && active.length === 0 && done.length && nexts[0] ? <Button variant="surface" className="w-fit" asChild><Link href={getUriWithOrg(orgslug, routePaths.org.phase(nexts[0].id))}>{tr('goals.phase_page.all_done_here_look_at', 'All done here. Look at {{title}}', { title: nexts[0].title })}<ChevronRight size={15} /></Link></Button> : null}
-            </section>
-            {/* Plans shared with the learner and invitations, one line each, in the phase they belong to (PH-18). */}
-            {whenOf(doc, phase) === 'now' ? <div className="flex flex-col gap-3"><SharedWithYou token={token} /><Invitations token={token} orgslug={orgslug} compact /></div> : null}
-            {/* The learner's Education Plan, one tap away (PH-19), or a school's ask while it waits (DEV-111). */}
-            <EducationPlanEntry orgslug={orgslug} />
-          </div>
+          <div role="tabpanel" id={`phase-tab-${tab}-panel`} aria-labelledby={`phase-tab-${tab}`} className="min-w-0">
+            {tab === 'goals' ? goalsTab : tab === 'resources' ? <PhaseResources phaseId={phase.id} orgslug={orgslug} switchKey="res" /> : toolsTab}
           </div>
         </PhaseHeader>
       </div>

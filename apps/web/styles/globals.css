@@ -575,6 +575,13 @@
   --org-on-primary-color: var(--org-on-primary-color-dark);
 }
 
+/* The phase page sits on the look's lower surface (DEV-353): the photo fades into it and the page's sheet is
+   raised over it. */
+.org-layout-shell:has([data-phase-page]) {
+  --org-page-background: hsl(var(--shell));
+  background: hsl(var(--shell));
+}
+
     /* Confirmation Modal Animations */
 @keyframes overlayShow {
   from { opacity: 0; }

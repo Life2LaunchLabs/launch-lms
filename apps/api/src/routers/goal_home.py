@@ -24,9 +24,11 @@ def api_home(db: Session = Depends(get_db_session), user: PublicUser = Depends(g
 
 
 @router.get("/home/phase")
-def api_home_phase(db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
-    """The learner's open goals with the steps that need them, for the phase page (PH-03 to PH-08)."""
-    return phase_page.phase_goals(db, user)
+def api_home_phase(tz: int | None = None, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """The learner's open goals with the steps that need them, for the phase page (PH-03 to PH-08). `tz` is the
+    browser's getTimezoneOffset, so "done today" is the learner's day (DEV-353)."""
+    today, offset = phase_page.learner_today(tz)
+    return phase_page.phase_goals(db, user, today, offset)
 
 
 @router.post("/home/more")
