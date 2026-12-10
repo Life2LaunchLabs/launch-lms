@@ -108,13 +108,52 @@ def test_pn73_startup_takes_whats_next_out_of_unpublished_drafts_seeded_with_it_
         assert _keys(template)[-1] == "whats_next"
 
 
-def test_pn77_startup_never_changes_a_published_starter_plan():
+def _published_with_whats_next(db, letter: str) -> GoalTemplate:
+    """A starter plan the Product lead published while it still had What's next (unstable, 2026-12-08)."""
+    template = _seeded_with_whats_next(db, letter)
+    templates.publish_draft(db, template, None, "Starter plan")
+    db.commit()
+    db.refresh(template)
+    return template
+
+
+def _live_keys(db, template: GoalTemplate) -> list[str]:
+    live = templates.published_version(db, template)
+    return [step["key"] for stage in live.document["stages"] for step in stage["steps"]]
+
+
+def test_pn73_a_published_starter_plan_nobody_has_gets_one_new_version_without_whats_next():
     with _session() as db:
         starter_plans.sync_starter_plans(db)
-        template = _seeded_with_whats_next(db, "b")
-        template.published_version_id = 1  # As if the Product lead had published it: only an admin edit changes it.
-        db.add(template)
-        db.commit()
+        template = _published_with_whats_next(db, "a")
+        first = templates.published_version(db, template)
         starter_plans.sync_starter_plans(db)
         db.refresh(template)
-        assert _keys(template)[-1] == "whats_next"
+        live = templates.published_version(db, template)
+        assert live.id != first.id and live.note == starter_plans.WHATS_NEXT_NOTE
+        assert "whats_next" not in _live_keys(db, template) and "whats_next" not in _keys(template)
+        assert _live_keys(db, template)[-1] == "save_two"
+        assert template.draft is None
+        # Once: a later sync publishes nothing more.
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert templates.published_version(db, template).id == live.id
+
+
+def test_pn77_startup_never_changes_a_published_starter_plan_a_learner_has_or_an_admin_is_editing():
+    from src.db.goals import Goal
+
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        taken = _published_with_whats_next(db, "b")
+        db.add(Goal(goal_uuid="goal_b", owner_user_id=1, template_id=taken.id, title="Plan B"))
+        editing = _published_with_whats_next(db, "c")
+        editing.draft = {"semver": "1.1.0", "note": "An admin's edit"}
+        db.add(editing)
+        db.commit()
+        before = {t.id: templates.published_version(db, t).id for t in (taken, editing)}
+        starter_plans.sync_starter_plans(db)
+        for template in (taken, editing):
+            db.refresh(template)
+            assert templates.published_version(db, template).id == before[template.id]
+            assert _live_keys(db, template)[-1] == "whats_next"
