@@ -89,3 +89,20 @@ describe('the map threshold tray uses a surface color', () => {
     expect(read('../../../Goals/phases/MapParts.tsx')).toContain('-mx-1.5 -mt-1.5 rounded-[28px] px-1.5 pt-1.5')
   })
 })
+
+// DEV-356 UT-80 fails: onboarding's phase card is flat and salmon, and the step sheet and phase page use Coach lines.
+describe('UT-80: no raised edge, blue cover or sparkle left', () => {
+  test("onboarding's Looks good buttons have no raised bottom edge and the phase cover follows the brand color", () => {
+    const source = read('../../../Onboarding/Coach/WelcomeCards.tsx')
+    expect(source).not.toContain('border-b-[5px]')
+    expect(source).not.toContain('#3d7bdc')
+    expect(source).toContain('hsl(var(--brand))')
+  })
+  test("the step sheet's Ask Coach, Ask Coach how to start and the empty phase page's Plan it with Coach are Coach lines", () => {
+    for (const file of ['../../../Goals/steps/shared.tsx', '../../../Goals/steps/complete.tsx', '../../../Goals/phases/PhasePage.tsx']) {
+      expect(read(file)).toContain('<CoachAskLine')
+    }
+    expect(read('../../../Goals/steps/shared.tsx')).not.toContain('Sparkles')
+    expect(read('../../../Goals/steps/complete.tsx')).not.toContain('Sparkles')
+  })
+})

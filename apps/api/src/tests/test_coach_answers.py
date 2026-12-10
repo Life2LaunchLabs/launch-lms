@@ -174,3 +174,58 @@ def test_CH35_api_a_change_card_coach_makes_anyway_on_a_plan_an_organization_gav
         assert propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=forged, conversation_uuid=conversation, operations=[_new_step()], resources=[]) == ([], None)
         assert db.exec(select(HubEditRun)).all() == []
         assert _step_titles(db, given.goal_uuid) == before
+
+
+# ---- DEV-356 (D3): a step Coach offers in chat shows there as a plan change card ------------------------------------
+
+
+def _second_chat(db, uuid="conversation_later", user=LEARNER):
+    db.add(HubConversation(conversation_uuid=uuid, org_id=1, user_id=user, title="Later"))
+    db.commit()
+    return uuid
+
+
+def _step_proposals(db, conversation_uuid):
+    conversation = db.exec(select(HubConversation).where(HubConversation.conversation_uuid == conversation_uuid)).one()
+    runs = db.exec(select(HubEditRun).where(HubEditRun.conversation_id == conversation.id)).all()
+    return [event for run in runs for event in db.exec(select(HubEditRunEvent).where(HubEditRunEvent.run_id == run.id, HubEditRunEvent.kind == "steps.proposed")).all()]
+
+
+def test_D3_a_step_asked_for_in_a_new_chat_shows_in_that_chat_while_the_goals_session_ran_in_another():
+    with _session() as db:
+        goal_uuid, _ = _personal(db)
+        first = _chat(db)
+        target = session_target(db, LEARNER, _Hint(goal_uuid))
+        _, earlier = propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=target, conversation_uuid=first, operations=[_new_step()], resources=[])
+        later = _second_chat(db)
+        cards, run = propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=target, conversation_uuid=later, operations=[_new_step()], resources=[])
+        # The card is recorded in the chat the learner asked in, in a session running there.
+        assert [card["type"] for card in cards] == ["add_goal_steps"] and run["run_uuid"] != earlier["run_uuid"] and run["status"] == "active"
+        assert len(_step_proposals(db, later)) == 1
+        # The earlier chat's session ended; its suggestion is still there to settle on the goal page.
+        assert db.exec(select(HubEditRun).where(HubEditRun.run_uuid == earlier["run_uuid"])).one().status == "cancelled"
+        assert len(_step_proposals(db, first)) == 1
+
+
+def test_D3_a_new_step_is_a_card_even_while_an_earlier_suggested_step_waits():
+    with _session() as db:
+        goal_uuid, _ = _personal(db)
+        chat = _chat(db)
+        target = session_target(db, LEARNER, _Hint(goal_uuid))
+        propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=target, conversation_uuid=chat, operations=[_new_step()], resources=[])
+        cards, _ = propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=target, conversation_uuid=chat, operations=[_new_step()], resources=[])
+        assert [card["type"] for card in cards] == ["add_goal_steps"] and len(_step_proposals(db, chat)) == 2
+        # New stages still wait until the waiting steps are settled.
+        assert propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=target, conversation_uuid=chat, operations=[_stage()], resources=[])[0] == []
+
+
+def test_D3_api_another_persons_chat_cannot_end_or_take_over_the_learners_goal_session():
+    with _session() as db:
+        goal_uuid, _ = _personal(db)
+        chat = _chat(db)
+        _, run = propose_on_page_goal(db, org_id=1, user_id=LEARNER, target=session_target(db, LEARNER, _Hint(goal_uuid)), conversation_uuid=chat, operations=[_new_step()], resources=[])
+        theirs = _second_chat(db, "conversation_other", OTHER)
+        forged = {"goal_uuid": goal_uuid, "title": "Design career"}
+        assert propose_on_page_goal(db, org_id=1, user_id=OTHER, target=forged, conversation_uuid=theirs, operations=[_new_step()], resources=[]) == ([], None)
+        assert db.exec(select(HubEditRun).where(HubEditRun.run_uuid == run["run_uuid"])).one().status == "active"
+        assert _step_proposals(db, theirs) == []

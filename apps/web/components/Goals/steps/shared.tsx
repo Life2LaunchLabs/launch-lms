@@ -2,7 +2,8 @@
 
 import { Tx, useContentTranslation } from '@components/Utils/useContentTranslation'
 import React from 'react'
-import { Check, Clock3, NotebookPen, RotateCcw, Sparkles, Undo2, UserCheck } from 'lucide-react'
+import { Check, Clock3, NotebookPen, RotateCcw, Undo2, UserCheck } from 'lucide-react'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { Button } from '@components/ui/button'
 import { Textarea } from '@components/ui/textarea'
 import type { Step } from '@services/goals/types'
@@ -74,7 +75,8 @@ export function FinishControls({ step, actions, canWork, staff, finishesItself =
 
 /** Asking Coach about a step: a quiet offer beside the step's main action, never competing with it. */
 export function AskCoach({ onAsk }: { onAsk: () => void }) {
-  return <Button type="button" variant="ghost" onClick={onAsk} className="h-10 rounded-xl px-3 font-bold text-muted-foreground hover:bg-muted hover:text-foreground"><Sparkles size={15} aria-hidden="true" />{tr('goals.shared.ask_coach', 'Ask Coach')}</Button>
+  // A Coach line, like every "… with Coach" offer: the acorn face, muted semibold text (DEV-356).
+  return <CoachAskLine onAsk={onAsk} className="min-h-10 w-fit rounded-xl px-2">{tr('goals.shared.ask_coach', 'Ask Coach')}</CoachAskLine>
 }
 
 /** The description, with the step's materials under it. */

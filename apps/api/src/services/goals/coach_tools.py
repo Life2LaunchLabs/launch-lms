@@ -410,9 +410,13 @@ def record_goal_proposals(db: Session, run_uuid: str, operations: tuple[dict, ..
         "goal": {"add_goal_stages", "add_goal_steps", "propose_edit_conclusion", *CHANGE_OPERATIONS},
     }.get(scope(run.scope_kind) or "", set())
     waiting = unsettled_suggestions(db, int(run.id))  # type: ignore[arg-type]
-    pending_review = waiting["stages"] or waiting["steps"] or db.exec(select(HubEditObjectState.id).where(HubEditObjectState.run_id == run.id, HubEditObjectState.status == "editing")).first() is not None
+    pending_review = waiting["stages"] or db.exec(select(HubEditObjectState.id).where(HubEditObjectState.run_id == run.id, HubEditObjectState.status == "editing")).first() is not None
     if pending_review:
         allowed -= {"add_goal_stages", "add_goal_steps"}
+    elif waiting["steps"]:
+        # Steps still waiting don't hold back a new step the learner asks for: it shows as its own card (DEV-356). New
+        # stages wait until the steps are settled, as before.
+        allowed.discard("add_goal_stages")
     elif any(operation.get("type") == "add_goal_stages" for operation in operations):
         # Steps name their stage, so they wait until every proposed stage is reviewed.
         allowed.discard("add_goal_steps")

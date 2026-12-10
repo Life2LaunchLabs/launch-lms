@@ -3,7 +3,8 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ArrowRight, Award, ChevronLeft, ChevronRight, CircleCheckBig, FolderOpen, Route, Sparkles, Sun, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Award, ChevronLeft, ChevronRight, CircleCheckBig, FolderOpen, Route, Sun, TriangleAlert } from 'lucide-react'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@components/ui/dialog'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
@@ -77,7 +78,7 @@ function CompleteCard(props: StepCardProps<'complete'>) {
   const progress = done ? null : phaseProgress(step) || portfolioProgress(step)
   const where = done ? null : placeOf(step, orgslug)
   // Ask Coach, worded for getting going, beside the button to the place it's done (PB-44).
-  const ask = actions.ask && !done && canWork ? <Button type="button" variant="ghost" onClick={actions.ask} className="h-10 rounded-xl px-3 font-bold text-muted-foreground hover:bg-muted hover:text-foreground"><Sparkles size={15} aria-hidden="true" />{tr('goals.complete.ask_coach', 'Ask Coach how to start')}</Button> : null
+  const ask = actions.ask && !done && canWork ? <CoachAskLine onAsk={actions.ask} className="min-h-10 w-fit rounded-xl px-2">{tr('goals.complete.ask_coach', 'Ask Coach how to start')}</CoachAskLine> : null
   const quiet = { ...props, actions: { ...actions, ask: undefined } }
   if (isPlan) return <div className="flex flex-col gap-3">
     <StepIntro step={step} />

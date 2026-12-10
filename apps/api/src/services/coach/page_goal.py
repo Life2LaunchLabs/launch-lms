@@ -66,5 +66,22 @@ def propose_on_page_goal(db: Session, *, org_id: int, user_id: int, target: dict
     changes = [operation for operation in operations or () if isinstance(operation, dict) and operation.get("type") in CHANGE_KINDS]
     if not target or not changes or plannable_goal(db, target["goal_uuid"], user_id) is None:
         return [], None
+    _bring_session_here(db, org_id=org_id, user_id=user_id, goal_uuid=target["goal_uuid"], conversation_uuid=conversation_uuid)
     run = start_goal_session(db, org_id=org_id, user_id=user_id, goal_uuid=target["goal_uuid"], conversation_uuid=conversation_uuid)
     return record_goal_proposals(db, run["run_uuid"], changes, resources), run
+
+
+def _bring_session_here(db: Session, *, org_id: int, user_id: int, goal_uuid: str, conversation_uuid: str) -> None:
+    """The cards go in the chat the learner asked in (DEV-356, D3). When the goal's planning session is still running in
+    another chat and this one has none, that session ends there and the new one starts here. What it suggested and the
+    learner hasn't settled stays on the goal page: suggestions from ended sessions still show there."""
+    from src.db.hub import HubConversation, HubEditRun
+    from src.services.hub_edit_runs import ACTIVE, conclude_edit_run
+
+    conversation = db.exec(select(HubConversation).where(HubConversation.conversation_uuid == conversation_uuid, HubConversation.org_id == org_id,
+                                                         HubConversation.user_id == user_id)).first()
+    if conversation is None or db.exec(select(HubEditRun.id).where(HubEditRun.conversation_id == conversation.id, HubEditRun.status == ACTIVE)).first() is not None:
+        return
+    for run in db.exec(select(HubEditRun).where(HubEditRun.org_id == org_id, HubEditRun.user_id == user_id, HubEditRun.status == ACTIVE,
+                                                HubEditRun.target_uuid == goal_uuid, HubEditRun.conversation_id != conversation.id)).all():
+        conclude_edit_run(db, run.run_uuid, org_id, user_id, "cancelled")
