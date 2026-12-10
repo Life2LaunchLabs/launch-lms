@@ -4,11 +4,14 @@ Under each goal are at most three steps: sent back or overdue first, then due th
 none is due, the goal's next step stands in. Each step says why it's there. Goals with a step that needs
 attention come first, then the one with the soonest due step, then the one worked on most recently. The web
 files the goals into phases (a goal in no phase sits in the current one) and keeps finished goals apart.
+
+The phase page's Today list (DEV-353) is compiled from these steps across the learner's goals; each goal also
+carries the steps finished today, so the list can count "x of y done" and fold them into "done today".
 """
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlmodel import Session, select
 
@@ -59,11 +62,30 @@ def needing(entries: list[Entry], today: date) -> tuple[list[dict], int]:
     return [_step(entry, _reason(entry, today)) for entry in shown], len(due) - len(shown)
 
 
+def done_today(entries: list[Entry], today: date, offset: timedelta = timedelta(0)) -> list[dict]:
+    """The goal's steps finished today, for the Today list's count and its "done today" row (DEV-353). `offset` is
+    the learner's clock minus the server's, so "today" is the learner's day."""
+    def finished_on(entry: Entry) -> date | None:
+        at = entry.progress.completed_at if entry.progress else None
+        return (at + offset).date() if isinstance(at, datetime) else entry.completed_on
+    return [{"step_uuid": entry.uuid, "type": entry.step.type, "title": entry.step.title} for entry in entries if entry.done and finished_on(entry) == today]
+
+
 def _worked_on(goal: Goal, entries: list[Entry]) -> str:
     return max([goal.update_date or ""] + [entry.progress.update_date or "" for entry in entries if entry.progress])
 
 
-def phase_goals(db: Session, current_user: PublicUser, today: date | None = None) -> list[dict]:
+def learner_today(offset_minutes: int | None) -> tuple[date, timedelta]:
+    """The learner's date and how far their clock is from the server's, from the minutes they are behind UTC (the
+    browser's getTimezoneOffset). Without it, the server's own day."""
+    if offset_minutes is None or abs(offset_minutes) > 14 * 60:
+        return date.today(), timedelta(0)
+    server = datetime.now().astimezone().utcoffset() or timedelta(0)
+    offset = -timedelta(minutes=offset_minutes) - server
+    return (datetime.now() + offset).date(), offset
+
+
+def phase_goals(db: Session, current_user: PublicUser, today: date | None = None, offset: timedelta = timedelta(0)) -> list[dict]:
     """The learner's open goals with their steps, in phase-page order (PH-08)."""
     today = today or date.today()
     goals = db.exec(select(Goal).where(Goal.subject_user_id == current_user.id, Goal.status == GoalStatus.ACTIVE.value)).all()
@@ -80,7 +102,7 @@ def phase_goals(db: Session, current_user: PublicUser, today: date | None = None
             "progress": {"done": sum(entry.done for entry in entries), "total": len(entries)},
             # Who gave it, for a goal from an organization (PH-08).
             "given_by": org.name if org else None,
-            "steps": steps, "more_due": more, "attention": attention, "_soonest": soonest, "_worked": _worked_on(goal, entries),
+            "steps": steps, "more_due": more, "done_today": done_today(entries, today, offset), "attention": attention, "_soonest": soonest, "_worked": _worked_on(goal, entries),
         })
     rows.sort(key=lambda row: row["_worked"], reverse=True)
     rows.sort(key=lambda row: (not row["attention"], row["_soonest"] or "9999"))

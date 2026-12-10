@@ -95,8 +95,12 @@ export interface PhaseGoalRow {
   /** How many more are due this week than the steps shown. */
   more_due: number
   attention: boolean
+  /** Steps of this goal the learner finished today (their day), for the Today list (DEV-353). */
+  done_today?: Array<{ step_uuid: string; type: StepTypeKey; title: string }>
 }
-export const phaseGoalsKey = () => homeUrl('/phase')
+/** The learner's clock as the browser has it, so "today" on the phase page is their day (DEV-353). */
+const tz = () => (typeof window === 'undefined' ? '' : `?tz=${new Date().getTimezoneOffset()}`)
+export const phaseGoalsKey = () => homeUrl(`/phase${tz()}`)
 
 export const goalsHomeApi = {
   get: (token?: string) => request<GoalsHomePayload>(homeUrl(), token),

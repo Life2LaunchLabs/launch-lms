@@ -116,6 +116,13 @@ class Starting(Doc):
     debts: dict[str, float] = Field(default_factory=dict, max_length=60)
 
 
+class PhaseNote(Doc):
+    """A note the learner keeps on a phase (the Notes tool, DEV-353). Their own: never in a shared plan."""
+    id: str = Field(max_length=40)
+    text: str = Field(min_length=1, max_length=500)
+    at: str = Field(default="", max_length=40)
+
+
 class Phase(Doc):
     id: str = Field(max_length=40)
     title: str = Field(max_length=120)
@@ -157,6 +164,8 @@ class Phase(Doc):
     rank: int | None = Field(default=None, ge=0, le=100)
     # Real balances to start the phase from, by saving or debt id; without them it starts where the last one ended.
     starting: Starting | None = None
+    # The learner's notes on the phase, newest last (the Notes tool, DEV-353).
+    notes: list[PhaseNote] = Field(default_factory=list, max_length=50)
 
 
 class Debt(Doc):
@@ -315,7 +324,11 @@ def shared_plan(db: Session, user: PublicUser, user_uuid: str) -> dict:
     if not owner or not shares_plans(db, int(owner.id), int(user.id)):  # type: ignore[arg-type]
         raise HTTPException(status_code=404, detail="Plan not found")
     plan = db.exec(select(LifePlan).where(LifePlan.user_id == owner.id)).first()
-    return {"person": connect_people.person(db, owner.id), "plan": _view(db, plan) if plan else None}
+    view = _view(db, plan) if plan else None
+    # A phase's notes are the learner's own, even from people they share their plans with (DEV-353).
+    if view:
+        view["document"] = {**view["document"], "phases": [{k: v for k, v in phase.items() if k != "notes"} for phase in view["document"].get("phases") or []]}
+    return {"person": connect_people.person(db, owner.id), "plan": view}
 
 
 def save_plan(db: Session, user: PublicUser, body: SavePlan) -> dict:

@@ -51,11 +51,16 @@ export interface Home { kind: 'place' | 'dorm'; bedrooms?: number | null }
 export interface Housemate { who: 'partner' | 'roommate' | 'parent' | 'family' | 'kid'; age?: number | null; /** They pay toward the bills. */ pays?: boolean }
 /** Who pays the home's bills: the learner for everyone, split with the others, or someone else (the learner covers their own costs). */
 export type BillPayer = 'me' | 'split' | 'others'
+/** A note the learner keeps on a phase (the Notes tool, DEV-353). Their own: never in a shared plan. */
+export interface PhaseNote { id: string; text: string; at?: string }
+
 export interface Phase {
   id: string; title: string; kind: string; place?: string | null; place_label?: string
   /** How long it lasts. Its start is when the phase before it ends, so this moves everything after it. */
   months: number
   lines: Line[]; goals?: string[]; cover?: PhaseCover | null; tax?: PhaseTax | null; starting?: Starting | null
+  /** The learner's notes on the phase, newest last. */
+  notes?: PhaseNote[]
   /** When it starts, YYYY-MM. Kept for a first phase; worked out for every other one from the lengths before it. */
   starts?: string | null
   /** How long it lasts isn't picked yet: it takes no time until it is. */
