@@ -95,6 +95,20 @@ export function setResidence(p: Phase, r: Residence) {
   p.home = r.home; p.people = r.people; p.pays = pays
   p.my_share = pays === 'split' && r.myShare != null ? r.myShare : null
   p.living = living; p.household = household
+  shareLines(p)
+}
+
+/**
+ * The budget's rent and utilities follow the residence: their split is the learner's share (an uneven one reads
+ * "your N% share"), and rent's size is the home's bedrooms. Lines made before the share was set catch up too. When
+ * others cover the bills the lines are left for the estimates to take out; an amount the learner typed stays theirs.
+ */
+export function shareLines(p: Phase) {
+  if ((!p.home && !p.people?.length) || p.pays === 'others' || !p.lines?.length) return
+  const share = shareOf(residenceOf(p))
+  const beds = p.home?.kind === 'place' && p.home.bedrooms != null ? Math.min(4, p.home.bedrooms) : null
+  p.lines = p.lines.map((l) => (l.item === 'rent' || l.item === 'utilities'
+    ? { ...l, settings: { ...l.settings, share, ...(l.item === 'rent' && beds != null ? { bedrooms: beds } : {}) } } : l))
 }
 
 /** "2 bedrooms · with a roommate, you pay 50%", or the older living pick when there is no residence yet. */
