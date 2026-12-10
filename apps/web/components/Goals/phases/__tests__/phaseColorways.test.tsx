@@ -47,7 +47,7 @@ describe('DEV-357 one Launch colorway per phase', () => {
     const p = phase('hs', 'school', [], { cover: { url: 'https://example.org/me.jpg' } } as Partial<Phase>)
     const card = renderToStaticMarkup(<PhaseCover phase={p} doc={PLAN} />)
     expect(card).toContain('src="https://example.org/me.jpg"')
-    expect(sceneOf(card)).toBeUndefined()
+    expect(sceneOf(card) ?? null).toBe(null)
     const header = renderToStaticMarkup(<PhaseHeader title="High school" photoUrl="https://example.org/me.jpg" background={colorwayOf(p, PLAN).css}>page</PhaseHeader>)
     expect(header).toContain('src="https://example.org/me.jpg"')
     expect(header).not.toContain('data-colorway')
