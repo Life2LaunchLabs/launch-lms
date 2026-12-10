@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Award, Gauge, MessageCircle as ChatCircleText, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { Award, Check, Gauge, MessageCircle as ChatCircleText, Play, RotateCcw, Sparkles } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Label } from '@components/ui/label'
 import { getUriWithOrg, routePaths } from '@services/config/config'
@@ -12,6 +12,7 @@ import { BadgeMedal } from '@components/Badges/BadgeMedal'
 import type { ConfigPanelProps, StepCardProps, StepDefinition } from './registry'
 import { CardNote, Feedback, FinishControls, StepIntro } from './shared'
 import { resultShort, scoreLine, triesLine } from './activityResult'
+import { ResultCard } from '@components/Pages/Portfolio/v2/ResultCard'
 
 import { tr } from '@/lib/tr'
 // Activity and Badge steps finish on their own: a run, an award. Portfolio steps (./portfolio) too, on a portfolio change.
@@ -27,6 +28,19 @@ function ActivityCard(props: StepCardProps<'activity'>) {
   const tries = triesLine(result)
   const retry = !done && !!result && !result.passed && result.can_retry
   const outOfTries = !done && !!result && !result.passed && !result.can_retry && result.tries_left === 0
+  // A built-in the learner already has a result from (PN-79): show it, and let them keep it or take it again.
+  const kept = !done && canWork && !step.locked ? step.reference?.kept_result : null
+  if (kept) {
+    return <div className="flex flex-col gap-3" data-kept-result>
+      <StepIntro step={step} />
+      <p className="text-sm font-semibold text-muted-foreground">{tr('goals.linked.kept_result_intro', 'You already have a result from this. Keep it, or take it again.')}</p>
+      <ResultCard as="div" result={kept.result} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="button" variant="plan" disabled={actions.busy || !actions.keepResult} onClick={() => void actions.keepResult?.()}><Check size={15} aria-hidden="true" />{tr('goals.linked.keep_it', 'Keep it')}</Button>
+        <Button type="button" variant="surface" disabled={actions.busy} onClick={actions.openActivity}><RotateCcw size={15} aria-hidden="true" />{tr('goals.linked.take_it_again', 'Take it again')}</Button>
+      </div>
+    </div>
+  }
   const label = done || outOfTries ? tr('goals.linked.review', 'Review') : retry ? tr('goals.linked.try_again', 'Try again') : started ? tr('goals.linked.continue', 'Continue') : tr('goals.linked.start', 'Start')
   return <div className="flex flex-col gap-3">
     <StepIntro step={step} />

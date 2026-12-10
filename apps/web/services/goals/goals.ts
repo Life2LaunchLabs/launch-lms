@@ -84,4 +84,6 @@ export const goalsApi = {
   startPlan: (goalUuid: string, stepUuid: string, token?: string) => request<{ status: string; goal_uuid?: string; goal: Goal }>(step(goalUuid, stepUuid, '/start-plan'), token, 'POST'),
   hidePortfolioItems: (goalUuid: string, stepUuid: string, hidden: string[], token?: string) => request<Goal>(step(goalUuid, stepUuid, '/portfolio-hidden'), token, 'PUT', { hidden }),
   startActivity: (goalUuid: string, stepUuid: string, token?: string) => request(step(goalUuid, stepUuid, '/activity'), token, 'POST'),
+  /** Keep it (PN-79): the learner's saved result from a built-in activity completes its step. */
+  keepResult: (goalUuid: string, stepUuid: string, token?: string) => request<Goal>(step(goalUuid, stepUuid, '/keep-result'), token, 'POST'),
 }

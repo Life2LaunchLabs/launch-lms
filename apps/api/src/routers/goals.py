@@ -195,6 +195,14 @@ def api_start_activity(goal_uuid: str, step_uuid: str, db: Session = Depends(get
     return service.start_activity(db, user, goal_uuid, step_uuid)
 
 
+@router.post("/{goal_uuid}/steps/{step_uuid}/keep-result")
+def api_keep_builtin_result(goal_uuid: str, step_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """Keep it (PN-79): the learner's saved result from a built-in activity completes its step."""
+    from src.services.goals.builtin_results import keep
+
+    return keep(db, user, goal_uuid, step_uuid)
+
+
 @router.get("/{goal_uuid}/steps/{step_uuid}/portfolio")
 def api_step_portfolio_draft(goal_uuid: str, step_uuid: str, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     """What adding a done step to the learner's portfolio starts from, and where it went (PN-31, PN-32, PN-34)."""
