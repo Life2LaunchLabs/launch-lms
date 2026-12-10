@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { addPerson, fromResidence, myShareOf, othersShareOf, residenceLabel, residenceOf, setResidence, shareOf, type Residence } from '@components/Goals/phases/residence'
 import { shareSettings, suggestLines } from '@components/LifePlan/prefill'
+import { sharePercent } from '@components/LifePlan/model'
 import type { Phase } from '@services/life/life'
 
 const phase = (extra: Partial<Phase> = {}) => ({ id: 'p1', title: 'College', kind: 'school', months: 12, lines: [], ...extra }) as Phase
@@ -55,5 +56,31 @@ describe('where you live (DEV-346)', () => {
     expect(residenceOf(phase({ living: 'family', household: { kids: [2] } }))).toEqual(res({ people: [{ who: 'parent', pays: true }, { who: 'kid', age: 2, pays: false }], mePays: false }))
     expect(residenceLabel(phase({ home: { kind: 'place', bedrooms: 2 }, people: [{ who: 'roommate', pays: true }], pays: 'split' }))).toBe('2 bedrooms · with a roommate, you pay 50%')
     expect(residenceLabel(phase({ people: [{ who: 'parent', pays: true }], pays: 'others' }))).toBe('with a parent or guardian, they cover the bills')
+  })
+
+  test('the budget\'s rent and utilities share follows my share when it changes (DEV-347)', () => {
+    const home = { kind: 'place', bedrooms: 2 } as const, people = [{ who: 'parent' as const, pays: true }]
+    const p = phase({ lines: [
+      { id: 'r', cat: 'home', item: 'rent', title: 'Rent', side: 'out', settings: { share: 1.67, bedrooms: 2 }, start: 0 },
+      { id: 'u', cat: 'home', item: 'utilities', title: 'Utilities', side: 'out', settings: { share: 1.67 }, start: 0 },
+      { id: 'g', cat: 'food', item: 'groceries', title: 'Groceries', side: 'out', settings: { plan: 'moderate' }, start: 0 },
+    ] })
+    setResidence(p, res({ home, people, myShare: 60 }))
+    setResidence(p, res({ home, people, myShare: 70 }))
+    expect(p.lines.find((l) => l.item === 'rent')!.settings).toEqual({ share: 1.43, bedrooms: 2 })
+    expect(p.lines.find((l) => l.item === 'utilities')!.settings).toEqual({ share: 1.43 })
+    expect(p.lines.find((l) => l.item === 'groceries')!.settings).toEqual({ plan: 'moderate' })
+    expect(sharePercent(p.lines[0].settings.share)).toBe(70)
+  })
+  test('rent and utilities made before the share was set catch up to it (DEV-347)', () => {
+    const p = phase({ lines: [{ id: 'r', cat: 'home', item: 'rent', title: 'Rent', side: 'out', settings: { share: 2, bedrooms: 2 }, start: 0, own: { unit: 'mo', value: 900 } }] })
+    setResidence(p, res({ home: { kind: 'place', bedrooms: 3 }, people: [{ who: 'roommate', pays: true }], myShare: 65 }))
+    expect(p.lines[0].settings).toEqual({ share: 1.54, bedrooms: 3 })
+    expect(p.lines[0].own).toEqual({ unit: 'mo', value: 900 })
+  })
+  test('when others cover the bills the rent lines are left for the estimates to take out (DEV-347)', () => {
+    const p = phase({ lines: [{ id: 'r', cat: 'home', item: 'rent', title: 'Rent', side: 'out', settings: { share: 2 }, start: 0 }] })
+    setResidence(p, res({ people: [{ who: 'parent', pays: true }], mePays: false }))
+    expect(p.lines[0].settings).toEqual({ share: 2 })
   })
 })

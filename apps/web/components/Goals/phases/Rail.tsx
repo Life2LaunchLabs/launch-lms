@@ -45,14 +45,14 @@ export function RailRow({ top, bottom, mark, when, children }: { top: boolean | 
   </div>
 }
 
-type Mark = { y: number; when: string }
+type Mark = { y: number; when: string; fork?: boolean }
 type Measured = { w: number; h: number[]; marks: Mark[][] }
 const same = (a: Measured, b: Measured) => a.w === b.w && a.h.join() === b.h.join() && JSON.stringify(a.marks) === JSON.stringify(b.marks)
 
 /**
  * A split's options side by side, one screen wide each: swipe between them (they snap), or pick one
  * from the chips, which scrolls here. The height follows the option in view. Beside it, the split's
- * stretch of timeline: up to three bars, the shown option's one solid with its phases' dots.
+ * stretch of timeline: up to three bars, the shown option's one solid with its phases' dots (and a diamond where it splits again).
  */
 export function Carousel({ trayKey, panes, index, onIndex, rejoin, gutter, inset, moving, rail = true }: {
   trayKey: string; panes: { id: string; node: React.ReactNode }[]; index: number; onIndex: (j: number) => void
@@ -74,7 +74,8 @@ export function Carousel({ trayKey, panes, index, onIndex, rejoin, gutter, inset
       h: kids.map((k) => k.offsetHeight),
       marks: kids.map((k) => {
         const top = k.getBoundingClientRect().top
-        return [...k.querySelectorAll<HTMLElement>('[data-card]')].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top - top + r.height / 2), when: c.dataset.when || 'later' } })
+        // A phase's card is a dot; a split further down this option's way (its chip line) is a diamond.
+        return [...k.querySelectorAll<HTMLElement>('[data-card], [data-fork]')].map((c) => { const r = c.getBoundingClientRect(); return { y: Math.round(r.top - top + r.height / 2), when: c.dataset.when || 'later', ...(c.dataset.fork ? { fork: true } : {}) } })
       }),
     }
     setM((old) => (same(old, next) ? old : next))
@@ -165,6 +166,7 @@ function BandRail({ n, p, active, H, marks, rejoin, left }: { n: number; p: numb
     })}
     {bars.includes(active) ? <g opacity={opOf(active)}>{(marks[active] || []).map((q, k) => {
       const x = xOf(active)
+      if (q.fork) return <rect key={k} data-diamond="" x={x - 5} y={q.y - 5} width={10} height={10} rx={2.5} transform={`rotate(45 ${x} ${q.y})`} strokeWidth={2.5} style={{ fill: 'hsl(var(--background))', stroke: lit(q.when) ? ACCENT : AHEAD }} />
       if (q.when === 'now') return <g key={k}><circle cx={x} cy={q.y} r={13} style={{ fill: ACCENT }} opacity={0.25} /><circle cx={x} cy={q.y} r={7} style={{ fill: ACCENT }} /></g>
       if (q.when === 'done') return <circle key={k} cx={x} cy={q.y} r={5} style={{ fill: ACCENT }} />
       return <circle key={k} cx={x} cy={q.y} r={5} strokeWidth={2} style={{ fill: 'hsl(var(--background))', stroke: AHEAD }} />
