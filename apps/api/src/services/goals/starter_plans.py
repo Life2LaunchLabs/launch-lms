@@ -10,6 +10,8 @@ They're seeded once as drafts, on startup, when missing. After that they're ordi
 edit and publish (PN-77): a sync never rewrites one, and nothing publishes them until the Product lead asks. The one
 exceptions touch only drafts never published, once each: a sync puts Welcome first in a draft made before it existed
 (``WELCOME_ADDED``), and takes the old What's next placeholder out of a draft seeded with it (``WHATS_NEXT_DROPPED``).
+A starter plan published with the placeholder before it was dropped, that no learner has yet (no goal, no
+assignment) and no admin is editing, gets one new version without it (``WHATS_NEXT_NOTE``, DEV-314 UT-74).
 """
 
 from __future__ import annotations
@@ -99,6 +101,7 @@ def _profiler() -> dict:
 
 
 WHATS_NEXT_DROPPED = "whats_next_dropped"
+WHATS_NEXT_NOTE = "What's next removed (DEV-314)"  # Also marks it done: never twice for one plan.
 WHATS_NEXT_KEY = "whats_next"  # The placeholder last step the first seed had (DEV-314 review round 1).
 
 
@@ -263,6 +266,7 @@ def sync_starter_plans(db: Session) -> list[GoalTemplate]:
         if existing:
             _add_welcome(db, existing)
             _drop_whats_next(db, existing)
+            _drop_published_whats_next(db, existing)
             continue
         now = templates._now()
         template = GoalTemplate(template_uuid=uuid, org_id=int(org.id), title="", document={}, icon=plan["icon"], color=templates._next_color(db, int(org.id)),  # type: ignore[arg-type]
@@ -304,6 +308,26 @@ def _drop_whats_next(db: Session, template: GoalTemplate) -> None:
         templates._store(db, template, templates._validated(db, template, _without_whats_next(template.document or {})))
     template.draft = {**draft, WHATS_NEXT_DROPPED: True}
     db.add(template)
+
+
+def _drop_published_whats_next(db: Session, template: GoalTemplate) -> None:
+    """A starter plan published with What's next gets a version without it, once, but only while nobody has it:
+    no goal made from it, no assignment, and no draft an admin has open (their edits are theirs to publish)."""
+    from src.db.goals import Goal, GoalAssignment, GoalTemplateVersion
+    from src.services.goals import templates
+
+    live = templates.published_version(db, template)
+    if not live or template.draft or not _has_whats_next(live.document or {}) or not _has_whats_next(template.document or {}):
+        return
+    if db.exec(select(GoalTemplateVersion.id).where(GoalTemplateVersion.template_id == template.id, GoalTemplateVersion.note == WHATS_NEXT_NOTE)).first():
+        return
+    if (db.exec(select(Goal.id).where(Goal.template_id == template.id)).first()
+            or db.exec(select(GoalAssignment.id).where(GoalAssignment.template_id == template.id)).first()):
+        logger.info("Starter plan %s keeps What's next: learners already have it", template.template_uuid)
+        return
+    _remove_placeholder_activity(db, template)
+    templates._store(db, template, templates._validated(db, template, _without_whats_next(template.document or {})))
+    templates.publish_draft(db, template, None, WHATS_NEXT_NOTE)
 
 
 def _remove_placeholder_activity(db: Session, template: GoalTemplate) -> None:
