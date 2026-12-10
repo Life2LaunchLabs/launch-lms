@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import useSWR from 'swr'
 import { ChevronRight, Compass, Flag, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
 import { Button } from '@components/ui/button'
@@ -216,7 +217,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
         <p className="font-bold">{time.when === 'done' ? tr('goals.phase_page.no_goals_were_left_open', 'No goals were left open in {{lower}}.', { lower: lower(phase.title) }) : time.when === 'now' ? tr('goals.phase_page.what_are_you_working_toward', 'What are you working toward right now?') : tr('goals.phase_page.what_has_to_happen_first', 'What has to happen first?')}</p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{planWithCoach ? tr('goals.phase_page.plan_it_with_coach_hint', 'Plan it out with Coach, say it in your own words, or pick one from Discover and earn a badge for it.') : tr('goals.phase_page.say_it_in_your_own', 'Say it in your own words, or pick one from Discover and earn a badge for it.')}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {planWithCoach && time.when !== 'done' ? <Button variant="brand" size="sm" onClick={planWithCoach}><Sparkles size={15} />{tr('goals.phase_page.plan_it_with_coach', 'Plan it with Coach')}</Button> : null}
+          {planWithCoach && time.when !== 'done' ? <CoachAskLine onAsk={planWithCoach} className="min-h-9 w-fit rounded-xl px-2">{tr('goals.phase_page.plan_it_with_coach', 'Plan it with Coach')}</CoachAskLine> : null}
           <Button variant="surface" size="sm" onClick={() => void startGoal(phase.id)} disabled={busy}><Plus size={15} />{tr('goals.phase_page.create_your_own', 'Create your own')}</Button>
           <Button variant="ghost" size="sm" asChild><Link href={getUriWithOrg(orgslug, '/discover')}><Compass size={15} />{tr('goals.phase_page.discover', 'Discover')}</Link></Button>
         </div>

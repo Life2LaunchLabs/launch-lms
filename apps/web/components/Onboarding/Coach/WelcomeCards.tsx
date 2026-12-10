@@ -43,7 +43,8 @@ export function phaseValue(title: string, starts: string, months: number, kind: 
 const kept = (value: unknown, fallback: PhaseCardValue): PhaseCardValue =>
   value && typeof value === 'object' && 'title' in value ? value as PhaseCardValue : fallback
 
-const pushButton = 'mt-4 h-12 w-full rounded-[14px] border-2 border-b-[5px] border-brand border-b-[color:color-mix(in_srgb,hsl(var(--brand))_70%,black)] bg-brand text-[13px] font-extrabold uppercase tracking-[0.08em] text-white transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50'
+// Flat, like every coach activity's buttons (DEV-356): no raised bottom edge.
+const pushButton = 'mt-4 h-12 w-full rounded-[14px] border-2 border-brand bg-brand text-[13px] font-extrabold uppercase tracking-[0.08em] text-white transition-colors hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50'
 const pill = 'relative inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] border-border bg-background px-3.5 text-[15px] font-semibold text-foreground'
 
 /** A fact on the card. Live, it's a pill that opens its choices (a native select, so it works on every phone). */
@@ -87,7 +88,8 @@ export function PhaseCard({ suggested, value, live, onKeep }: { suggested: Sugge
   const later = { value: '', label: tr('coach_onboarding.doing_later', 'I’ll say later') }
   return <section aria-label={tr('coach_onboarding.current_phase', 'Your current phase')} data-welcome-card="phase"
     className={`overflow-hidden rounded-[22px] border-2 bg-card ${live ? 'border-brand' : 'border-border'}`}>
-    <div className="relative h-[88px] overflow-hidden bg-[linear-gradient(135deg,#3d7bdc,#1aa6a0)]" aria-hidden="true">
+    {/* The cover takes the activity's brand color (Launch salmon in a coach activity), not a fixed blue (DEV-356). */}
+    <div className="relative h-[88px] overflow-hidden bg-[linear-gradient(135deg,hsl(var(--brand)),hsl(var(--brand-ink)))]" aria-hidden="true" data-phase-cover>
       <span className="absolute -right-10 -top-16 size-[180px] rounded-full bg-white/15" />
       <span className="absolute -bottom-20 left-6 size-[140px] rounded-full bg-white/10" />
       <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#10191e]">{tr('coach_onboarding.current_phase', 'Your current phase')}</span>
