@@ -7,14 +7,15 @@ import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import type { LifeDoc, Phase, PlacePhoto } from '@services/life/life'
 import PhaseCover from './PhaseCover'
+import type { Banner } from './PhaseScene'
 import { byId, canJoin, kids, whenOf } from './graph'
 import { canMakeOptional } from './skips'
 import { spanText } from './PhaseTime'
 
 import { tr } from '@/lib/tr'
 /** A phase's details: a bottom sheet on a phone, a dialog on a wider screen. */
-export default function PhaseSheet({ doc, p, photos, state, setState, onOpen, onRename, onRemove, onSplit, onJoin, onOptional }: {
-  doc: LifeDoc; p: Phase; photos?: Record<string, PlacePhoto>; state: { id: string; renaming?: string; confirmRm?: boolean }; setState: (s: { id: string; renaming?: string; confirmRm?: boolean } | null) => void
+export default function PhaseSheet({ doc, p, colorway, photos, state, setState, onOpen, onRename, onRemove, onSplit, onJoin, onOptional }: {
+  doc: LifeDoc; p: Phase; colorway?: Banner; photos?: Record<string, PlacePhoto>; state: { id: string; renaming?: string; confirmRm?: boolean }; setState: (s: { id: string; renaming?: string; confirmRm?: boolean } | null) => void
   onOpen: () => void; onRename: (t: string) => void; onRemove: () => void; onSplit: (fromId: string) => void; onJoin: (toId: string) => void; onOptional: () => void
 }) {
   const wh = whenOf(doc, p), fixed = wh === 'now' || wh === 'done', leaf = !kids(doc, p.id).length
@@ -31,7 +32,7 @@ export default function PhaseSheet({ doc, p, photos, state, setState, onOpen, on
     <button type="button" aria-label={tr('goals.explore_board.close', 'Close')} className="absolute inset-0 cursor-default bg-black/45" onClick={close} />
     <div role="dialog" aria-modal="true" aria-label={p.title} className="relative grid max-h-[90dvh] w-full gap-3 overflow-y-auto rounded-t-[28px] bg-card p-4 pb-[max(18px,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:max-w-[480px] sm:rounded-[28px] sm:p-5">
       <span className="mx-auto h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
-      <div className="relative h-28 overflow-hidden rounded-[18px]"><PhaseCover phase={p} photos={photos} className="absolute inset-0 h-full w-full" />
+      <div className="relative h-28 overflow-hidden rounded-[18px]"><PhaseCover phase={p} colorway={colorway} photos={photos} className="absolute inset-0 h-full w-full" />
         <button type="button" onClick={close} aria-label={tr('goals.explore_board.close', 'Close')} className="absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full bg-black/40 text-white"><X size={16} aria-hidden="true" /></button></div>
       <div>
         <span className="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{{ now: tr('lit.phase_sheet.you_re_here', 'You’re here'), done: tr('lit.phase_sheet.before_now', 'Before now'), next: tr('lit.phase_sheet.up_next', 'Up next'), later: tr('lit.phase_sheet.later', 'Later') }[wh]}</span>

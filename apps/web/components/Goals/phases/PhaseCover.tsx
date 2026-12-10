@@ -4,8 +4,8 @@ import React from 'react'
 import useSWR from 'swr'
 import { Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { lifeApi, lifeUrl, type Phase, type PlacePhoto } from '@services/life/life'
-import PhaseScene from './PhaseScene'
+import { lifeApi, lifeUrl, type LifeDoc, type Phase, type PlacePhoto } from '@services/life/life'
+import PhaseScene, { colorwayOf, type Banner } from './PhaseScene'
 
 import { tr } from '@/lib/tr'
 /** Photos of places by place key, from the life plan catalog (shared with the budget's copy). */
@@ -14,18 +14,19 @@ export function usePlacePhotos(token?: string) {
   return data?.place_photos
 }
 
-/** What a phase's cover shows: the learner's own photo, else its place's photo, else nothing (a drawing). */
-export function coverOf(phase: Pick<Phase, 'cover' | 'place'>, photos?: Record<string, PlacePhoto>): { url: string; credit: PlacePhoto | null } | null {
-  if (phase.cover?.url) return { url: phase.cover.url, credit: null }
-  const photo = phase.place ? photos?.[phase.place] : undefined
-  return photo ? { url: photo.url, credit: photo } : null
+/**
+ * What a phase's cover shows: the learner's own photo, else nothing (its colorway, DEV-357). A place's photo no
+ * longer stands in, so the phase looks the same on the map and on its page. `photos` is kept for callers.
+ */
+export function coverOf(phase: Pick<Phase, 'cover' | 'place'>, _photos?: Record<string, PlacePhoto>): { url: string; credit: PlacePhoto | null } | null { // eslint-disable-line no-unused-vars
+  return phase.cover?.url ? { url: phase.cover.url, credit: null } : null
 }
 
-/** The picture behind a phase's name: a photo when there is one, with the drawn landscape as the fallback. */
-export default function PhaseCover({ phase, photos, past = false, className }: { phase: Pick<Phase, 'cover' | 'place' | 'kind'>; photos?: Record<string, PlacePhoto>; past?: boolean; className?: string }) {
+/** The picture behind a phase's name: the learner's photo when they set one, else the phase's colorway in its plan. */
+export default function PhaseCover({ phase, doc, colorway, photos, past = false, className }: { phase: Pick<Phase, 'id' | 'cover' | 'place' | 'kind'>; doc?: Pick<LifeDoc, 'phases'> | null; colorway?: Banner; photos?: Record<string, PlacePhoto>; past?: boolean; className?: string }) {
   const cover = coverOf(phase, photos)
   const [failed, setFailed] = React.useState<string | null>(null)
-  if (!cover || failed === cover.url) return <PhaseScene kind={phase.kind} past={past} className={className} />
+  if (!cover || failed === cover.url) return <PhaseScene colorway={colorway || colorwayOf(phase, doc)} past={past} className={className} />
   return <img src={cover.url} alt="" loading="lazy" decoding="async" onError={() => setFailed(cover.url)}
     className={cn('object-cover', past && 'saturate-[.55]', className)} />
 }

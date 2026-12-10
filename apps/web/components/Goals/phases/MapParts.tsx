@@ -7,13 +7,14 @@ import { cn } from '@/lib/utils'
 import { Button } from '@components/ui/button'
 import type { LifeDoc, Phase, PlacePhoto } from '@services/life/life'
 import PhaseCover from './PhaseCover'
+import type { Banner } from './PhaseScene'
 import type { Moving } from './dragPage'
 import { byId, endOf, lenOf, mi, monthText, optionsOf, whenOf, type RouteStep } from './graph'
 import { lengthText, spanText } from './PhaseTime'
 import { TRAY_TINT } from '@components/Plans/compare/BranchRow'
 
 import { tr } from '@/lib/tr'
-export interface Env { base: LifeDoc; photos?: Record<string, PlacePhoto>; wide: boolean; moving: Moving | null; held: Set<string>; later: (p: Phase) => boolean }
+export interface Env { base: LifeDoc; colors?: Map<string, Banner>; photos?: Record<string, PlacePhoto>; wide: boolean; moving: Moving | null; held: Set<string>; later: (p: Phase) => boolean }
 
 const CARD = 'relative isolate flex h-[140px] w-full select-none flex-col justify-end overflow-hidden rounded-[22px] text-left text-white shadow-[0_18px_34px_-24px_rgb(0_0_0/0.7)]'
 const Shade = () => <span className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_30%,rgb(8_20_30/0.8))]" aria-hidden="true" />
@@ -79,7 +80,7 @@ export function PhaseCard({ p, env, opt, edges, tray, onOpen, onMenu, onLift, on
       {...drag}
       className={cn(CARD, '[-webkit-touch-callout:none] transition-[transform,opacity,box-shadow] duration-200 data-[hot]:scale-[.96] data-[hot]:shadow-[0_0_0_4px_hsl(var(--foreground))] data-[edge=t]:shadow-[0_-8px_0_-2px_hsl(var(--foreground))] data-[edge=b]:shadow-[0_8px_0_-2px_hsl(var(--foreground))]',
         holding && 'scale-[.97]', env.held.has(p.id) && 'opacity-35')}>
-      <PhaseCover phase={p} photos={env.photos} past={wh === 'done'} className="absolute inset-0 -z-20 h-full w-full" />
+      <PhaseCover phase={p} colorway={env.colors?.get(p.id)} photos={env.photos} past={wh === 'done'} className="absolute inset-0 -z-20 h-full w-full" />
       <Shade />
       {wh === 'now' && !tray ? <span className="absolute left-3.5 top-3 rounded-full bg-[var(--org-primary-color)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[var(--org-on-primary-color,#fff)]">{tr('goals.map_parts.you_re_here', 'You’re here')}</span> : null}
       <span className="grid min-w-0 gap-0.5 px-4 pb-3">

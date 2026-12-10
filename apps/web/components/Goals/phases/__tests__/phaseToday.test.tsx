@@ -138,12 +138,12 @@ describe('Tools: set up once, then overviews', () => {
 
 describe('Only Launch look tokens: shell for the lower surface, popover for the sheet', () => {
   test('the photo fades into the shell surface and the page sits on a popover sheet', () => {
-    const html = renderToStaticMarkup(<PhaseHeader title="Senior year" when="Now · 6 months left" detail="Portland, OR" onBack={() => {}} tabs={<span>tabs</span>}><p>sheet</p></PhaseHeader>)
+    const html = renderToStaticMarkup(<PhaseHeader title="Senior year" detail="Portland, OR" onBack={() => {}} tabs={<span>tabs</span>}><p>sheet</p></PhaseHeader>)
     expect(html).toContain('to-[hsl(var(--shell))]')
     expect(html).toContain('bg-shell')
     const sheet = html.slice(html.indexOf('data-phase-sheet'), html.indexOf('>', html.indexOf('data-phase-sheet')))
     expect(sheet).toContain('bg-popover')
     expect(sheet).toContain('md:rounded-[28px]')
-    expect(text(html)).toBe('Map Now · 6 months left Senior year Portland, OR tabs sheet')
+    expect(text(html)).toBe('Map Senior year Portland, OR tabs sheet')
   })
 })

@@ -24,11 +24,11 @@ export function PhaseStatus({ when, className }: { when: PhaseTime['when']; clas
 }
 
 /** A phase as a picture with its name: what the plans page is made of. */
-function PhaseCard({ time, orgslug, goals, photos }: { time: PhaseTime; orgslug: string; goals: number; photos?: Record<string, PlacePhoto> }) {
+function PhaseCard({ time, doc, orgslug, goals, photos }: { time: PhaseTime; doc: LifeDoc; orgslug: string; goals: number; photos?: Record<string, PlacePhoto> }) {
   const { phase, when } = time
   const Icon = KIND_ICON[phase.kind] || Sparkles
   return <div className="group relative h-[min(calc(100svh-200px),720px)] min-h-[380px] w-full overflow-hidden rounded-[30px] bg-muted text-white shadow-[0_24px_50px_-30px_rgb(10_30_50/0.55)] md:aspect-[16/10] md:h-auto md:min-h-0">
-    <PhaseCover phase={phase} photos={photos} past={when === 'done'} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+    <PhaseCover phase={phase} doc={doc} photos={photos} past={when === 'done'} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
     <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(8_20_30/0.18)_0,transparent_22%,transparent_48%,rgb(8_20_30/0.66)_100%)]" aria-hidden="true" />
     {/* The whole card opens the phase; the photo credit sits above the link. */}
     <Link href={getUriWithOrg(orgslug, routePaths.org.phase(phase.id))} aria-label={`${phase.title}${when === 'now' ? ', you are here' : ''}`} className="absolute inset-0 rounded-[30px] focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white" />
@@ -59,7 +59,7 @@ export default function PhaseStack({ doc, orgslug, goalsIn, onAdd, photos }: { d
     window.scrollTo({ top: Math.max(0, top), behavior: 'instant' as ScrollBehavior })
   }, [])
   return <ol aria-label={tr('goals.phase_stack.the_phases_of_your_plan', 'The phases of your plan')} className="mx-auto grid w-full max-w-[780px] gap-4 md:gap-8">
-    {times.map((time) => <li key={time.phase.id} ref={time.when === 'now' ? now : undefined}><PhaseCard time={time} orgslug={orgslug} goals={goalsIn[time.phase.id] || 0} photos={photos} /></li>)}
+    {times.map((time) => <li key={time.phase.id} ref={time.when === 'now' ? now : undefined}><PhaseCard time={time} doc={doc} orgslug={orgslug} goals={goalsIn[time.phase.id] || 0} photos={photos} /></li>)}
     {onAdd ? <li><button type="button" onClick={onAdd} className="grid h-56 w-full place-items-center rounded-[30px] text-center text-muted-foreground shadow-[inset_0_0_0_2px_hsl(var(--border))] hover:text-foreground">
       <span className="grid justify-items-center gap-1.5"><Plus size={30} aria-hidden="true" /><b className="text-2xl font-extrabold text-foreground">{tr('goals.phase_page.what_comes_after', 'What comes after?')}</b><small className="text-sm font-bold">{tr('goals.phase_stack.room_to_grow', 'Room to grow')}</small></span>
     </button></li> : null}

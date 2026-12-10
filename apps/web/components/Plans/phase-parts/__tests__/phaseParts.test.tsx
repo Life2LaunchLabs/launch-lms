@@ -44,8 +44,8 @@ describe('D-29 phase planning card (PH-11 to PH-13)', () => {
 
 describe('D-30 phase header', () => {
   test('shows when, the name and details, with Map and edit over the photo', () => {
-    const html = renderToStaticMarkup(<PhaseHeader title="Junior year" when="Now · 7 months left" detail="Portland, OR" onBack={noop} onMore={noop} />)
-    expect(text(html)).toBe('Map Now · 7 months left Junior year Portland, OR')
+    const html = renderToStaticMarkup(<PhaseHeader title="Junior year" detail="Portland, OR" onBack={noop} onMore={noop} />)
+    expect(text(html)).toBe('Map Junior year Portland, OR')
     expect(html).toContain('aria-label="Edit this phase"')
     expect(html).toContain('<h1')
   })

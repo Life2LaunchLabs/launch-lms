@@ -14,8 +14,8 @@ export default function PhasePartsSpecimens({ Specimen }: { Specimen: SpecimenFr
   return <>
     <Specimen title="Phase header (D-30)" source={`${base}PhaseHeader.tsx`}>
       <div className="grid items-start gap-8 lg:grid-cols-[390px_1fr]">
-        <div className="overflow-hidden rounded-2xl border border-border bg-background"><PhaseHeader layout="phone" title="Junior year" when="Now · 7 months left" detail="Sep 2026 – Jun 2027 · Portland, OR · Living at home" onBack={() => {}} onMore={() => {}} /></div>
-        <PhaseHeader layout="desktop" title="Junior year" when="Now · 7 months left" detail="Sep 2026 – Jun 2027 · Portland, OR · Living at home" onBack={() => {}} onMore={() => {}} />
+        <div className="overflow-hidden rounded-2xl border border-border bg-background"><PhaseHeader layout="phone" title="Junior year" detail="Sep 2026 – Jun 2027 · Portland, OR · Living at home" onBack={() => {}} onMore={() => {}} /></div>
+        <PhaseHeader layout="desktop" title="Junior year" detail="Sep 2026 – Jun 2027 · Portland, OR · Living at home" onBack={() => {}} onMore={() => {}} />
       </div>
     </Specimen>
     <Specimen title="Phase tabs and Today list (DEV-353)" source={`${base}TodayParts.tsx`}>

@@ -83,7 +83,7 @@ export default function ContextBar({ saving, owner, onBack, backLabel, full, onM
         <div className={`flex min-w-0 flex-1 items-center gap-1 rounded-2xl bg-card py-1.5 shadow-[0_1px_0_hsl(var(--border))] ${before.length ? 'pl-1' : 'pl-2'} ${after.length ? 'pr-1' : 'pr-2'}`}>
           {arrow('left')}
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <PhaseCover phase={phase} photos={photos} className="h-10 w-14 shrink-0 overflow-hidden rounded-lg" />
+            <PhaseCover phase={phase} doc={full} photos={photos} className="h-10 w-14 shrink-0 overflow-hidden rounded-lg" />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-[15px] font-bold">{phase.title}</div>
               <div className="truncate text-xs text-muted-foreground">
@@ -116,7 +116,7 @@ export default function ContextBar({ saving, owner, onBack, backLabel, full, onM
             {options.map((p, i) => (
               <li key={p.id}>
                 <button type="button" onClick={() => { setSheet(null); selectStretch(p.id, 0) }} className="flex w-full items-center gap-3 rounded-2xl bg-muted/60 p-2 text-left hover:bg-muted">
-                  <PhaseCover phase={p} photos={photos} className="h-12 w-16 shrink-0 overflow-hidden rounded-lg" />
+                  <PhaseCover phase={p} doc={full} photos={photos} className="h-12 w-16 shrink-0 overflow-hidden rounded-lg" />
                   <span className="min-w-0 flex-1 leading-tight">
                     <b className="block truncate">{p.title}</b>
                     <span className="block truncate text-xs text-muted-foreground">{p.starts ? tr('budget.context_bar.from_month', 'From {{month}}', { month: monthText(p.starts) }) : ''}{p.place_label ? ` · ${p.place_label}` : ''}</span>
