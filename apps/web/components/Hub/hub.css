@@ -113,4 +113,5 @@
   .hub-shell[data-hub-full] .hub-panel { left: var(--hub-full-left, 0px); right: 0; top: var(--hub-top); bottom: 0; width: auto; border-radius: 0; box-shadow: none; background: var(--org-page-background, hsl(var(--background))); }
   .hub-shell[data-hub-full] .hub-panel > * { width: 100%; max-width: 752px; margin-inline: auto; }
   .hub-shell[data-hub-full] .hub-scrim { display: none; }
+  .hub-shell[data-hub-full] .hub-composer-backdrop { background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--org-page-background, hsl(var(--background))) 50%, transparent) 50%, var(--org-page-background, hsl(var(--background))) 78%); }
 }
