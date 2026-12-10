@@ -19,15 +19,13 @@ const LOOKS = {
 
 /**
  * Phase header: the phase's picture (the learner's photo, else its colorway as `background`) with Map and More over it, fading into the look's
- * lower surface (shell), then on that surface when it is, the name, and the dates, place and living situation, and
+ * lower surface (shell), then on that surface the name, and the dates, place and living situation, and
  * the page's tabs. The page itself (children) sits on a raised sheet (popover) whose rounded top starts under the
  * tabs; on a computer its bottom corners are rounded too. On a phone the photo runs edge to edge and stays put while
  * the rest is pulled up over it; on a computer it is a card with rounded top corners. `layout` forces one.
  */
-export function PhaseHeader({ title, when, detail, photoUrl, background, onBack, onMore, menu, credit, tabs, layout = 'auto', className, sheetClassName, children }: {
+export function PhaseHeader({ title, detail, photoUrl, background, onBack, onMore, menu, credit, tabs, layout = 'auto', className, sheetClassName, children }: {
   title: string
-  /** When it is, such as "Now · 7 months left". */
-  when?: string
   /** Dates, place and living situation. */
   detail?: string
   photoUrl?: string | null
@@ -64,7 +62,6 @@ export function PhaseHeader({ title, when, detail, photoUrl, background, onBack,
       </div>
     </div>
     <div className={cn('relative z-10 grid justify-items-start gap-1 bg-shell', look.titleWrap)}>
-      {when ? <span className="rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase leading-[1.3] tracking-[0.04em] text-[var(--org-primary-color)]" style={{ background: 'color-mix(in srgb,var(--org-primary-color) 18%,transparent)' }}>{when}</span> : null}
       <h1 className={cn('font-bold leading-[1.15] text-foreground', look.title)}>{title}</h1>
       {detail ? <p className="text-[13px] font-semibold leading-[1.3] text-muted-foreground">{detail}</p> : null}
       {tabs ? <div className="mt-3.5 w-full min-w-0">{tabs}</div> : null}

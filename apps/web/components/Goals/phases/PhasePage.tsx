@@ -12,7 +12,7 @@ import { Button } from '@components/ui/button'
 import { Skeleton } from '@components/ui/skeleton'
 import { useAsk } from '@components/ui/ask-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
-import { phaseOfGoal, phaseTimes, type PhaseTime } from '@components/Goals/learner/phases'
+import { phaseOfGoal, phaseTimes } from '@components/Goals/learner/phases'
 import useGoalColors from '@components/Goals/learner/useGoalColors'
 import useStartGoal from '@components/Goals/learner/useStartGoal'
 import useLifeNumbers from '@components/LifePlan/useLifeNumbers'
@@ -247,7 +247,7 @@ export default function PhasePage({ orgslug, phaseId }: { orgslug: string; phase
     <main data-phase-page="" className="mx-auto flex w-full max-w-[720px] flex-col pb-16 max-md:pb-0">
       {/* On a phone the photo runs wall to wall and stays put while the page is pulled up over it; the sheet runs to the bottom. */}
       <div className="relative -mx-6 -mt-6 max-md:-mb-[calc(1.5rem+5rem+env(safe-area-inset-bottom))] md:mx-0 md:mt-0">
-        <PhaseHeader title={phase.title} when={whenLabel(time)} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
+        <PhaseHeader title={phase.title} detail={[spanText(doc, phase), phase.place_label, livingLabel(phase.living)].filter(Boolean).join(' · ')}
           photoUrl={coverOf(phase, photos)?.url} background={colorwayOf(phase, doc).css} onBack={() => router.push(mapHref)}
           credit={<PhotoCredit phase={phase} photos={photos} className="bottom-3 right-3" />}
           sheetClassName="max-md:min-h-[70dvh] max-md:pb-[calc(7rem+env(safe-area-inset-bottom))]"
@@ -309,15 +309,6 @@ function careerGaps(doc: LifeDoc, phase: Phase, careers: Career[]): { title: str
   return out
 }
 
-
-/** When the phase is, for its header (PH-01): now with the time left, coming up, or done. */
-function whenLabel(time: PhaseTime, today = new Date()): string {
-  if (time.when === 'done') return tr('goals.routine_action.done', 'Done')
-  if (time.when !== 'now') return time.when === 'next' ? tr('goals.phase_stack.up_next', 'Up next') : tr('goals.phase_stack.coming_up', 'Coming up')
-  const [year, month] = time.ends.split('-').map(Number)
-  const left = Math.max(1, (year * 12 + month) - (today.getFullYear() * 12 + today.getMonth() + 1) + 1)
-  return left === 1 ? tr('goals.phase_page.now_one_month_left', 'Now · 1 month left') : tr('goals.phase_page.now_months_left', 'Now · {{count}} months left', { count: left })
-}
 
 /** The phase's name, edited in the header's change box. */
 function NameField({ title, onDone }: { title: string; onDone: (title: string) => void }) {
