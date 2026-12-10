@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Sparkle } from '@phosphor-icons/react'
 import useSWR from 'swr'
@@ -71,6 +71,11 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   // The admin side on a narrow desktop: the panel slides over the page instead of narrowing it.
   const overlay = Boolean(threads) && compact && !phone && !focused
   const [frozenY, setFrozenY] = useState<number | null>(null)
+  // Full screen (DEV-355): a computer only, and only while Coach is out; putting Coach away leaves it.
+  const [fullAsked, setFullAsked] = useState(false)
+  const canFull = !phone && !focused
+  const full = fullAsked && canFull && state === 'open'
+  const fullLeft = useFullScreenLeft(shellRef, full)
   const [intent, setIntent] = useState<(HubCoachIntent & { id: number }) | null>(null)
   const [endSignal, setEndSignal] = useState(0)
   const [width, setWidth] = useState(400)
@@ -120,6 +125,8 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   }, [threads])
   const tuck = useCallback(() => setState((current) => current === 'closed' ? current : started ? 'edge' : 'closed'), [started])
   const end = useCallback(() => { setEndSignal((value) => value + 1); setState('closed'); setUnread(false) }, [])
+  useEffect(() => { if (state !== 'open') setFullAsked(false) }, [state]) // eslint-disable-line react-hooks/set-state-in-effect
+  const setFullScreen = useCallback((on: boolean) => setFullAsked(on), [])
   const toggle = useCallback(() => (state === 'open' && tab === 'coach' ? tuck() : open()), [open, state, tab, tuck])
   const attach = useCallback((resource: Resource) => open({ resource: resource.resource_uuid }), [open])
   const onReply = useCallback(() => setUnread((current) => current || state !== 'open'), [state])
@@ -168,16 +175,25 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     return () => { page.inert = false }
   }, [phone, state, focused])
 
+  // Full screen Coach covers the page beside the sidebar; keep the covered page out of the focus order.
+  useEffect(() => {
+    if (!full) return
+    const pages = [...(shellRef.current?.querySelectorAll<HTMLElement>(FULL_SCREEN_PAGE) ?? [])]
+    pages.forEach((page) => { page.inert = true })
+    return () => pages.forEach((page) => { page.inert = false })
+  }, [full])
+
   useEffect(() => {
     if (focused || state !== 'open') return
     panelRef.current?.focus({ preventScroll: true })
     const keys = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      if (event.key === 'Escape' && panelRef.current?.contains(document.activeElement)) { event.preventDefault(); tuck() }
+      // Esc in full screen goes back to the side panel; in the side panel it puts Coach away.
+      if (event.key === 'Escape' && panelRef.current?.contains(document.activeElement)) { event.preventDefault(); if (full) setFullAsked(false); else tuck() }
     }
     document.addEventListener('keydown', keys)
     return () => document.removeEventListener('keydown', keys)
-  }, [state, tuck, focused])
+  }, [state, tuck, focused, full])
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -240,17 +256,17 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   }, [])
 
   const value = useMemo<HubContextValue>(() => ({
-    surface: currentSurface, setSurface, state, open, tuck, toggle, end, unread, attach, tab, hasThreads: Boolean(threads), openThreads,
+    surface: currentSurface, setSurface, state, open, tuck, toggle, end, fullScreen: full, setFullScreen: canFull ? setFullScreen : undefined, unread, attach, tab, hasThreads: Boolean(threads), openThreads,
     editRun, setEditRun, editOperations, setEditOperations, editReviewItems, setEditReviewItems,
     editContinuations, enqueueEditContinuation, removeEditContinuation, clearEditContinuations,
-  }), [currentSurface, state, open, tuck, toggle, end, unread, attach, tab, threads, openThreads, editRun, editOperations, editReviewItems, editContinuations, enqueueEditContinuation, removeEditContinuation, clearEditContinuations])
+  }), [currentSurface, state, open, tuck, toggle, end, full, canFull, setFullScreen, unread, attach, tab, threads, openThreads, editRun, editOperations, editReviewItems, editContinuations, enqueueEditContinuation, removeEditContinuation, clearEditContinuations])
 
   // On a computer Coach is always at the right edge while the tray is closed (CH-20); on a phone the edge is the pull-out strip.
   const showPeek = !focused && !phone && state !== 'open'
   const showEdge = phone ? state === 'edge' && started : showPeek
-  const style = { '--hub-width': `${width}px`, '--hub-frozen-y': `${-(frozenY || 0)}px` } as CSSProperties
+  const style = { '--hub-width': `${width}px`, '--hub-frozen-y': `${-(frozenY || 0)}px`, '--hub-full-left': `${fullLeft}px` } as CSSProperties
   return <HubContext.Provider value={value}><CoachAvatarProvider set={face?.set?.sides ?? null}><CoachTipsProvider enabled={!focused && !threads}>
-    <div ref={shellRef} className={focused ? 'min-h-dvh w-full' : 'hub-shell'} data-hub-state={state} data-hub-edge={showEdge || undefined} data-hub-frozen={frozenY !== null || undefined} data-hub-overlay={overlay || undefined} style={style}>
+    <div ref={shellRef} className={focused ? 'min-h-dvh w-full' : 'hub-shell'} data-hub-state={state} data-hub-edge={showEdge || undefined} data-hub-frozen={frozenY !== null || undefined} data-hub-overlay={overlay || undefined} data-hub-full={full || undefined} style={style}>
       {children}
       {overlay && state === 'open' ? <button type="button" className="hub-scrim" aria-label={tr('coach.hub_shell.back_to_the_page', 'Back to the page')} onClick={tuck} /> : null}
       {!focused && state === 'open' && phone ? <button type="button" data-hub-page-strip className="hub-page-strip" aria-label={tr('coach.hub_shell.back_to_the_page', 'Back to the page')} onClick={tuck} /> : null}
@@ -260,7 +276,7 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
         <Sparkle size={18} weight="fill" className="hub-edge-mark" aria-hidden="true" />
         <span className="hub-edge-grip" aria-hidden="true" />
       </button> : null}
-      {!focused && state === 'open' && !phone ? <div role="separator" aria-label={tr('coach.hub_shell.resize_coach', 'Resize Coach')} aria-orientation="vertical" tabIndex={0} className="hub-resizer" onPointerDown={beginResize} onKeyDown={(event) => { const delta = event.key === 'ArrowLeft' ? 24 : event.key === 'ArrowRight' ? -24 : 0; if (!delta) return; event.preventDefault(); setWidth((current) => Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, current + delta))) }}><span /></div> : null}
+      {!focused && state === 'open' && !phone && !full ? <div role="separator" aria-label={tr('coach.hub_shell.resize_coach', 'Resize Coach')} aria-orientation="vertical" tabIndex={0} className="hub-resizer" onPointerDown={beginResize} onKeyDown={(event) => { const delta = event.key === 'ArrowLeft' ? 24 : event.key === 'ArrowRight' ? -24 : 0; if (!delta) return; event.preventDefault(); setWidth((current) => Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, current + delta))) }}><span /></div> : null}
       <section ref={panelRef} tabIndex={-1} className="hub-panel" style={focused ? { display: 'none' } : undefined} aria-label={threads ? (tab === 'threads' ? tr('coach.hub_shell.threads', 'Threads') : tr('coach.hub_shell.coach', 'Coach')) : tr('coach.hub_shell.coach', 'Coach')} aria-hidden={focused || state !== 'open' || undefined} inert={focused || state !== 'open' || undefined}>
         {threads ? <>
           <PanelTabs tab={tab} onTab={(next) => next === 'coach' ? open() : openThreads()} unread={unread} />
@@ -273,6 +289,28 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     </div>
   </CoachTipsProvider></CoachAvatarProvider></HubContext.Provider>
 }
+
+/** Where full screen Coach starts: just right of the sidebar, followed as the sidebar folds to its rail or opens. */
+function useFullScreenLeft(shellRef: RefObject<HTMLDivElement | null>, full: boolean) {
+  const [left, setLeft] = useState(0)
+  useEffect(() => {
+    if (!full) return
+    const sidebar = shellRef.current?.querySelector<HTMLElement>(FULL_SCREEN_SIDEBAR)
+    const measure = () => setLeft(Math.max(0, Math.round(sidebar?.getBoundingClientRect().right ?? 0)))
+    measure()
+    if (!sidebar) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(sidebar)
+    window.addEventListener('resize', measure)
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
+  }, [full, shellRef])
+  return left
+}
+
+/** The page full screen Coach covers, on the learner side and the admin side. */
+const FULL_SCREEN_PAGE = '.org-page-content, .admin-layout-shell > .page-frame'
+/** The sidebar on the learner side, then on the admin side. */
+const FULL_SCREEN_SIDEBAR = '.org-page-layout > .print\\:hidden > aside, .admin-layout-shell > nav'
 
 /** Coach's spot on a computer: the face at the page's right edge, with a dot when Coach has something new (CH-20, CH-22). */
 function DesktopPeek({ unread, onOpen, onGrip }: { unread: boolean; onOpen: () => void; onGrip: (event: ReactPointerEvent<Element>) => void }) { // eslint-disable-line no-unused-vars

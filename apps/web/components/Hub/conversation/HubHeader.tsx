@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@components/ui/dropdown-menu'
 import { Input } from '@components/ui/input'
+import { CornersOut } from '@phosphor-icons/react'
+import { useHub } from '../HubContext'
 import type { HubConversationSummary, HubEditRun } from '@services/hub/advisor'
 import HubConversationHistory from './HubConversationHistory'
 import { CoachFace } from '../library/CoachFace'
@@ -79,6 +81,11 @@ export default function HubHeader({
   onEnd: () => void
 }) {
   const hasConversation = conversationStarted || Boolean(conversationUuid)
+  // On a computer the hide arrow already puts Coach away, so the panel offers Full screen instead of an X;
+  // full screen's X goes back to the panel (DEV-355). Phones keep the X that ends the conversation.
+  const hub = useHub()
+  const full = Boolean(hub?.fullScreen)
+  const setFull = hub?.setFullScreen
   const looking = lookingAt(usePageTitle()?.title)
   const status = face === 'thinking' ? tr('coach.hub_conversation.thinking', 'Thinking…') : looking ? tr('coach.hub_header.looking_at', 'Looking at: {{page}}', { page: looking }) : ''
   const sessionModeLabel = editRun?.scope.kind === 'new_goal' ? tr('lit.hub_header.creating_a_goal', 'Creating a goal') : tr('lit.hub_header.planning', 'Planning')
@@ -132,9 +139,9 @@ export default function HubHeader({
     <div className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-sticky-header)]">
       <div ref={rootRef} className={`pointer-events-auto mx-auto w-full max-w-[50rem] px-3 sm:px-4`}>
         <header className="flex h-14 items-center gap-0.5" aria-label={tr('coach.hub_header.coach_conversation_navigation', 'Coach conversation navigation')}>
-          <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={onTuck} aria-label={tr('coach.hub_header.show_the_page', 'Show the page')}>
+          {full ? null : <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={onTuck} aria-label={tr('coach.hub_header.show_the_page', 'Show the page')}>
             <ChevronRight className="h-4 w-4" />
-          </Button>
+          </Button>}
           <CoachFace emote={face} size={36} className="mx-0.5 shrink-0" label={face === 'thinking' ? tr('coach.hub_header.coach_is_thinking', 'Coach is thinking') : undefined} />
           {renaming && conversationUuid ? (
             <form className="flex min-w-0 flex-1 items-center gap-1.5" onSubmit={submitRename}>
@@ -187,9 +194,13 @@ export default function HubHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={onEnd} aria-label={hasConversation ? tr('coach.hub_header.end_conversation', 'End conversation') : tr('coach.hub_header.close_coach', 'Close Coach')}>
+          {full && setFull ? <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => setFull(false)} aria-label={tr('coach.hub_header.back_to_the_side_panel', 'Back to the side panel')} data-coach-full-exit>
             <X className="h-4 w-4" />
-          </Button>
+          </Button> : setFull ? <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => setFull(true)} aria-label={tr('coach.hub_header.full_screen', 'Full screen')} title={tr('coach.hub_header.full_screen', 'Full screen')} data-coach-full-enter>
+            <CornersOut size={16} weight="bold" aria-hidden="true" />
+          </Button> : <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={onEnd} aria-label={hasConversation ? tr('coach.hub_header.end_conversation', 'End conversation') : tr('coach.hub_header.close_coach', 'Close Coach')}>
+            <X className="h-4 w-4" />
+          </Button>}
         </header>
         {editRun?.status === 'active' ? <div className="flex h-8 items-center gap-2 border-l-2 border-violet-400 pl-2 text-xs">
           <Radio className="h-3 w-3 shrink-0 text-violet-500" aria-hidden="true" />

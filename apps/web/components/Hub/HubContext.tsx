@@ -65,6 +65,11 @@ export type HubContextValue = {
   toggle: () => void
   /** Ends the conversation and removes the edge. */
   end: () => void
+  /** On a computer, Coach fills the page beside the sidebar instead of sitting in the side panel (DEV-355). */
+  fullScreen?: boolean
+  /** Moves Coach between the side panel and full screen; left out where there is no full screen (phones, focused pages). */
+  // eslint-disable-next-line no-unused-vars
+  setFullScreen?: (on: boolean) => void
   /** The coach has something new the learner hasn't seen; drawn as a dot on the edge and nav. */
   unread: boolean
   // eslint-disable-next-line no-unused-vars
