@@ -76,15 +76,8 @@ function recoveredDraft(base: StepDraft, fields?: Fields): StepDraft {
   return { ...base, type, config, title: String(fields.title ?? base.title), description: String(fields.description ?? base.description), due_date: fields.due_date ? String(fields.due_date) : null }
 }
 
-/**
- * A step Coach suggested, as one quiet line where it would go: + adds it as an ordinary step the
- * learner can then change or remove, x drops it. Lines only show while the goal is being edited.
- */
-export function SuggestedStepLine({ goal, item, token, onSettled, chip = false }: {
-  goal: Goal; item: PendingStep; token?: string; onSettled: OnSettled
-  /** An idea chip on a learner's own goal (New goal round 1): one tap adds it; there's nothing to drop. */
-  chip?: boolean
-}) {
+/** Adding or dropping one step Coach suggested, on the goal page or from Coach's card in the chat (DEV-356). */
+export function useSuggestedStep(goal: Goal, item: PendingStep, token: string | undefined, onSettled: OnSettled) {
   const { step, stageUuid, recovered } = item
   const mode = liveMode(goal)
   const base = React.useMemo<StepDraft>(() => ({ type: step.type, title: step.title, description: step.description, config: step.config, completed_by: 'learner', review_required: false, reviewer_guidance: '', after: [], due_date: step.due_date || null }), [step])
@@ -94,9 +87,7 @@ export function SuggestedStepLine({ goal, item, token, onSettled, chip = false }
   const targetId = `hub-edit-step-${step.local_id}`
   const label = draft.title || step.title
   const record = useRecordDecision(item.runUuid, step.local_id, 'step', recovered, token)
-  useReviewItem(step.local_id, step.title, 'step', targetId)
   const current = stepFields(draft, stageUuid)
-  const Icon = stepDefinition(draft.type).icon
 
   const drop = async () => {
     setSaving(true)
@@ -114,6 +105,22 @@ export function SuggestedStepLine({ goal, item, token, onSettled, chip = false }
       onSettled(item, step.local_id, 'steps', `I added the suggested step “${draft.title.trim()}” (${draft.type}) to ${stage ? `stage “${stage.title}”` : 'no stage'}.`)
     } catch { setSaving(false) /* useGoalMutation already said what went wrong */ }
   }
+  return { draft, label, saving, keep, drop, targetId }
+}
+
+/**
+ * A step Coach suggested, as one quiet line where it would go: + adds it as an ordinary step the
+ * learner can then change or remove, x drops it. Lines only show while the goal is being edited.
+ */
+export function SuggestedStepLine({ goal, item, token, onSettled, chip = false }: {
+  goal: Goal; item: PendingStep; token?: string; onSettled: OnSettled
+  /** An idea chip on a learner's own goal (New goal round 1): one tap adds it; there's nothing to drop. */
+  chip?: boolean
+}) {
+  const { step } = item
+  const { draft, label, saving, keep, drop, targetId } = useSuggestedStep(goal, item, token, onSettled)
+  useReviewItem(step.local_id, step.title, 'step', targetId)
+  const Icon = stepDefinition(draft.type).icon
 
   if (chip) return <li id={targetId} title={step.why || draft.description || undefined}>
     <button type="button" disabled={saving} onClick={() => void keep()} aria-label={tr('goals.goal_proposals.add_label', 'Add {{label}}', { label })}

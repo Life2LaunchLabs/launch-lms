@@ -6891,6 +6891,12 @@
       "coach_suggested": "Coach suggested",
       "continue_focused_session": "Continue focused session",
       "you_added": "You added"
+    },
+    "plan_change": {
+      "add_it": "Add it",
+      "not_now": "Not now",
+      "add_to_stage": "Add to stage {{number}}",
+      "add_to_goal": "Add to your goal"
     }
   },
   "connect": {

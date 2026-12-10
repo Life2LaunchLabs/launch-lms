@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { ActivityOption, ActivityTile, COACH_EMOTES, CoachEdgePeek, CoachFace, CoachFollowUpChip, CoachLine, CoachReplyBar, CoachTip, type CoachTipPointer } from '.'
+import { ActivityOption, ActivityTile, COACH_EMOTES, CoachAskLine, CoachEdgePeek, CoachFace, CoachFollowUpChip, CoachLine, CoachReplyBar, CoachTip, PlanChangeCard, type CoachTipPointer } from '.'
 
 type SpecimenFrame = (props: { title: string; source: string; children: ReactNode }) => ReactNode // eslint-disable-line no-unused-vars
 
@@ -31,9 +31,15 @@ export default function CoachLibrarySpecimens({ Specimen }: { Specimen: Specimen
       </div>
     </Specimen>
     <Specimen title="Activity option and tile (D-14)" source={`${base}ActivityChoice.tsx`}>
-      <div className="flex flex-wrap gap-6">
+      <div className="flex flex-wrap gap-6" data-coach-activity>
         <div role="radiogroup" aria-label="Where are you right now?" className="grid w-full max-w-[342px] gap-2.5">{['High school', 'College', 'Working'].map((label) => <ActivityOption key={label} label={label} selected={picked === label} onSelect={() => setPicked(label)} />)}<ActivityOption label="Taking a break" faded /></div>
         <div className="flex flex-wrap gap-2.5">{['Drawing', 'Music', 'Sports'].map((label) => <ActivityTile key={label} label={label} selected={tiles.includes(label)} onSelect={() => setTiles((current) => current.includes(label) ? current.filter((item) => item !== label) : [...current, label])} />)}</div>
+      </div>
+    </Specimen>
+    <Specimen title="Coach ask line (Coach/Line) and plan change card (D3)" source={`${base}CoachAskLine.tsx · PlanChangeCard.tsx`}>
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="grid w-full max-w-[342px] gap-1"><CoachAskLine>Ask Coach for more ideas</CoachAskLine><CoachAskLine>Break a goal into steps with Coach</CoachAskLine></div>
+        <div className="w-full max-w-[342px]"><PlanChangeCard eyebrow="Add to stage 1" title="List what you’ve done: school, clubs, helping out" onAdd={() => setSent('Added')} onDismiss={() => setSent('Not now')} /></div>
       </div>
     </Specimen>
   </>

@@ -22,7 +22,9 @@ const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'k
     tip: () => ({
       text: tr('coach.tips.goal', 'This is your goal, one step at a time. Start with the step that’s up next.'),
       more: tr('coach.tips.goal_more', 'How does a goal work, and where should I start?'),
-      target: ['[data-step-shell]:not([data-step-state="done"]):not([data-step-state="locked"]) > div', 'h1'],
+      // From Coach's spot (the edge peek on a computer, the Coach button on a phone), so it never sits over the
+      // goal header's ⋯ / switcher (DEV-356).
+      atSpot: true,
     }),
   },
   {

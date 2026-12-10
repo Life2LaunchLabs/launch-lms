@@ -5,7 +5,7 @@ import { CoachFace, CoachLine } from '@components/Hub/library'
 import type { Went } from '@services/coach/activityThread'
 import { tr } from '@/lib/tr'
 
-const push = 'h-12 w-full rounded-[16px] border-2 border-b-[5px] text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+const push = 'h-12 w-full rounded-[16px] border-2 text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 const whereLabel = (item: Went, whose?: string) => {
   if (item.where === 'project') return whose ? tr('coach.made.project_of', 'Added to {{name}}’s portfolio projects', { name: whose }) : tr('coach.made.project', 'Added to your portfolio projects')
@@ -17,7 +17,7 @@ const whereLabel = (item: Went, whose?: string) => {
 export function WentBox({ went, whose, compact = false }: { went: Went[]; whose?: string; compact?: boolean }) {
   if (!went.length) return null
   return <div className="flex flex-col gap-3" data-went-box>
-    {went.map((item) => <section key={item.where} className={`rounded-[20px] border-2 border-b-[5px] border-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 ${compact ? 'px-5 py-3.5' : 'px-5 py-4'}`}>
+    {went.map((item) => <section key={item.where} className={`rounded-[20px] border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 ${compact ? 'px-5 py-3.5' : 'px-5 py-4'}`}>
       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-400">{whereLabel(item, whose)}</p>
       {compact
         ? <p className="mt-1 text-[15px] font-semibold leading-5 text-foreground">{item.items.length ? `${item.title}: ${item.items.join(', ')}` : item.title}</p>
@@ -49,7 +49,7 @@ export function MadeMoment({ eyebrow, name, went, onLeave }: { eyebrow: string; 
       <WentBox went={went} />
     </div>
     <div className="px-6 pb-6 pt-2">
-      <button type="button" onClick={onLeave} className={`${push} border-brand border-b-[color:color-mix(in_srgb,hsl(var(--brand))_70%,black)] bg-brand text-white`}>{tr('coach.made.back_to_my_plan', 'Back to my plan')}</button>
+      <button type="button" onClick={onLeave} className={`${push} border-brand bg-brand text-white`}>{tr('coach.made.back_to_my_plan', 'Back to my plan')}</button>
     </div>
   </div>
 }

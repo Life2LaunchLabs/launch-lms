@@ -6895,6 +6895,12 @@
       "coach_suggested": "Coach sugirió",
       "continue_focused_session": "Continuar la sesión enfocada",
       "you_added": "Agregaste"
+    },
+    "plan_change": {
+      "add_it": "Agregarlo",
+      "not_now": "Ahora no",
+      "add_to_stage": "Agregar a la etapa {{number}}",
+      "add_to_goal": "Agregar a tu meta"
     }
   },
   "connect": {

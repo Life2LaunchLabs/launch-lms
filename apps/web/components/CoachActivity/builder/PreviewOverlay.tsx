@@ -92,7 +92,7 @@ export default function PreviewOverlay({ open, onOpenChange, script, title }: { 
         </header>
         <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden">
           <div className="flex justify-center bg-foreground/[0.03] p-4 md:min-h-0 md:p-8">
-            <div className="h-[560px] w-full max-w-[360px] overflow-hidden rounded-[24px] border border-border bg-background shadow-[0_8px_24px_rgba(0,0,0,0.08)] md:h-auto md:max-h-[760px] md:self-stretch">
+            <div className="h-[560px] w-full max-w-[360px] overflow-hidden rounded-[24px] border border-border bg-background shadow-[0_8px_24px_rgba(0,0,0,0.08)] md:h-auto md:max-h-[760px] md:self-stretch" data-coach-activity>
               <Player script={script} state={state} setState={setState} />
             </div>
           </div>
