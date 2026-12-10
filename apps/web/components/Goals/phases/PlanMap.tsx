@@ -14,6 +14,7 @@ import { OptionActions, OptionTiles, ThresholdTray, useBeside } from '@component
 import { NewPhaseSheet } from '@components/Plans/compare/NewPhaseSheet'
 import { thresholdApi, thresholdMarkersKey } from '@services/life/thresholds'
 import PhaseSheet from './PhaseSheet'
+import { planColorways } from './PhaseScene'
 import { freshStart, HOLD_KEY, PhaseCard, RankSheet, SkipPane, undated, type Env } from './MapParts'
 import { Carousel, lit, RAIL, RailRow } from './Rail'
 import { PendingCard } from './PendingCard'
@@ -47,6 +48,8 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
   // Which option each split shows is the way being looked at: every date follows it.
   const shown = useShown()
   const doc = React.useMemo(() => normalize(raw, shown), [raw, shown])
+  // Colorways come from the plan as it is, as on the phase page, so a card being moved keeps its own (DEV-357).
+  const colors = React.useMemo(() => planColorways(doc), [doc])
   const wrap = React.useRef<HTMLDivElement>(null)
   const [width, setWidth] = React.useState(400)
   const [gut, setGut] = React.useState({ l: 16, r: 16 })
@@ -369,7 +372,7 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
 
   const picked = (key: string, options: Phase[]) => options.find((q) => q.id === shown[key]) || options[0]
   const later = (p: Phase) => whenOf(doc, p) !== 'done' && whenOf(doc, p) !== 'now'
-  const env: Env = { base, photos, wide, moving, held, later }
+  const env: Env = { base, colors, photos, wide, moving, held, later }
   const linear = !!moving && heldShape(moving.loose ? moving.loose.doc : doc, heldIds).linear
   const pad = wide ? undefined : { paddingLeft: gut.l, paddingRight: gut.r }
 
@@ -483,7 +486,7 @@ export default function PlanMap({ doc: raw, orgslug, token, photos, change, focu
     {adding && byId(doc, adding.from) ? <NewPhaseSheet open from={byId(doc, adding.from)!} onClose={() => setAdding(null)} onAdd={(x) => addCopy(adding.key, adding.from, x)} /> : null}
     {ranking ? <RankSheet options={ranking.options} onClose={() => setRanking(null)}
       onSave={(order) => { const key = ranking.key; setRanking(null); setShown(key, order[0]); void apply((d) => rank(d, order)) }} /> : null}
-    {sheetPhase ? <PhaseSheet doc={doc} p={sheetPhase} photos={photos} state={sheet!} setState={setSheet}
+    {sheetPhase ? <PhaseSheet doc={doc} p={sheetPhase} colorway={colors.get(sheetPhase.id)} photos={photos} state={sheet!} setState={setSheet}
       onOptional={() => { setSheet(null); void apply((d) => makeOptional(d, sheetPhase.id)) }}
       onOpen={() => router.push(getUriWithOrg(orgslug, routePaths.org.phase(sheetPhase.id)))}
       onRename={async (t) => { setSheet({ id: sheetPhase.id }); if (t.trim()) await apply((d) => { byId(d, sheetPhase.id)!.title = t.trim(); return d }) }}
