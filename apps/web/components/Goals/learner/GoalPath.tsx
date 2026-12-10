@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useHub } from '@components/Hub/HubContext'
 import { planVars } from '@components/Goals/planColors'
@@ -13,6 +12,7 @@ import { GoalChangeLine, StageChangeLine, StepChangeLine, SuggestedStageLine, Su
 import useGoalCoachSession from '@components/Goals/edit/useGoalCoachSession'
 import { planContext } from '@services/hub/coachRooms'
 import { useGoalProposals } from '@components/Goals/edit/useGoalProposals'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { cn } from '@/lib/utils'
 import { PlanStageDivider, PlanStageHeader } from '@components/Plans/parts'
 import { nextStep } from './upNext'
@@ -206,8 +206,8 @@ export default function GoalPath({ goal, color, badge, viewer, perspective, sele
         </ul> : null}
         <div className="flex flex-wrap items-center gap-1">
           {cards ? null : <AddStepButton stageUuid={section.stage?.stage_uuid ?? null} />}
-          {editing?.structure && own && coach.available && !coach.session && !section.steps.length && !suggested.length && section.stage ? <button type="button" onClick={() => void coach.start(`Suggest a few steps for the stage “${section.title}”.`)}
-            className="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground"><Sparkles size={14} aria-hidden="true" />{tr('goals.goal_header_actions.plan_with_coach', 'Plan with Coach')}</button> : null}
+          {editing?.structure && own && coach.available && !coach.session && !section.steps.length && !suggested.length && section.stage ? <CoachAskLine onAsk={() => void coach.start(`Suggest a few steps for the stage “${section.title}”.`)}
+            className="min-h-10 w-fit px-2">{tr('goals.goal_header_actions.plan_with_coach', 'Plan with Coach')}</CoachAskLine> : null}
         </div>
       </section>
     }) : <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border px-6 py-10 text-center">

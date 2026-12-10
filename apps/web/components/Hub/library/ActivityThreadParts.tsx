@@ -10,7 +10,7 @@ import type { CoachEmote } from './coachFaces'
 /** Where a question card's answer stands (D-23). */
 export type QuestionCardState = 'unanswered' | 'filled' | 'updated' | 'own_words'
 
-const pushButton = 'h-12 rounded-[14px] border-2 border-b-[5px] px-4 text-[13px] font-extrabold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-50'
+const pushButton = 'h-12 rounded-[14px] border-2 px-4 text-[13px] font-extrabold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-50'
 
 /**
  * A question card in the activity thread (D-23). It carries its own Done or Continue, says when the answer was
@@ -39,7 +39,7 @@ export function QuestionCard({ label, state = 'unanswered', children, quote, don
     {children ? <div className="mt-3">{children}</div> : null}
     {onDone || onEdit ? <div className="mt-4 flex gap-2.5">
       {onEdit ? <button type="button" onClick={onEdit} className={`${pushButton} flex-1 border-border bg-card text-foreground hover:bg-foreground/[0.04]`}>{tr('coach.activity.edit', 'Edit')}</button> : null}
-      {onDone ? <button type="button" onClick={onDone} disabled={doneDisabled} className={`${pushButton} flex-1 border-brand border-b-[color:color-mix(in_srgb,hsl(var(--brand))_70%,black)] bg-brand text-white hover:brightness-105`}>{doneLabel || tr('coach.activity.done', 'Done')}</button> : null}
+      {onDone ? <button type="button" onClick={onDone} disabled={doneDisabled} className={`${pushButton} flex-1 border-brand bg-brand text-white hover:brightness-105`}>{doneLabel || tr('coach.activity.done', 'Done')}</button> : null}
     </div> : null}
   </section>
 }
@@ -75,7 +75,7 @@ export function Gauge({ value, max, size = 120 }: { value: number; max: number; 
  * picture or its question type, with the count once there's more than one.
  */
 export function GalleryButton({ count, thumb = 'question', pictureSrc, onOpen }: { count: number; thumb?: 'picture' | 'question'; pictureSrc?: string; onOpen?: () => void }) {
-  const card = 'absolute h-[42px] w-9 rounded-[5px] border-[0.75px] border-muted-foreground bg-card shadow-[0_2px_4px_rgba(0,0,0,0.12)]'
+  const card = 'absolute h-[42px] w-9 rounded-[5px] border-[0.75px] border-muted-foreground bg-card'
   return <button type="button" onClick={onOpen} data-gallery-button={count}
     aria-label={count === 1 ? tr('coach.activity.gallery_one', 'Your card') : tr('coach.activity.gallery_many', 'Your cards, {{count}}', { count })}
     className="relative h-[54px] w-[58px] shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">

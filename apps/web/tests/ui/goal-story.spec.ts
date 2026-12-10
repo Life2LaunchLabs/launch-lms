@@ -46,9 +46,7 @@ test('goal.story: finishing a goal opens its story, which ends on the medal and 
 
   // Done returns to the finished goal, which keeps its story under the goal's actions.
   await expect(page).toHaveURL((url) => url.pathname.endsWith(`/plans/${goalUuid}`))
-  // The goal page's first-look tip points at the pinned plan header and can sit over the goal's actions on a
-  // phone; a learner closes it first.
-  await page.getByRole('button', { name: 'Dismiss tip' }).click({ timeout: 3_000 }).catch(() => {})
+  // The goal page's first-look tip comes from Coach's spot, so it never covers the goal's actions (DEV-356).
   await page.getByRole('button', { name: 'Goal options' }).click()
   await expect(page.getByRole('link', { name: 'Watch your story' })).toBeVisible()
 

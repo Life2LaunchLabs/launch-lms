@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { ChatCircleText, Plus, Sparkle } from '@phosphor-icons/react'
+import { Plus, Sparkle } from '@phosphor-icons/react'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { useGoalEditing } from '@components/Goals/edit/GoalEditing'
 import { SuggestedStepLine } from '@components/Goals/edit/GoalProposals'
 import { ownStepInput } from '@components/Goals/edit/OwnStepSheet'
@@ -66,9 +67,8 @@ export default function OwnGoalChecklist({ goal, stageUuid, ideas, onSettled, on
         {ideas.map((item) => <SuggestedStepLine key={item.step.local_id} chip goal={goal} item={item} token={editing?.token} onSettled={onSettled} />)}
       </ul>
     </div> : null}
-    {onPlanWithCoach ? <button type="button" onClick={onPlanWithCoach}
-      className="flex min-h-9 w-fit items-center gap-2 rounded-xl px-1 text-sm font-bold text-[var(--plan-accent)] transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
-      <ChatCircleText size={16} weight="bold" aria-hidden="true" />{ideas.length ? tr('goals.own_goal.not_sure_plan_with_coach', 'Not sure? Plan it with Coach') : tr('goals.own_goal.plan_with_coach', 'Plan it with Coach')}
-    </button> : null}
+    {onPlanWithCoach ? <CoachAskLine onAsk={onPlanWithCoach} className="min-h-9 w-fit px-1">
+      {ideas.length ? tr('goals.own_goal.not_sure_plan_with_coach', 'Not sure? Plan it with Coach') : tr('goals.own_goal.plan_with_coach', 'Plan it with Coach')}
+    </CoachAskLine> : null}
   </section>
 }

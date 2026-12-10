@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { CoachFace, GalleryButton, type CoachEmote } from '@components/Hub/library'
 import { tr } from '@/lib/tr'
 
-const push = 'h-12 w-full rounded-[16px] border-2 border-b-[5px] text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+const push = 'h-12 w-full rounded-[16px] border-2 text-[13px] font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 /**
  * The end of a coach activity with its result (CH-89): Coach, the heading, the result card and the gallery button.
@@ -42,7 +42,7 @@ export default function ResultMoment({ mode, heading, face = 'cheer', card, gall
     </div>
     <div className="px-6 pb-6 pt-2">
       {mode === 'ended'
-        ? <button type="button" onClick={onButton} className={`${push} border-brand border-b-[color:color-mix(in_srgb,hsl(var(--brand))_70%,black)] bg-brand text-white`}>{button || tr('coach.result.done', 'Done')}</button>
+        ? <button type="button" onClick={onButton} className={`${push} border-brand bg-brand text-white`}>{button || tr('coach.result.done', 'Done')}</button>
         : <button type="button" onClick={onButton} className={`${push} border-border bg-card text-foreground`}>{button || tr('coach.result.do_it_again', 'Do it again')}</button>}
     </div>
   </div>

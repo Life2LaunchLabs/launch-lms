@@ -3,7 +3,7 @@
 import { Check, Compass } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 
-const edge = 'border-2 border-b-[5px] rounded-[18px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+const edge = 'border-2 rounded-[18px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 /**
  * A big answer in a coach activity (D-14). Pick one uses role radio, pick some uses checkbox. Faded is an option

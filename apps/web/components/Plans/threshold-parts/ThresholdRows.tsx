@@ -3,6 +3,7 @@
 import type { CSSProperties, ElementType, ReactNode } from 'react'
 import { CaretRight, Check, Flag, Plus, Sparkle, XCircle } from '@phosphor-icons/react'
 import { planVars } from '@components/Goals/planColors'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 import { moodLabel, thresholdVars, type Mood } from './sections'
@@ -153,10 +154,7 @@ export function GoalEntryRow({ title, icon: Icon = Flag, done, total, flag, onOp
   </button>
 }
 
-/** A Coach line at the end of a section: one short prompt about the section's job (TR-15). */
+/** A Coach line at the end of a section: one short prompt about the section's job (TR-15), in Coach's acorn style (DEV-356). */
 export function CoachLine({ children, onAsk, face }: { children: ReactNode; onAsk?: () => void; face?: ReactNode }) {
-  return <button type="button" onClick={onAsk} className="flex w-full items-center gap-2 pt-2 text-left text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand">
-    <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">{face ?? <Sparkle size={18} weight="duotone" className="text-brand" />}</span>
-    <span className="min-w-0 flex-1">{children}</span>
-  </button>
+  return <CoachAskLine onAsk={onAsk} face={face} className="pt-2">{children}</CoachAskLine>
 }

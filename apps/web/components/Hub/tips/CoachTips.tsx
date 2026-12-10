@@ -15,7 +15,15 @@ import { firstLookTip } from './firstLookTips'
  * A tip from Coach (CH-22 to CH-25). A tip with a target points at that thing on the page; one without comes from
  * Coach's spot (the edge peek on a computer, the Coach button on a phone). `more` is what Tell me more asks Coach.
  */
-export type CoachTipOffer = { key: string; text: string; more?: string; target?: string[]; emote?: CoachEmote }
+export type CoachTipOffer = {
+  key: string; text: string; more?: string; target?: string[]; emote?: CoachEmote
+  /** A page's tip that comes from Coach's spot instead of pointing into the page, so it never covers the page's own
+   * controls (the goal header's ⋯ and switcher, DEV-356). It still goes away with its page. */
+  atSpot?: boolean
+}
+
+/** A tip that belongs to the page it was offered on. */
+const pageTip = (tip: CoachTipOffer) => Boolean(tip.target || tip.atSpot)
 
 type CoachTipsValue = {
   /** Shows the tip unless the learner dismissed it before; one tip shows at a time. */
@@ -79,11 +87,11 @@ export function CoachTipsProvider({ enabled, children }: { enabled: boolean; chi
   const { data, mutate } = useSWR(enabled && token ? [coachTipsKey(), token] : null, ([, t]) => coachTipsApi.mine(t), { revalidateOnFocus: false })
   const dismissed = useMemo(() => new Set(data?.dismissed || []), [data])
   const [offered, setOffered] = useState<{ tip: CoachTipOffer; path: string | null } | null>(null)
-  const active = offered && (!offered.tip.target || offered.path === pathname) ? offered.tip : null
+  const active = offered && (!pageTip(offered.tip) || offered.path === pathname) ? offered.tip : null
   const coachOpen = hub?.state === 'open'
 
   // One tip at a time; a page's tip goes away with its page, Coach's own tips (from the spot) stay.
-  const offer = useCallback((tip: CoachTipOffer) => setOffered((current) => current && (!current.tip.target || current.path === pathname) ? current : { tip, path: pathname }), [pathname])
+  const offer = useCallback((tip: CoachTipOffer) => setOffered((current) => current && (!pageTip(current.tip) || current.path === pathname) ? current : { tip, path: pathname }), [pathname])
   const dismiss = useCallback((key: string) => {
     setOffered((current) => current?.tip.key === key ? null : current)
     if (!token) return

@@ -1,0 +1,75 @@
+import { describe, expect, test } from 'bun:test'
+import React from 'react'
+import { readFileSync } from 'fs'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
+import { PlanChangeCard } from '@components/Hub/library/PlanChangeCard'
+import { ActivityOption, ActivityTile } from '@components/Hub/library/ActivityChoice'
+import { CoachLine as ThresholdCoachLine } from '@components/Plans/threshold-parts'
+import { addToLabel, proposedStepIds } from '@components/Hub/conversation/HubStepChangeCards'
+
+const noop = () => {}
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+// DEV-356 item 1: coach activities are flat (no raised bottom edge) and, in the Launch look, salmon.
+describe('coach activities use Launch salmon with no raised edges', () => {
+  test('answer options and tiles have no raised bottom edge', () => {
+    const html = renderToStaticMarkup(<><ActivityOption label="Friends" selected /><ActivityTile label="Music" selected /></>)
+    expect(html).not.toContain('border-b-[5px]')
+  })
+  test('no coach activity part draws a raised edge', () => {
+    for (const file of ['../ActivityChoice.tsx', '../ActivityThreadParts.tsx', '../../../CoachActivity/thread/Made.tsx', '../../../CoachActivity/result/ResultMoment.tsx']) {
+      expect(read(file)).not.toContain('border-b-[5px]')
+    }
+  })
+  test('in the Launch look the activity points the brand tokens at primary (salmon), unless the learner picked an accent', () => {
+    const css = read('../../../../styles/looks.css')
+    expect(css).toContain("[data-look='launch']:not([data-accent]) [data-coach-activity]")
+    expect(/\[data-coach-activity\] \{\s*--brand: var\(--primary\);/.test(css)).toBe(true)
+    expect(read('../../../CoachActivity/thread/CoachActivityThread.tsx')).toContain('data-coach-activity')
+    expect(read('../../../CoachActivity/thread/ThreadGallery.tsx')).toContain('data-coach-activity')
+  })
+})
+
+// DEV-356 item 2: every "… with Coach" line uses the small acorn face and muted semibold text, not the sparkle.
+describe('Coach lines use the acorn style', () => {
+  test('a Coach line has the acorn face, muted semibold text and no sparkle', () => {
+    const html = renderToStaticMarkup(<CoachAskLine onAsk={noop}>Ask Coach for more ideas</CoachAskLine>)
+    expect(html).toContain('data-coach-emote="idle"')
+    expect(html).toContain('text-muted-foreground')
+    expect(html).toContain('font-semibold')
+    expect(html).not.toContain('<svg')
+  })
+  test('threshold section lines (Execution, Ask Coach for more ideas) use it', () => {
+    const html = renderToStaticMarkup(<ThresholdCoachLine onAsk={noop}>Break a goal into steps with Coach</ThresholdCoachLine>)
+    expect(html).toContain('data-coach-ask-line')
+    expect(html).toContain('data-coach-emote="idle"')
+  })
+  test('the goal page lines use it', () => {
+    expect(read('../../../Goals/learner/GoalPath.tsx')).toContain('<CoachAskLine')
+    expect(read('../../../Goals/learner/OwnGoalChecklist.tsx')).toContain('<CoachAskLine')
+  })
+})
+
+// DEV-356 item 3: when Coach offers to add a step, the chat shows the "ADD TO STAGE 1" card.
+describe('the plan change card in chat', () => {
+  test('has an eyebrow, the step title, and Add it / Not now', () => {
+    const html = renderToStaticMarkup(<PlanChangeCard eyebrow="Add to stage 1" title="List what you've done" onAdd={noop} onDismiss={noop} />)
+    expect(html).toContain('Add to stage 1')
+    expect(html).toContain('List what you&#x27;ve done')
+    expect(html).toContain('Add it')
+    expect(html).toContain('Not now')
+  })
+  test('the eyebrow names the stage the step goes to', () => {
+    const goal = { stages: [{ stage_uuid: 's1' }, { stage_uuid: 's2' }] } as any
+    expect(addToLabel(goal, 's2')).toBe('Add to stage 2')
+    expect(addToLabel(goal, '')).toBe('Add to your goal')
+  })
+  test('a card shows for each step Coach proposed in that turn, and only for proposed steps', () => {
+    const events = [
+      { kind: 'steps.proposed', payload: { operation: { steps: [{ local_id: 'a' }, { local_id: 'b' }] } } },
+      { kind: 'stages.proposed', payload: { operation: { stages: [{ local_id: 'c' }] } } },
+    ] as any
+    expect(proposedStepIds(events)).toEqual(['a', 'b'])
+  })
+})

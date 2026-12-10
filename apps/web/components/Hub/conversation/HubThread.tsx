@@ -15,6 +15,7 @@ import type { HubQuestionAnswer } from '@services/hub/questions'
 import { AssistantResponse, HubSuggestedActions } from './HubMessageParts'
 import { HubEditActivity, HubLearnerSessionEvent, HubSessionBoundary, sessionEventLabel, type HubRunTimelineEntry } from './editRunTimeline'
 
+import HubStepChangeCards from './HubStepChangeCards'
 import { tr } from '@/lib/tr'
 export type HubConversationMessage = HubAdvisorMessage & {
   id: string
@@ -56,7 +57,8 @@ type HubThreadProps = {
 /** The conversation itself: messages, Coach's suggestions and resources, and the editing session woven in. */
 export default function HubThread({ messages, timelineSlots, editRun, editObjects, pendingReviewCount, pendingResources, inChat, orgId, orgUuid, accessToken, sending, narratedConclusionMessageId, restoreOfferMessageId, onOpenResource, onInspectSearchResource, onActivateAction, onAnswer, onPoint, onFollowUp, onFinish, onRestore }: HubThreadProps) {
   const timeline = (slot: number) => (timelineSlots.get(slot) || []).map((entry) => entry.kind === 'agent'
-    ? <HubEditActivity key={entry.id} events={entry.events} objects={editObjects} onPoint={onPoint} onFinish={onFinish} pendingReviewCount={pendingReviewCount} />
+    ? <div key={entry.id} className="space-y-2"><HubEditActivity events={entry.events} objects={editObjects} onPoint={onPoint} onFinish={onFinish} pendingReviewCount={pendingReviewCount} />
+      <HubStepChangeCards events={entry.events} run={editRun} token={accessToken} /></div>
     : entry.kind === 'boundary'
       ? <HubSessionBoundary key={entry.id} event={entry.events[0]} run={editRun} onRestore={onRestore} />
       : <HubLearnerSessionEvent key={entry.id} events={entry.events} onPoint={onPoint} />)

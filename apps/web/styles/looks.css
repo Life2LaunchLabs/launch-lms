@@ -724,3 +724,17 @@ html.dark[data-org-colors] [data-org-theme][data-org-theme][data-org-theme] {
   --org-primary-color: var(--org-primary-color-dark);
   --org-on-primary-color: var(--org-on-primary-color-dark);
 }
+
+/* Coach activities in the Launch look use Launch salmon, not brand blue (DEV-356; Henry chose salmon 2026-12-09).
+   Activity parts are drawn with the brand tokens, so inside [data-coach-activity] those point at primary.
+   A learner's own accent still wins. */
+[data-look='launch']:not([data-accent]) [data-coach-activity] {
+  --brand: var(--primary);
+  --ring: var(--primary);
+  --brand-soft: 3 88% 95%;
+  --brand-ink: 3 65% 48%;
+}
+.dark[data-look='launch']:not([data-accent]) [data-coach-activity] {
+  --brand-soft: 3 45% 18%;
+  --brand-ink: 4 100% 75%;
+}

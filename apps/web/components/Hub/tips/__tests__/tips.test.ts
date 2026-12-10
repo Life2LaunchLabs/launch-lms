@@ -18,7 +18,14 @@ describe('CH-23: the first look at a part of the app offers one tip about it', (
     for (const path of ['/plans', '/discover', '/portfolio/projects', '/plans/shared/u1', null]) expect(firstLookTip(path)).toBe(null)
   })
   test('a first-look tip points at the thing it is about', () => {
-    expect(firstLookTip('/plans/g1')?.target?.[0]).toContain('data-step-shell')
+    expect(firstLookTip('/portfolio')?.target?.[0]).toContain('data-pf-name')
+  })
+  // DEV-356: the goal page's tip never covers the goal header's ⋯ / switcher: it comes from Coach's spot
+  // (the edge peek on a computer, the Coach button in the tab bar on a phone) and goes away with the page.
+  test('the goal page tip comes from Coach’s spot, not from inside the goal header', () => {
+    const tip = firstLookTip('/plans/g1')
+    expect(tip?.target).toBe(undefined)
+    expect(tip?.atSpot).toBe(true)
   })
 })
 

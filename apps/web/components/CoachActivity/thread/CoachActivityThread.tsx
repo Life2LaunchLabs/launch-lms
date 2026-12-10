@@ -43,7 +43,12 @@ export type ThreadHost = {
   renderCard?: RenderHostCard
 }
 
-export default function CoachActivityThread({ orgslug, initial, host }: { orgslug: string; initial: CoachThreadView; host?: ThreadHost }) {
+/** A coach activity, played or opened again. Its parts take Launch salmon in the Launch look (DEV-356, looks.css). */
+export default function CoachActivityThread(props: { orgslug: string; initial: CoachThreadView; host?: ThreadHost }) {
+  return <div className="contents" data-coach-activity><ActivityThread {...props} /></div>
+}
+
+function ActivityThread({ orgslug, initial, host }: { orgslug: string; initial: CoachThreadView; host?: ThreadHost }) {
   const router = useRouter()
   const { mutate } = useSWRConfig()
   const session = useLHSession() as any
