@@ -11,7 +11,7 @@ import { tr } from '@/lib/tr'
 import { activityText } from '../setup'
 import { residenceLabel } from '../residence'
 import { detailItems } from './areas'
-import { sheetLook } from './PlanThisPhase'
+import { sheetLook } from './sheetLook'
 
 /** What the details list opens: one of the phase's details, its name, or the facts about jobs and pay. */
 export type DetailKey = 'name' | 'date' | 'place' | 'residence' | 'doing' | 'insights'

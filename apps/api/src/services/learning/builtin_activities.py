@@ -33,6 +33,7 @@ PRIVATE_WORRIES = "planning_worries"  # a page's ``content.private``: answers sa
 TIE_FACT = "pathway_tie"
 RESULT_VARIABLE = "assessment.preview"
 KEEP_BOTH = "keep_both"
+SUPERSEDED = "superseded"  # an older built-in's page with answers on it, kept aside when the activity got its pages
 
 OFF = {"mode": "off", "points": 0}
 
@@ -325,27 +326,42 @@ def receipt(attempt_uuids: list[str]) -> str:
 
 def upgrade_older(db: Session) -> int:
     """Rebuild built-in activities made before they were real activities (one page holding an ``assessment`` block)
-    as their pages and sequence, when nobody has a run of them yet. Only working copies: a published version's
-    frozen copy stays as learners got it."""
+    as their pages and sequence (DEV-354): working copies and the copies published versions froze, so a learner who
+    already has a starter plan plays the profiler as its own activity too. Built-in pages are generated, never
+    authored, so a frozen copy taking the new pages loses nothing anyone wrote.
+
+    Answers already given on the old page stay: that page moves to an activity of its own (``settings.superseded``
+    names the one it came from) instead of being deleted, and runs keep their place in the rebuilt activity. The old
+    page only ever saved everything at once on its last tap, so no run has half its answers there."""
     from datetime import datetime, timezone
+    from uuid import uuid4
 
     from src.services.learning import assessments
 
     upgraded = 0
-    for activity in db.exec(select(LearningActivity).where(LearningActivity.frozen_from_id == None)).all():  # noqa: E711
-        if key_of(activity):
+    for activity in db.exec(select(LearningActivity)).all():
+        if key_of(activity) or (activity.settings or {}).get(SUPERSEDED):
             continue
         old = list(db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id)).all())
         blocks = [block for page in old for block in (page.content or {}).get("blocks") or [] if isinstance(block, dict)]
         if len(old) != 1 or len(blocks) != 1 or blocks[0].get("kind") != "assessment":
             continue
         key = (blocks[0].get("content") or {}).get("assessment")
-        if key not in KINDS or db.exec(select(LearningRun).where(LearningRun.activity_id == activity.id)).first():
+        if key not in KINDS:
             continue
         assessments.assessment(key)
-        db.delete(old[0])
+        now = datetime.now(timezone.utc).isoformat()
+        if db.exec(select(LearningResponseAttempt).where(LearningResponseAttempt.page_id == old[0].id)).first():
+            kept = LearningActivity(activity_uuid=f"learning_activity_{uuid4()}", org_id=activity.org_id, title=f"{activity.title} (before {TITLES[key]} had pages)",
+                                    description="", settings={SUPERSEDED: activity.activity_uuid}, creation_date=now, update_date=now)
+            db.add(kept)
+            db.flush()
+            old[0].activity_id = int(kept.id)  # type: ignore[arg-type]
+            db.add(old[0])
+        else:
+            db.delete(old[0])
         db.flush()
-        build(db, activity, key, datetime.now(timezone.utc).isoformat())
+        build(db, activity, key, now)
         upgraded += 1
     return upgraded
 

@@ -13,7 +13,7 @@ from src.db.life_plans import CareerEntry, EstimateFact, EstimateSource
 from src.db.portfolio import (Portfolio, PortfolioLink, PortfolioSection, ProfileTrait, ProjectItem, ProjectItemBlock, TimelineEntry, TimelineEntryBlock,
                               TimelineProjectLink)
 from src.db.portfolio_records import PortfolioResult
-from src.services import interest_quiz, picture_sort
+from src.services import interest_quiz, pathway_profiler, picture_sort
 from src.services.goals import goals, templates
 from src.services.learning import assessments, builtin_activities, run_navigation, runtime
 from src.services.learning_page_convert import find_question_blocks
@@ -201,7 +201,7 @@ def test_c7_another_person_cannot_take_it_for_the_learner_or_write_to_their_port
         assert _result(db) is None and _result(db, OTHER) is None and _result(db, ADMIN) is None
 
 
-def test_c7_a_builtin_step_made_as_one_page_is_rebuilt_as_pages_until_someone_has_a_run_of_it():
+def test_c7_a_builtin_step_made_as_one_page_is_rebuilt_as_pages_even_when_someone_has_a_run_of_it():
     with _session() as db:
         template = _plan(db, "picture_sort")
         older = []
@@ -214,13 +214,75 @@ def test_c7_a_builtin_step_made_as_one_page_is_rebuilt_as_pages_until_someone_ha
             older.append(activity)
         db.add(LearningRun(run_uuid="learning_run_old", activity_id=older[1].id, org_id=template.org_id, user_id=LEARNER))
         db.commit()
-        assert builtin_activities.upgrade_older(db) == 1
+        assert builtin_activities.upgrade_older(db) == 2
         db.commit()
         rebuilt = db.exec(select(LearningPage).where(LearningPage.activity_id == older[0].id)).all()
         assert older[0].settings["builtin"] == "pathway_profiler" and len(rebuilt) > 20
-        # The one someone already has a run of stays as they have it.
-        assert len(db.exec(select(LearningPage).where(LearningPage.activity_id == older[1].id)).all()) == 1
+        # One someone has a run of gets its pages too (DEV-354): its run had no answers there, so nothing is set aside.
+        assert older[1].settings["builtin"] == "interest_quiz"
+        assert len(db.exec(select(LearningPage).where(LearningPage.activity_id == older[1].id)).all()) == len(interest_quiz.ITEMS) + 2
         assert builtin_activities.upgrade_older(db) == 0
+
+
+def _make_older(db, activity: LearningActivity, key: str) -> LearningPage:
+    """Turn an activity back into the one-page form built-ins had before C-7: one page asking the whole assessment."""
+    for page in db.exec(select(LearningPage).where(LearningPage.activity_id == activity.id)).all():
+        db.delete(page)
+    activity.settings = {}
+    db.add(activity)
+    page = LearningPage(activity_id=activity.id, org_id=activity.org_id, page_uuid=f"learning_page_old_{activity.id}", page_type="standard", title="Old",
+                        content=assessments.page_content(key))
+    db.add(page)
+    db.commit()
+    return page
+
+
+def test_dev354_a_plan_learners_already_have_plays_the_profiler_as_its_own_activity_not_a_page_holding_it():
+    with _session() as db:
+        template = _plan(db, "pathway_profiler", "Find your pathway")
+        goal = _issue(db, template)
+        version = templates.published_version(db, template)
+        played = db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == version.document["stages"][0]["steps"][0]["config"]["activity_uuid"])).one()
+        # The learner's goal holds the copy its published version froze, made when the profiler was one page.
+        assert played.frozen_from_id is not None
+        _make_older(db, played, "pathway_profiler")
+        assert builtin_activities.upgrade_older(db) >= 1
+        db.commit()
+        db.refresh(played)
+        pages = db.exec(select(LearningPage).where(LearningPage.activity_id == played.id)).all()
+        assert played.settings["builtin"] == "pathway_profiler"
+        assert not [block for page in pages for block in page.content["blocks"] if block.get("kind") == "assessment"]
+        run = _start(db, goal, "Find your pathway")
+        assert run["activity_uuid"] == played.activity_uuid and len(pages) > 20
+        # Played page by page, it saves the pathway and completes the step, as a new copy does (PN-78, PN-80).
+        ratings = {card["key"]: 5 if card["pathway"] == "care" else 1 for card in pathway_profiler.CARDS}
+        _submit(db, run, {"ratings": ratings, "strengths": ["people"], "causes": ["3"]})
+        assert _result(db) is not None and _progress(db, goal, "Find your pathway") == "completed"
+
+
+def test_dev354_answers_given_on_the_older_page_are_kept_and_the_rebuilt_activity_plays_its_pages():
+    from src.db.learning import LearningResponseAttempt
+
+    with _session() as db:
+        template = _plan(db, "pathway_profiler", "Find your pathway")
+        working = db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == template.document["stages"][0]["steps"][0]["config"]["activity_uuid"])).one()
+        old = _make_older(db, working, "pathway_profiler")
+        run = LearningRun(run_uuid="learning_run_older", activity_id=working.id, org_id=working.org_id, user_id=LEARNER, status="completed")
+        db.add(run)
+        db.flush()
+        db.add(LearningResponseAttempt(attempt_uuid="attempt_older", run_id=run.id, page_id=old.id, user_id=LEARNER, answer={"answers": {"ratings": {}}}))
+        db.commit()
+        assert builtin_activities.upgrade_older(db) == 1
+        db.commit()
+        db.expire_all()
+        # The answer stays, on the old page, set aside on an activity that names the one it came from.
+        attempt = db.exec(select(LearningResponseAttempt).where(LearningResponseAttempt.attempt_uuid == "attempt_older")).one()
+        kept = db.get(LearningActivity, db.get(LearningPage, attempt.page_id).activity_id)
+        assert kept.id != working.id and kept.settings == {builtin_activities.SUPERSEDED: working.activity_uuid} and kept.goal_template_id is None
+        assert db.get(LearningActivity, working.id).settings["builtin"] == "pathway_profiler"
+        # Set aside is never rebuilt (which would delete the answer), and nothing is rebuilt twice.
+        assert builtin_activities.upgrade_older(db) == 0
+        assert db.exec(select(LearningResponseAttempt).where(LearningResponseAttempt.attempt_uuid == "attempt_older")).first() is not None
 
 
 def test_pn78_taking_it_from_the_portfolio_plays_the_same_pages_and_saves_the_same_result():
