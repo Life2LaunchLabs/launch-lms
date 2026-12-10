@@ -5125,7 +5125,10 @@
       "what_the_portfolio_needs": "What the portfolio needs",
       "portfolio": "Portfolio",
       "finish_a_section_of_their": "Finish a section of their portfolio, like projects.",
-      "done_when_you_earn_itvalue": "Done when you earn it{{value}}"
+      "done_when_you_earn_itvalue": "Done when you earn it{{value}}",
+      "kept_result_intro": "You already have a result from this. Keep it, or take it again.",
+      "keep_it": "Keep it",
+      "take_it_again": "Take it again"
     },
     "decision": {
       "what_this_was_based_on": "What this was based on",

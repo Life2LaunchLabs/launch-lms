@@ -56,6 +56,7 @@ export function useStepActions(goal: Goal, step: Step, token: string | undefined
     openLookAt: (url) => quiet(() => goalsApi.openLookAt(g, s, url, token), true),
     hidePortfolioItems: (hidden) => quiet(() => goalsApi.hidePortfolioItems(g, s, hidden, token)),
     startPlan: () => quiet(async () => (await goalsApi.startPlan(g, s, token)).goal),
+    keepResult: () => quiet(() => goalsApi.keepResult(g, s, token)),
     openActivity,
     ask,
   }

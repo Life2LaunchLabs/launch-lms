@@ -29,6 +29,8 @@ export interface StepActions {
   hidePortfolioItems?: (hidden: string[]) => Promise<boolean>
   /** Complete… steps on another plan: starts it as the learner's own goal, in their phase (PB-36). */
   startPlan?: () => Promise<boolean>
+  /** A built-in activity step: keep the result the learner already has, which completes the step (PN-79). */
+  keepResult?: () => Promise<boolean>
   /** Opens the activity player. */
   openActivity: () => void
   /** Asks Coach about the step; shown beside the step's main action. */

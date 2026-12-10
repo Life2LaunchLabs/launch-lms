@@ -5129,7 +5129,10 @@
       "what_the_portfolio_needs": "Lo que necesita el portafolio",
       "portfolio": "Portafolio",
       "finish_a_section_of_their": "Terminar una sección de su portafolio, como proyectos.",
-      "done_when_you_earn_itvalue": "Hecho cuando la ganes{{value}}"
+      "done_when_you_earn_itvalue": "Hecho cuando la ganes{{value}}",
+      "kept_result_intro": "Ya tienes un resultado de esto. Puedes conservarlo o hacerlo otra vez.",
+      "keep_it": "Conservarlo",
+      "take_it_again": "Hacerlo otra vez"
     },
     "decision": {
       "what_this_was_based_on": "En qué se basó esto",

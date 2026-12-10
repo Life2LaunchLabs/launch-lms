@@ -162,6 +162,9 @@ export interface Step<T extends StepTypeKey = StepTypeKey> {
   reference?: { title?: string; thumbnail_image?: string | null; template_uuid?: string; badge?: BadgeSummary | null; activity_uuid?: string; page_count?: number; resources?: StepResourceCard[]; look_at?: Array<Partial<StepResourceCard> & { title: string; url: string; opened?: boolean; opened_at?: string | null }>
     /** A scored activity step: the learner's score, the best one and the tries left (PN-62). */
     result?: ActivityStepResult | null
+    /** A built-in activity step the learner already has a result for (PN-79): that result, to keep or take again. */
+    builtin?: 'interest_quiz' | 'picture_sort' | 'pathway_profiler'
+    kept_result?: { kind: string; result: { result_uuid: string; kind: any; name: string; summary: string; data: Record<string, any>; taken_on?: string | null; source: string; visibility?: string } } | null
     /** A counting portfolio step: what it needs and the items that count. */
     part?: PortfolioPart; filter?: string | null; needed?: number; have?: number; items?: PortfolioStepItem[]
     /** A Complete… step on the phase: what of the phase it waits on and which phase that is. */

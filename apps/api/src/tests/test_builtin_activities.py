@@ -300,3 +300,92 @@ def test_pn78_taking_it_from_the_portfolio_plays_the_same_pages_and_saves_the_sa
         assert builtin_activities.start_standalone(db, _user(LEARNER), "interest_quiz")["run"]["run_uuid"] != started["run"]["run_uuid"]
         with pytest.raises(HTTPException):
             builtin_activities.start_standalone(db, _user(LEARNER), "horoscope")
+
+
+# ---- PN-79: a built-in step the learner already has a result for -------------------------------------------------------
+
+
+def _keep(db, goal, title: str = "Find your interests", user: int = LEARNER) -> dict:
+    from src.services.goals import builtin_results
+
+    step = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), title)
+    return builtin_results.keep(db, _user(user), goal.goal_uuid, step["step_uuid"])
+
+
+def test_pn79_a_builtin_step_shows_the_result_the_learner_already_has_from_the_portfolio():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "interest_quiz"))
+        # No result yet: the step plays as usual, with nothing to keep.
+        assert "kept_result" not in _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Find your interests")["reference"]
+        taken = interest_quiz.take(ARTSY, _user(LEARNER), db)["result"]
+        reference = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Find your interests")["reference"]
+        assert reference["builtin"] == "interest_quiz"
+        kept = reference["kept_result"]
+        assert kept["kind"] == "interests" and kept["result"]["result_uuid"] == taken["result_uuid"] and kept["result"]["summary"] == taken["summary"]
+
+
+def test_pn79_the_pathway_step_shows_the_saved_pathway_too():
+    from src.tests.test_pathway_profiler import BUILDER
+
+    with _session() as db:
+        goal = _issue(db, _plan(db, "pathway_profiler", "Find your pathway"))
+        pathway_profiler.take(BUILDER, _user(LEARNER), db)
+        kept = _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Find your pathway")["reference"]["kept_result"]
+        assert kept["kind"] == "pathway" and kept["result"]["source"] == pathway_profiler.SOURCE
+
+
+def test_pn79_keep_it_completes_the_step_without_playing_it_and_leaves_the_result_as_it_was():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "interest_quiz"))
+        interest_quiz.take(ARTSY, _user(LEARNER), db)
+        view = _keep(db, goal)
+        assert _progress(db, goal, "Find your interests") == "completed"
+        assert _result(db).data["answers"] == ARTSY and len(db.exec(select(PortfolioResult)).all()) == 1
+        # A done step no longer offers it, and keeping twice is refused.
+        assert "kept_result" not in _step(view, "Find your interests")["reference"]
+        with pytest.raises(HTTPException) as again:
+            _keep(db, goal)
+        assert again.value.status_code == 409
+
+
+def test_pn79_take_it_again_plays_the_activity_and_replaces_the_result():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "interest_quiz"))
+        interest_quiz.take([4] * 30, _user(LEARNER), db)
+        _submit(db, _start(db, goal), ARTSY)
+        assert _progress(db, goal, "Find your interests") == "completed" and _result(db).data["answers"] == ARTSY
+
+
+def test_pn79_keep_it_needs_a_result_and_a_builtin_step():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "interest_quiz"))
+        with pytest.raises(HTTPException) as none_yet:
+            _keep(db, goal)
+        assert none_yet.value.status_code == 409 and _progress(db, goal, "Find your interests") != "completed"
+        interest_quiz.take(ARTSY, _user(LEARNER), db)
+        with pytest.raises(HTTPException) as not_builtin:
+            _keep(db, goal, "Talk it over")
+        assert not_builtin.value.status_code == 422
+
+
+def test_pn79_only_the_learner_sees_their_result_on_the_step_or_keeps_it_for_them():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "interest_quiz"))
+        interest_quiz.take(ARTSY, _user(LEARNER), db)
+        # Staff on the goal don't get the learner's result through the step.
+        assert "kept_result" not in _step(goals.get_goal(db, _user(ADMIN), goal.goal_uuid), "Find your interests")["reference"]
+        # Neither staff nor another person can keep it for them, and the step stays open.
+        for user in (ADMIN, OTHER):
+            with pytest.raises(HTTPException) as refused:
+                _keep(db, goal, user=user)
+            assert refused.value.status_code in (403, 404)
+        assert _progress(db, goal, "Find your interests") != "completed"
+
+
+def test_pn79_another_persons_result_is_never_offered_on_this_learners_step():
+    with _session() as db:
+        goal = _issue(db, _plan(db, "interest_quiz"))
+        interest_quiz.take(ARTSY, _user(OTHER), db)
+        assert "kept_result" not in _step(goals.get_goal(db, _user(LEARNER), goal.goal_uuid), "Find your interests")["reference"]
+        with pytest.raises(HTTPException):
+            _keep(db, goal)
