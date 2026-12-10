@@ -4,17 +4,17 @@ import React from 'react'
 import { ArrowLeft, Check, Compass, Lock } from 'lucide-react'
 
 import { Button } from '@components/ui/button'
+import ChoiceOptions from '@components/Learning/player/ChoiceOptions'
 import { cn } from '@/lib/utils'
 import type { PathwayKey, PathwayProfiler, PlanningWorries, ProfilerAnswers } from '@services/portfolio/records'
 import { needsTiebreak, ranked, totals, type PathwayShown } from './scoring'
 
 import { tr } from '@/lib/tr'
-// The pathway profiler's pages (C-8), the same on the portfolio and in a plan activity: hi, 20 cards rated on five
-// points, the tie-breaker when the top two are close, strengths, global goals, then what's hard about planning,
+// The pathway profiler's pages (C-8), the same on the portfolio and in a plan activity: hi, 20 cards rated with five
+// stars, the tie-breaker when the top two are close, strengths, global goals, then what's hard about planning,
 // which is saved privately on its own (PN-81). The result page is the caller's, so each can save it its own way.
 
 export const PATHWAY_COLORS: Record<PathwayKey, string> = { care: '#ec4899', create: '#f59e0b', build: '#3b82f6', explore: '#14b8a6' }
-const SCALE_DOTS = [1, 2, 3, 4, 5]
 
 type Page = 'hi' | 'cards' | 'tiebreak' | 'strengths' | 'causes' | 'worries'
 // eslint-disable-next-line no-unused-vars
@@ -97,13 +97,9 @@ export function PathwayFlow({ profiler, busy = false, onDone, finishLabel }: { p
         <p className="text-[15px] font-semibold text-muted-foreground">{card.line}</p>
       </div>
     </div>
-    <div className="grid grid-cols-5 gap-2" role="group" aria-label={tr('portfolio.pathway.your_answer', 'Your answer')}>
-      {profiler.scale.map((option) => <button key={option.value} type="button" onClick={() => rate(option.value)}
-        className="grid min-h-[84px] content-center justify-items-center gap-2 rounded-2xl border-2 border-border bg-card px-1 py-3 text-center shadow-[0_4px_0_hsl(var(--border))] transition-[transform,box-shadow,border-color] hover:border-brand active:translate-y-[3px] active:shadow-[0_1px_0_hsl(var(--border))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="flex gap-0.5" aria-hidden="true">{SCALE_DOTS.map((dot) => <span key={dot} className={cn('h-2 w-2 rounded-full', dot <= option.value ? 'bg-brand' : 'bg-muted')} />)}</span>
-        <span className="text-[11.5px] font-extrabold leading-tight sm:text-[13px]">{option.label}</span>
-      </button>)}
-    </div>
+    {/* The same five stars a plan's activity rates with (DEV-354): 1 = Not for me … 5 = Love it, the picked words underneath. */}
+    <ChoiceOptions style="stars" multiple={false} options={profiler.scale.map((option) => ({ id: String(option.value), text: option.label }))}
+      selected={ratings[card.key] ? [String(ratings[card.key])] : []} onToggle={(id) => rate(Number(id))} />
     <p className="hidden text-center text-xs font-semibold text-muted-foreground sm:block">{tr('portfolio.pathway.keys_tip', 'Tip: press 1 to 5 to answer.')}</p>
   </section>
 
