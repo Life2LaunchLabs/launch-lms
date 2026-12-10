@@ -10,15 +10,17 @@ They're seeded once as drafts, on startup, when missing. After that they're ordi
 edit and publish (PN-77): a sync never rewrites one, and nothing publishes them until the Product lead asks. The one
 exceptions touch only drafts never published, once each: a sync puts Welcome first in a draft made before it existed
 (``WELCOME_ADDED``), and takes the old What's next placeholder out of a draft seeded with it (``WHATS_NEXT_DROPPED``).
-A starter plan published with the placeholder before it was dropped, that no learner has yet (no goal, no
-assignment) and no admin is editing, gets one new version without it (``WHATS_NEXT_NOTE``, DEV-314 UT-74).
+A starter plan published before those changes (unstable, 2026-12-08) gets one new version with Welcome first
+(``WELCOME_NOTE``, DEV-289) and without What's next (``WHATS_NEXT_NOTE``, DEV-314), each once, unless it is assigned
+or an admin's open draft holds edits of their own. Learners who already have the plan keep their version (PN-77).
 """
 
 from __future__ import annotations
 
 import logging
+from copy import deepcopy
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from src.db.goals import GoalTemplate
 
@@ -102,6 +104,7 @@ def _profiler() -> dict:
 
 WHATS_NEXT_DROPPED = "whats_next_dropped"
 WHATS_NEXT_NOTE = "What's next removed (DEV-314)"  # Also marks it done: never twice for one plan.
+WELCOME_NOTE = "Welcome added (DEV-289)"  # Same: an admin who later takes Welcome out keeps it out.
 WHATS_NEXT_KEY = "whats_next"  # The placeholder last step the first seed had (DEV-314 review round 1).
 
 
@@ -266,7 +269,7 @@ def sync_starter_plans(db: Session) -> list[GoalTemplate]:
         if existing:
             _add_welcome(db, existing)
             _drop_whats_next(db, existing)
-            _drop_published_whats_next(db, existing)
+            _republish_published(db, existing)
             continue
         now = templates._now()
         template = GoalTemplate(template_uuid=uuid, org_id=int(org.id), title="", document={}, icon=plan["icon"], color=templates._next_color(db, int(org.id)),  # type: ignore[arg-type]
@@ -310,24 +313,68 @@ def _drop_whats_next(db: Session, template: GoalTemplate) -> None:
     db.add(template)
 
 
-def _drop_published_whats_next(db: Session, template: GoalTemplate) -> None:
-    """A starter plan published with What's next gets a version without it, once, but only while nobody has it:
-    no goal made from it, no assignment, and no draft an admin has open (their edits are theirs to publish)."""
-    from src.db.goals import Goal, GoalAssignment, GoalTemplateVersion
-    from src.services.goals import templates
+def _republish_published(db: Session, template: GoalTemplate) -> None:
+    """A starter plan published before Welcome went first or What's next came out gets one new version with both
+    fixes, each once (its note marks it). Skipped while it is assigned, or while an admin's open draft holds edits of
+    their own: a draft opened and left as the live version (UT-77, plans c, g and i) is not an edit. Learners who
+    already have the plan keep their version (PN-77), so a goal made from it doesn't stop this."""
+    from src.db.goals import GoalAssignment, GoalTemplateVersion
+    from src.services.goals import drafts, templates
 
     live = templates.published_version(db, template)
-    if not live or template.draft or not _has_whats_next(live.document or {}) or not _has_whats_next(template.document or {}):
+    if not live:
         return
-    if db.exec(select(GoalTemplateVersion.id).where(GoalTemplateVersion.template_id == template.id, GoalTemplateVersion.note == WHATS_NEXT_NOTE)).first():
+    fixes = [note for note, needed in ((WELCOME_NOTE, not _has_welcome(live.document or {})), (WHATS_NEXT_NOTE, _has_whats_next(live.document or {})))
+             if needed and not db.exec(select(GoalTemplateVersion.id).where(GoalTemplateVersion.template_id == template.id,
+                                                                             col(GoalTemplateVersion.note).contains(note))).first()]
+    if not fixes:
         return
-    if (db.exec(select(Goal.id).where(Goal.template_id == template.id)).first()
-            or db.exec(select(GoalAssignment.id).where(GoalAssignment.template_id == template.id)).first()):
-        logger.info("Starter plan %s keeps What's next: learners already have it", template.template_uuid)
+    if db.exec(select(GoalAssignment.id).where(GoalAssignment.template_id == template.id)).first():
+        logger.info("Starter plan %s left as published: it is assigned", template.template_uuid)
         return
-    _remove_placeholder_activity(db, template)
-    templates._store(db, template, templates._validated(db, template, _without_whats_next(template.document or {})))
-    templates.publish_draft(db, template, None, WHATS_NEXT_NOTE)
+    if _draft_has_edits(db, template, live.document or {}):
+        logger.info("Starter plan %s left as published: an admin's draft has edits", template.template_uuid)
+        return
+    document = template.document or {}
+    if WELCOME_NOTE in fixes:
+        document = _with_welcome(document)
+    if WHATS_NEXT_NOTE in fixes:
+        _remove_placeholder_activity(db, template)
+        document = _without_whats_next(document)
+    templates._store(db, template, templates._validated(db, template, document))
+    templates.publish_draft(db, template, None, ", ".join(fixes), semver=drafts.suggest(db, template))
+
+
+def _shape(document: dict) -> dict:
+    """The document with activity steps' copy uuids left out: a draft points at working copies, a version at frozen ones."""
+    shaped = deepcopy(document)
+    for stage in shaped.get("stages") or []:
+        for step in stage.get("steps") or []:
+            if step.get("type") == "activity":
+                step["config"] = {key: value for key, value in (step.get("config") or {}).items() if key != "activity_uuid"}
+    return shaped
+
+
+def _draft_has_edits(db: Session, template: GoalTemplate, live_document: dict) -> bool:
+    """Whether the working draft differs from the live version: its steps, or the content of an activity an admin can
+    write (built-in activities are rebuilt from code, so theirs doesn't count)."""
+    from src.db.learning import LearningActivity
+    from src.services.learning.activity_copy import activity_hash
+
+    if _shape(template.document or {}) != _shape(live_document):
+        return True
+    frozen = {step.get("key"): (step.get("config") or {}).get("activity_uuid")
+              for stage in live_document.get("stages") or [] for step in stage.get("steps") or [] if step.get("type") == "activity"}
+    for stage in (template.document or {}).get("stages") or []:
+        for step in stage.get("steps") or []:
+            config = step.get("config") or {}
+            if step.get("type") != "activity" or config.get("builtin") or step.get("key") == WHATS_NEXT_KEY:
+                continue
+            uuids = (config.get("activity_uuid"), frozen.get(step.get("key")))
+            working, locked = (db.exec(select(LearningActivity).where(LearningActivity.activity_uuid == uuid)).first() if uuid else None for uuid in uuids)
+            if not working or not locked or activity_hash(db, working) != activity_hash(db, locked):
+                return True
+    return False
 
 
 def _remove_placeholder_activity(db: Session, template: GoalTemplate) -> None:

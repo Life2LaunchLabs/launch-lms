@@ -140,20 +140,105 @@ def test_pn73_a_published_starter_plan_nobody_has_gets_one_new_version_without_w
         assert templates.published_version(db, template).id == live.id
 
 
-def test_pn77_startup_never_changes_a_published_starter_plan_a_learner_has_or_an_admin_is_editing():
+def _published_without_welcome(db, letter: str) -> GoalTemplate:
+    """A starter plan published with What's next and before Welcome went first (unstable, 2026-12-08)."""
+    template = _seeded_with_whats_next(db, letter)
+    document = dict(template.document)
+    stages = [dict(stage) for stage in document["stages"]]
+    stages[0]["steps"] = [step for step in stages[0]["steps"] if (step.get("config") or {}).get("builtin") != "welcome"]
+    templates._store(db, template, templates._validated(db, template, {**document, "stages": stages}))
+    templates.publish_draft(db, template, None, "Starter plan")
+    db.commit()
+    db.refresh(template)
+    return template
+
+
+def test_pn73_a_starter_plan_published_before_welcome_gets_one_version_with_welcome_first_and_no_whats_next():
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        template = _published_without_welcome(db, "f")
+        assert _live_keys(db, template)[0] == "pathway"
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        live = templates.published_version(db, template)
+        assert starter_plans.WELCOME_NOTE in live.note and starter_plans.WHATS_NEXT_NOTE in live.note
+        assert _live_keys(db, template)[:2] == ["welcome", "pathway"] and "whats_next" not in _live_keys(db, template)
+        # Once: an admin who takes Welcome out and publishes keeps it out.
+        document = dict(template.document)
+        stages = [dict(stage) for stage in document["stages"]]
+        stages[0]["steps"] = stages[0]["steps"][1:]
+        templates._store(db, template, templates._validated(db, template, {**document, "stages": stages}))
+        mine = templates.publish_draft(db, template, None, "No Welcome")
+        db.commit()
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert templates.published_version(db, template).id == mine.id
+
+
+def test_pn73_a_plan_republished_without_whats_next_but_still_without_welcome_gets_welcome_once_more():
+    """UT-77: 13 plans got version 2 without What's next (PR 713) and still had no Welcome."""
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        template = _published_without_welcome(db, "a")
+        document = starter_plans._without_whats_next(template.document)
+        templates._store(db, template, templates._validated(db, template, document))
+        templates.publish_draft(db, template, None, starter_plans.WHATS_NEXT_NOTE)
+        db.commit()
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        live = templates.published_version(db, template)
+        assert live.note == starter_plans.WELCOME_NOTE and live.number == 3
+        assert _live_keys(db, template)[0] == "welcome" and "whats_next" not in _live_keys(db, template)
+
+
+def test_pn73_a_draft_opened_but_left_as_the_live_version_does_not_stop_the_new_version():
+    """UT-77, plans c, g and i: a draft was open on each, holding nothing but the live version."""
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        template = _published_with_whats_next(db, "c")
+        template.draft = {"semver": "1.1.0", "note": "", "started_by_user_id": 1}
+        db.add(template)
+        db.commit()
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert templates.published_version(db, template).note == starter_plans.WHATS_NEXT_NOTE
+        assert "whats_next" not in _live_keys(db, template) and template.draft is None
+
+
+def test_pn77_learners_who_already_have_a_starter_plan_keep_their_version():
     from src.db.goals import Goal
 
     with _session() as db:
         starter_plans.sync_starter_plans(db)
-        taken = _published_with_whats_next(db, "b")
-        db.add(Goal(goal_uuid="goal_b", owner_user_id=1, template_id=taken.id, title="Plan B"))
-        editing = _published_with_whats_next(db, "c")
+        template = _published_with_whats_next(db, "i")
+        first = templates.published_version(db, template)
+        db.add(Goal(goal_uuid="goal_cal", owner_user_id=1, template_id=template.id, version_id=first.id, title="Get a job"))
+        db.commit()
+        starter_plans.sync_starter_plans(db)
+        db.refresh(template)
+        assert "whats_next" not in _live_keys(db, template)  # New learners get the new version...
+        goal = db.exec(select(Goal).where(Goal.goal_uuid == "goal_cal")).one()
+        assert goal.version_id == first.id  # ...and Cal keeps the one they got.
+
+
+def test_pn77_startup_never_changes_a_published_starter_plan_an_admin_has_edited_or_assigned():
+    from src.db.goals import GoalAssignment
+
+    with _session() as db:
+        starter_plans.sync_starter_plans(db)
+        editing = _published_with_whats_next(db, "b")
+        document = dict(editing.document)
+        stages = [dict(stage) for stage in document["stages"]]
+        stages[0]["steps"] = [{**stages[0]["steps"][-1], "title": "An admin's own title"}, *stages[0]["steps"][:-1]]
+        templates._store(db, editing, templates._validated(db, editing, {**document, "stages": stages}))
         editing.draft = {"semver": "1.1.0", "note": "An admin's edit"}
         db.add(editing)
+        assigned = _published_with_whats_next(db, "d")
+        db.add(GoalAssignment(assignment_uuid="assignment_d", template_id=assigned.id, org_id=1, version_id=templates.published_version(db, assigned).id, user_id=1))
         db.commit()
-        before = {t.id: templates.published_version(db, t).id for t in (taken, editing)}
+        before = {t.id: templates.published_version(db, t).id for t in (editing, assigned)}
         starter_plans.sync_starter_plans(db)
-        for template in (taken, editing):
+        for template in (editing, assigned):
             db.refresh(template)
             assert templates.published_version(db, template).id == before[template.id]
             assert _live_keys(db, template)[-1] == "whats_next"
