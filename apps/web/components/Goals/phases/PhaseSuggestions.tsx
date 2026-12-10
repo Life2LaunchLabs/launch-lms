@@ -105,16 +105,17 @@ export function PhaseSuggestionsCard({ phaseId, orgslug }: { phaseId: string; or
 }
 
 /**
- * A phase's resources: a back arrow, the title and one wide switch between Browse (shelves picked for this phase,
- * each saying why it's here) and Saved (the phase's own list in the Library).
+ * A phase's resources: one wide switch between Browse (shelves picked for this phase, each saying why it's here)
+ * and Saved (the phase's own list in the Library). The phase page shows it in its Resources tab (DEV-353), where
+ * `switchKey` keeps its switch apart from the page's own tab in the address.
  */
-export function PhaseSuggestionsPage({ phaseId, orgslug }: { phaseId: string; orgslug: string }) {
+export function PhaseResources({ phaseId, orgslug, switchKey = 'tab' }: { phaseId: string; orgslug: string; switchKey?: string }) {
   const { data, isLoading, error, contextFor, opened, mutate } = usePhaseSuggestions(phaseId)
   const params = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
   const open = params.get('r') || ''
-  const tab: 'browse' | 'saved' = params.get('tab') === 'saved' ? 'saved' : 'browse'
+  const tab: 'browse' | 'saved' = params.get(switchKey) === 'saved' ? 'saved' : 'browse'
   const setParam = React.useCallback((key: string, value: string) => {
     const next = new URLSearchParams(params.toString())
     if (value) next.set(key, value); else next.delete(key)
@@ -126,16 +127,10 @@ export function PhaseSuggestionsPage({ phaseId, orgslug }: { phaseId: string; or
     if (open && data && last.current !== open) { last.current = open; opened(open) }
     if (!open) last.current = ''
   }, [data, open, opened])
-  const back = getUriWithOrg(orgslug, routePaths.org.phase(phaseId))
   const shelves = data?.shelves || []
   const saved = data?.list?.items || []
-  return <GeneralWrapperStyled>
-    <main className="mx-auto flex w-full max-w-[1056px] flex-col gap-5 pb-16 text-foreground">
-      <div className="flex flex-col gap-2">
-        <Link href={back} aria-label={tr('goals.phase_suggestions.back_to_phase', 'Back to the phase')} className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand"><ArrowLeft size={22} aria-hidden="true" /></Link>
-        <h1 className="m-0 text-3xl font-extrabold tracking-tight">{tr('goals.phase_suggestions.resources', 'Resources')}</h1>
-      </div>
-      <Segmented size="lg" className="w-full md:max-w-[420px]" label={tr('goals.phase_suggestions.resources', 'Resources')} value={tab} onChange={(v) => setParam('tab', v === 'saved' ? 'saved' : '')}
+  return <div className="flex min-w-0 flex-col gap-5">
+      <Segmented size="lg" className="w-full md:max-w-[420px]" label={tr('goals.phase_suggestions.resources', 'Resources')} value={tab} onChange={(v) => setParam(switchKey, v === 'saved' ? 'saved' : '')}
         options={[{ value: 'browse', label: tr('goals.phase_suggestions.browse', 'Browse') }, { value: 'saved', label: data?.list?.count ? tr('goals.phase_suggestions.saved_count', 'Saved ({{count}})', { count: data.list.count }) : tr('goals.phase_suggestions.saved', 'Saved') }] as const} />
       {isLoading ? [0, 1, 2].map((i) => <div key={i} className="flex flex-col gap-3.5" aria-busy="true">
         <Skeleton className="h-6 w-56" />
@@ -146,7 +141,7 @@ export function PhaseSuggestionsPage({ phaseId, orgslug }: { phaseId: string; or
         {!shelves.length ? <p className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center font-bold text-muted-foreground">
           {tr('goals.phase_suggestions.nothing_yet', 'Nothing to suggest yet. Tell us more about this phase (what you’re doing and where) and suggestions will follow.')}
         </p> : null}
-        {shelves.map((shelf) => <section key={shelf.key} aria-label={shelf.title} className="flex flex-col gap-3.5">
+        {shelves.map((shelf) => <section key={shelf.key} aria-label={shelf.title} className="flex min-w-0 flex-col gap-3.5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 className="m-0 text-xl font-extrabold tracking-tight">{shelf.title}</h2>
             <p className="m-0 min-w-0 text-sm font-semibold text-muted-foreground">{shelf.why}</p>
@@ -158,6 +153,19 @@ export function PhaseSuggestionsPage({ phaseId, orgslug }: { phaseId: string; or
         ? <ul aria-label={tr('goals.phase_suggestions.saved', 'Saved')} className="grid grid-cols-1 gap-x-[18px] gap-y-6 pt-1 sm:grid-cols-2 lg:grid-cols-3">{saved.map((item) => <li key={item.resource_uuid} className="min-w-0"><ResourceTile resource={item as unknown as Resource} orgslug={orgslug} fill /></li>)}</ul>
         : <p className="rounded-[22px] border-2 border-dashed border-border px-5 py-8 text-center font-bold text-muted-foreground">{tr('goals.phase_suggestions.nothing_saved', 'Nothing saved for this phase yet. Save something from Browse and it lands here.')}</p>) : null}
       {open ? <ResourceSheet resourceUuid={open} orgslug={orgslug} context={contextFor(open)} onOpen={setOpen} onClose={() => { setOpen(''); void mutate() }} /> : null}
+  </div>
+}
+
+/** The phase's resources on a page of their own: a back arrow, the title, then PhaseResources. */
+export function PhaseSuggestionsPage({ phaseId, orgslug }: { phaseId: string; orgslug: string }) {
+  const back = getUriWithOrg(orgslug, routePaths.org.phase(phaseId))
+  return <GeneralWrapperStyled>
+    <main className="mx-auto flex w-full max-w-[1056px] flex-col gap-5 pb-16 text-foreground">
+      <div className="flex flex-col gap-2">
+        <Link href={back} aria-label={tr('goals.phase_suggestions.back_to_phase', 'Back to the phase')} className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-brand"><ArrowLeft size={22} aria-hidden="true" /></Link>
+        <h1 className="m-0 text-3xl font-extrabold tracking-tight">{tr('goals.phase_suggestions.resources', 'Resources')}</h1>
+      </div>
+      <PhaseResources phaseId={phaseId} orgslug={orgslug} />
     </main>
   </GeneralWrapperStyled>
 }

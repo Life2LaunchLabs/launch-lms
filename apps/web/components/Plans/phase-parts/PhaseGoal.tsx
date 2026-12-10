@@ -14,14 +14,24 @@ const TINT = 'color-mix(in srgb,var(--plan-face,hsl(var(--brand))) 9%,transparen
  * kind's icon. Needs attention (sent back, overdue) turns the line under the title red. Wrap the goal in
  * planVars() so the tint is its plan's.
  */
-export function PhaseStepCard({ title, meta, icon: Glyph, attention = false, onOpen, className }: { title: string; meta?: ReactNode; icon: Icon; attention?: boolean; onOpen?: () => void; className?: string }) {
+export function PhaseStepCard({ title, meta, chip, icon: Glyph, attention = false, onOpen, className }: {
+  title: string
+  meta?: ReactNode
+  /** The goal it belongs to (GoalChip), before the line under the title, on the Today list (DEV-353). */
+  chip?: ReactNode
+  icon: Icon
+  attention?: boolean
+  onOpen?: () => void
+  className?: string
+}) {
   return <button type="button" onClick={onOpen} data-attention={attention || undefined}
     className={cn('flex w-full min-w-0 items-center gap-3 rounded-[18px] py-3 pl-3 pr-4 text-left transition-[filter] hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--plan-face,hsl(var(--brand)))]', className)}
     style={{ background: TINT }}>
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-card" style={{ color: PLAN_ACCENT }} aria-hidden="true"><Glyph size={20} weight="bold" /></span>
     <span className="grid min-w-0 flex-1 gap-0.5">
       <span className="truncate text-[15px] font-bold leading-[1.25] text-foreground">{title}</span>
-      {meta ? <span className={cn('truncate text-xs font-bold leading-[1.3]', attention ? 'text-late' : 'text-muted-foreground')}>{meta}</span> : null}
+      {chip ? <span className="flex min-w-0 items-center gap-2">{chip}{meta ? <span className={cn('min-w-0 flex-1 truncate text-xs font-bold leading-[1.3]', attention ? 'text-late' : 'text-muted-foreground')}>{meta}</span> : null}</span>
+        : meta ? <span className={cn('truncate text-xs font-bold leading-[1.3]', attention ? 'text-late' : 'text-muted-foreground')}>{meta}</span> : null}
     </span>
   </button>
 }
