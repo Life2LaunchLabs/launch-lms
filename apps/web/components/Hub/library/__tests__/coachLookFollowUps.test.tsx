@@ -26,6 +26,8 @@ describe('coach activities use Launch salmon with no raised edges', () => {
     const css = read('../../../../styles/looks.css')
     expect(css).toContain("[data-look='launch']:not([data-accent]) [data-coach-activity]")
     expect(/\[data-coach-activity\] \{\s*--brand: var\(--primary\);/.test(css)).toBe(true)
+    // Tailwind's bg-brand reads --color-brand, which resolves where it is declared: the activity must set it again.
+    expect(css).toContain('--color-brand: hsl(var(--brand));')
     expect(read('../../../CoachActivity/thread/CoachActivityThread.tsx')).toContain('data-coach-activity')
     expect(read('../../../CoachActivity/thread/ThreadGallery.tsx')).toContain('data-coach-activity')
   })
