@@ -83,7 +83,7 @@ export function OptionActions({ label, options, isSkip, onCompare, onAdd, onAddS
 
 /**
  * TR-20: the threshold out of the phase the learner is in, as a tray hanging off that phase's card: the section
- * they are in and its progress. Its light accent color also runs round the card's sides and top (see the map's
+ * they are in and its progress. Its surface color also runs round the card's sides and top (see the map's
  * PhaseCard, TRAY_TINT), which marks the phase they're in. It opens the threshold.
  */
 export function ThresholdTray({ section, onOpen }: { section: ThresholdSection; onOpen: () => void }) {
@@ -93,11 +93,11 @@ export function ThresholdTray({ section, onOpen }: { section: ThresholdSection; 
     className="flex h-11 w-full items-center gap-2.5 px-3.5 text-left text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand">
     <span className="text-[13px] font-extrabold" aria-hidden="true">{tr('plans.threshold.title', 'Threshold')}</span>
     <span className="min-w-0 truncate text-[13px] font-semibold text-muted-foreground" aria-hidden="true">{name}</span>
-    <span className="ml-auto flex h-1.5 w-16 shrink-0 overflow-hidden rounded-[3px] bg-foreground/15" aria-hidden="true"><span className="h-full bg-[var(--org-primary-color)]" style={{ width: `${(at / total) * 100}%` }} /></span>
+    <span className="ml-auto flex h-1.5 w-16 shrink-0 overflow-hidden rounded-[3px] bg-input" aria-hidden="true"><span className="h-full bg-brand" style={{ width: `${(at / total) * 100}%` }} /></span>
     <span className="whitespace-nowrap text-xs font-bold" aria-hidden="true">{tr('plans.threshold.counter', '{{at}} of {{total}}', { at, total })}</span>
     <CaretRight size={14} weight="bold" aria-hidden="true" />
   </button>
 }
 
-/** The threshold tray's light accent, behind the phase card it hangs off. */
-export const TRAY_TINT = 'color-mix(in srgb, var(--org-primary-color) 24%, hsl(var(--card)))'
+/** The threshold tray's plain surface, behind the phase card it hangs off: a raised panel, not an accent tint (DEV-356). */
+export const TRAY_TINT = 'hsl(var(--secondary))'

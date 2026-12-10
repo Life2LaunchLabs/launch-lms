@@ -73,3 +73,17 @@ describe('the plan change card in chat', () => {
     expect(proposedStepIds(events)).toEqual(['a', 'b'])
   })
 })
+
+// DEV-356 (Henry's comment, 2026-12-09): the map's threshold tray is a plain surface, not the accent tint.
+describe('the map threshold tray uses a surface color', () => {
+  test('the tray and the frame round the current phase card are the solid secondary surface', async () => {
+    const { TRAY_TINT, ThresholdTray } = await import('@components/Plans/compare/BranchRow')
+    expect(TRAY_TINT).toBe('hsl(var(--secondary))')
+    const html = renderToStaticMarkup(<ThresholdTray section={'communication' as any} onOpen={noop} />)
+    expect(html).toContain('text-foreground')
+    expect(html).toContain('text-muted-foreground')
+    expect(html).toContain('bg-input')
+    expect(html).toContain('bg-brand')
+    expect(read('../../../Goals/phases/MapParts.tsx')).toContain('-mx-1.5 -mt-1.5 rounded-[28px] px-1.5 pt-1.5')
+  })
+})
