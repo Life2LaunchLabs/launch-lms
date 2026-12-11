@@ -454,7 +454,7 @@ function PreviewSheet({ children }: { children: React.ReactNode }) {
       <span className="h-6 w-6 rounded-full bg-[#2F66D6]" />{tr('onboarding.start_flow.see_your_space', 'See your space')}
     </button>
     <AnimatePresence>
-      {open ? <motion.div key="sheet" role="dialog" aria-modal="true" aria-label={tr('onboarding.start_flow.your_space', 'Your space')} className="fixed inset-0 z-40 flex flex-col bg-background/95 p-4 backdrop-blur"
+      {open ? <motion.div key="sheet" role="dialog" aria-modal="true" aria-label={tr('onboarding.start_flow.your_space', 'Your space')} className="fixed inset-0 z-40 flex flex-col bg-background/95 p-4"
         initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.25 }}>
         <div className="mb-3 flex items-center justify-between"><b className="text-[15px]">{tr('onboarding.start_flow.your_space_so_far', 'Your space so far')}</b>
           <button type="button" onClick={() => setOpen(false)} aria-label={tr('onboarding.start_flow.close', 'Close')} className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow ring-1 ring-black/5"><X size={16} /></button></div>

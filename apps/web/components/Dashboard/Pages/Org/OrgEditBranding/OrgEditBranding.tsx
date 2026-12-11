@@ -759,7 +759,7 @@ export default function OrgEditBranding() {
                                           className="absolute inset-0 bg-cover bg-center"
                                           style={{ backgroundImage: `url(${preview.thumbnailUrl})` }}
                                         />
-                                        <div className="absolute inset-0 bg-black bg-opacity-40 backdrop-blur-[2px] flex items-center justify-center">
+                                        <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
                                           {preview.type === 'youtube' ? (
                                             <SiYoutube className="w-10 h-10 text-red-500" />
                                           ) : (

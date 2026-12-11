@@ -63,7 +63,7 @@ function ResourceCard({ resource, orgslug }: { resource: Resource; orgslug: stri
           </div>
         )}
         <div className="p-2">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-black/50 backdrop-blur-sm rounded-full px-2 py-0.5 capitalize">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-black/60 rounded-full px-2 py-0.5 capitalize">
             {resourceIcon(resource.resource_type, 10)}
             {resource.resource_type}
           </span>

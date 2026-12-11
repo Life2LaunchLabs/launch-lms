@@ -101,8 +101,8 @@ export function FeatureSection({ slides, autoplay }: { slides: Slide[]; autoplay
         })}
       </div>
       {count > 1 ? <>
-        <button type="button" data-edit-control onClick={() => go(-1)} aria-label={tr('portfolio.feature_section.previous', 'Previous')} className="absolute left-3 top-1/2 z-[2] grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur transition group-hover/feat:opacity-100 focus-visible:opacity-100"><ChevronLeft className="h-5 w-5" /></button>
-        <button type="button" data-edit-control onClick={() => go(1)} aria-label={tr('portfolio.feature_section.next', 'Next')} className="absolute right-3 top-1/2 z-[2] grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur transition group-hover/feat:opacity-100 focus-visible:opacity-100"><ChevronRight className="h-5 w-5" /></button>
+        <button type="button" data-edit-control onClick={() => go(-1)} aria-label={tr('portfolio.feature_section.previous', 'Previous')} className="absolute left-3 top-1/2 z-[2] grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white opacity-0 transition group-hover/feat:opacity-100 focus-visible:opacity-100"><ChevronLeft className="h-5 w-5" /></button>
+        <button type="button" data-edit-control onClick={() => go(1)} aria-label={tr('portfolio.feature_section.next', 'Next')} className="absolute right-3 top-1/2 z-[2] grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white opacity-0 transition group-hover/feat:opacity-100 focus-visible:opacity-100"><ChevronRight className="h-5 w-5" /></button>
       </> : null}
     </div>
     {count > 1 ? <div className="mt-2.5 flex items-center justify-center gap-1.5" data-feature-nav>

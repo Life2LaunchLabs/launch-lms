@@ -231,5 +231,5 @@ export function PortfolioHeader(props: HeaderProps) {
 
 /** The owner's Look, Edit page and Settings buttons: light glass on a banner, plain pills on the page. */
 export const cornerClass = (onBanner: boolean) => onBanner
-  ? 'inline-flex h-[34px] items-center gap-1.5 rounded-full bg-black/50 px-3 text-[12.5px] font-bold text-white backdrop-blur transition hover:bg-black/60'
+  ? 'inline-flex h-[34px] items-center gap-1.5 rounded-full bg-black/60 px-3 text-[12.5px] font-bold text-white transition hover:bg-black/70'
   : 'inline-flex h-[34px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[12.5px] font-bold text-foreground transition hover:bg-raised'
