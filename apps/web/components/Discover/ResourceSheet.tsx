@@ -121,7 +121,7 @@ export default function ResourceSheet({ resourceUuid, orgslug, onClose, onOpen, 
   const code = resource?.resource_type === 'career' ? careerCode(resource.external_url) : null
 
   const sheet = <div className="fixed inset-0 flex items-end justify-center sm:items-center sm:p-6" style={{ zIndex: 'var(--z-modal)' }}>
-    <div aria-hidden="true" className="absolute inset-0 bg-black/45 backdrop-blur-[2px] animate-in fade-in duration-200" onClick={onClose} />
+    <div aria-hidden="true" className="absolute inset-0 bg-black/50 animate-in fade-in duration-200" onClick={onClose} />
     <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="resource-sheet-title"
       className="relative flex max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-[28px] bg-card pb-[env(safe-area-inset-bottom)] text-foreground shadow-[0_8px_0_hsl(var(--edge)),0_30px_80px_rgba(0,0,0,.35)] animate-in slide-in-from-bottom-6 fade-in duration-200 sm:max-h-[calc(100dvh-48px)] sm:max-w-[560px] sm:rounded-[28px] sm:slide-in-from-bottom-2">
       <span aria-hidden="true" className="mx-auto mt-2 h-1.5 w-11 shrink-0 rounded-full bg-muted sm:hidden" />

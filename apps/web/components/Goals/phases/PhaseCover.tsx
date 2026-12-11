@@ -40,7 +40,7 @@ export function PhotoCredit({ phase, photos, className }: { phase: Pick<Phase, '
   const credit = coverOf(phase, photos)?.credit
   if (!credit) return null
   return <span className={cn('group/credit absolute z-10 flex items-center justify-end', className)} onMouseLeave={() => setOpen(false)}>
-    <span className={cn('flex max-w-[min(320px,80vw)] items-center gap-1.5 overflow-hidden rounded-full bg-black/45 text-[11px] font-semibold text-white backdrop-blur transition-all',
+    <span className={cn('flex max-w-[min(320px,80vw)] items-center gap-1.5 overflow-hidden rounded-full bg-black/60 text-[11px] font-semibold text-white transition-all',
       open ? 'py-1 pl-3 pr-1' : 'p-0 group-hover/credit:py-1 group-hover/credit:pl-3 group-hover/credit:pr-1 group-focus-within/credit:py-1 group-focus-within/credit:pl-3 group-focus-within/credit:pr-1')}>
       <a href={credit.source_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}
         className={cn('truncate hover:underline', open ? 'block' : 'hidden group-hover/credit:block group-focus-within/credit:block')}>

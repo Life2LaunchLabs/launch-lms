@@ -61,7 +61,7 @@ export default function ThreadGallery({ open, onOpenChange, entries, script, ans
   return <DialogPrimitive.Root open={open} onOpenChange={close}>
     <DialogPrimitive.Portal>
       {/* The thread behind stays out of the way: a nearly solid, blurred scrim (Henry, 2026-12-08). */}
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/95 backdrop-blur-xl" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/95" />
       <DialogPrimitive.Content className="fixed inset-0 z-50 overflow-y-auto pb-8 pt-4 outline-none scrollbar-subtle md:pt-10" data-thread-gallery data-coach-activity>
         <DialogPrimitive.Title className="sr-only">{tr('coach.activity.your_cards', 'Your cards')}</DialogPrimitive.Title>
         <DialogPrimitive.Description className="sr-only">{tr('coach.activity.gallery_description', 'Every card so far, newest first.')}</DialogPrimitive.Description>

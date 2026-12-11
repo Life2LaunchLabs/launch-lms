@@ -69,7 +69,7 @@ export function PlanCard({ orgslug, plan, collections, canEdit, orgId, token, in
 }
 
 function CornerState({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
-  return <span className="absolute bottom-2 left-2 z-[2] inline-flex items-center gap-1.5 rounded-full bg-[hsl(200_30%_10%/.8)] py-1 pl-[7px] pr-[9px] text-[11.5px] font-bold text-white backdrop-blur-sm">
+  return <span className="absolute bottom-2 left-2 z-[2] inline-flex items-center gap-1.5 rounded-full bg-[hsl(200_30%_10%/.8)] py-1 pl-[7px] pr-[9px] text-[11.5px] font-bold text-white">
     <Icon size={13} aria-hidden="true" />{label}
   </span>
 }

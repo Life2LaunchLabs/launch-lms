@@ -54,7 +54,7 @@ const UserProfilePopup = ({ children, userId }: UserProfilePopupProps) => {
       <HoverCardTrigger asChild>
         {children}
       </HoverCardTrigger>
-      <HoverCardContent className="w-96 bg-card/95 backdrop-blur-md p-0 nice-shadow">
+      <HoverCardContent className="w-96 bg-card/95 p-0 nice-shadow">
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />

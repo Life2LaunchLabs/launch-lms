@@ -33,7 +33,7 @@ export function ReportFrame({ back, backLabel, report, error, actions, children 
   if (!host) return null
   return createPortal(<div className="epp-report-print fixed inset-0 overflow-y-auto bg-[#fff] text-[#1C2433]" style={{ zIndex: 'var(--z-modal)' }}>
     <style>{PRINT_CSS}</style>
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-[#E8ECF2] bg-[#fff]/95 px-4 py-3 backdrop-blur sm:px-8 print:hidden">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-[#E8ECF2] bg-[#fff]/95 px-4 py-3 sm:px-8 print:hidden">
       <Link href={back} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-[#3C4656] hover:bg-[#F4F6F9]"><ArrowLeft size={16} aria-hidden="true" />{backLabel}</Link>
       <span className="flex-1" />
       {actions}

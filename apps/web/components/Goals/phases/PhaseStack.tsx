@@ -17,7 +17,7 @@ export const kindLabel = (kind: string) => PHASE_KINDS().find(([key]) => key ===
 
 /** The pill at a phase's top left: where the learner is, a phase behind them, or one coming up. */
 export function PhaseStatus({ when, className }: { when: PhaseTime['when']; className?: string }) {
-  const base = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold backdrop-blur'
+  const base = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold'
   if (when === 'now') return <span className={cn(base, 'bg-[var(--org-primary-color)] text-[var(--org-on-primary-color)]', className)}><MapPin size={14} aria-hidden="true" />{tr('goals.phase_stack.you_are_here', 'You are here')}</span>
   if (when === 'done') return <span className={cn(base, 'bg-white/90 text-[#15232c]', className)}><Check size={14} aria-hidden="true" />{tr('goals.routine_action.done', 'Done')}</span>
   return <span className={cn(base, 'bg-white/90 text-[#15232c]', className)}>{when === 'next' ? tr('goals.phase_stack.up_next', 'Up next') : tr('goals.phase_stack.coming_up', 'Coming up')}</span>
@@ -34,7 +34,7 @@ function PhaseCard({ time, doc, orgslug, goals, photos }: { time: PhaseTime; doc
     <Link href={getUriWithOrg(orgslug, routePaths.org.phase(phase.id))} aria-label={`${phase.title}${when === 'now' ? ', you are here' : ''}`} className="absolute inset-0 rounded-[30px] focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white" />
     <span className="pointer-events-none absolute inset-x-3.5 top-3.5 flex items-start justify-between gap-2">
       <PhaseStatus when={when} />
-      {goals ? <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-extrabold text-[#15232c] backdrop-blur"><Target size={14} aria-hidden="true" />{goals === 1 ? tr('goals.goals_workspace.1_goal', '1 goal') : `${goals} goals`}</span> : null}
+      {goals ? <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[#15232c]"><Target size={14} aria-hidden="true" />{goals === 1 ? tr('goals.goals_workspace.1_goal', '1 goal') : `${goals} goals`}</span> : null}
     </span>
     <span className="pointer-events-none absolute inset-x-5 bottom-5 grid gap-1.5 pr-8 sm:inset-x-6 sm:bottom-6">
       <span className="inline-flex items-center gap-1.5 text-sm font-extrabold opacity-95"><Icon size={15} aria-hidden="true" />{kindLabel(phase.kind)} · {phaseYears(time)}</span>

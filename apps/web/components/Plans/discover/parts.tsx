@@ -49,7 +49,7 @@ export function DiscoverPlanCard({ orgslug, plan, tag, className, coversOf }: { 
   const state = plan.status === 'added' ? { icon: Check, label: 'Added' } : plan.status === 'own' ? { icon: Check, label: 'Yours' } : plan.status === 'requested' ? { icon: Clock, label: 'Requested' } : null
   return <Link href={discoverPlanHref(orgslug, plan.template_uuid)} className={cn('group block min-w-0 rounded-2xl outline-offset-4', className)} data-testid="discover-plan-card">
     <PlanCover plan={plan} iconSize={46} className="aspect-square w-full rounded-2xl transition group-hover:-translate-y-0.5 group-hover:shadow-[0_1px_2px_hsl(200_30%_10%/.06),0_8px_28px_hsl(200_30%_10%/.08)]">
-      {state ? <span className="absolute bottom-2 left-2 z-[2] inline-flex items-center gap-1.5 rounded-full bg-[hsl(200_30%_10%/.8)] py-1 pl-[7px] pr-[9px] text-[11.5px] font-bold text-white backdrop-blur-sm">
+      {state ? <span className="absolute bottom-2 left-2 z-[2] inline-flex items-center gap-1.5 rounded-full bg-[hsl(200_30%_10%/.8)] py-1 pl-[7px] pr-[9px] text-[11.5px] font-bold text-white">
         <state.icon size={13} aria-hidden="true" />{state.label}
       </span> : null}
     </PlanCover>

@@ -89,7 +89,7 @@ export function PhaseCard({ p, env, opt, edges, tray, onOpen, onMenu, onLift, on
       </span>
     </button>
     {env.moving ? null : <button type="button" onClick={onMenu} aria-label={tr('goals.map_parts.more_for_title', 'More for {{title}}', { title: p.title })}
-      className="absolute right-2 top-2 grid size-10 place-items-center rounded-full text-white"><span className="grid size-8 place-items-center rounded-full bg-black/35 backdrop-blur"><MoreHorizontal size={16} aria-hidden="true" /></span></button>}
+      className="absolute right-2 top-2 grid size-10 place-items-center rounded-full text-white"><span className="grid size-8 place-items-center rounded-full bg-black/65"><MoreHorizontal size={16} aria-hidden="true" /></span></button>}
   </div>
   if (!tray) return card
   return <div className="-mx-1.5 -mt-1.5 rounded-[28px] px-1.5 pt-1.5" style={{ background: TRAY_TINT }}>{card}{tray}</div>

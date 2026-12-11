@@ -11,7 +11,7 @@ import { ActivityPreview, type PreviewEvent } from './ActivityPreview'
 // shared preview links and the Claude connector. Without pages it previews the
 // activity as saved, as staff do to try one before their learners get to it.
 // The backdrop is the theme's own page color, so the preview reads right in light and dark.
-export const PREVIEW_SCRIM_CLASS = 'bg-background/95 text-foreground backdrop-blur-sm'
+export const PREVIEW_SCRIM_CLASS = 'bg-background/95 text-foreground'
 // It renders on <body> at the modal layer: inside the editor it sat in the page's stacking
 // context, under the admin's sticky phone top bar, which hid its Close and Restart.
 export const PREVIEW_LAYER_CLASS = 'fixed inset-0 z-[var(--z-modal)]'

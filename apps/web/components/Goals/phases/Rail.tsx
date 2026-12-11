@@ -45,6 +45,25 @@ export function RailRow({ top, bottom, mark, when, children }: { top: boolean | 
   </div>
 }
 
+/**
+ * How tall a split is with the option at `p` (fractional mid-slide). Mid-slide it stays as tall as the
+ * taller of the two options in view, and it settles on the shown option's height when the slide ends.
+ * Following the height frame by frame moved everything below it on every frame, so the whole page was
+ * laid out and repainted while sliding: the GPU spiked and the screen could flash dark.
+ */
+/** A swipe's position, kept in half steps: k at rest on option k, k + 0.5 anywhere between k and k + 1. */
+export const slideStep = (raw: number) => {
+  const at = Math.round(raw)
+  return Math.abs(raw - at) < 0.001 ? at : Math.floor(raw) + 0.5
+}
+
+export function slideHeight(heights: number[], p: number): number | undefined {
+  if (!heights.length) return undefined
+  const a = Math.max(0, Math.min(heights.length - 1, Math.floor(p))), b = Math.min(heights.length - 1, a + 1), f = p - a
+  if (f > 0.001 && f < 0.999) return Math.max(heights[a] ?? 0, heights[b] ?? 0)
+  return heights[f >= 0.999 ? b : a] ?? 0
+}
+
 type Mark = { y: number; when: string; fork?: boolean }
 type Measured = { w: number; h: number[]; marks: Mark[][] }
 const same = (a: Measured, b: Measured) => a.w === b.w && a.h.join() === b.h.join() && JSON.stringify(a.marks) === JSON.stringify(b.marks)
@@ -109,7 +128,10 @@ export function Carousel({ trayKey, panes, index, onIndex, rejoin, gutter, inset
   const onScroll = () => {
     const el = box.current
     if (!el || !el.clientWidth) return
-    setP(el.scrollLeft / el.clientWidth)
+    // Only a step the picture shows changes state (which option is nearest, whether it is mid-slide):
+    // re-rendering on every scroll frame redrew the timeline and with it the whole page, frame by frame.
+    const next = slideStep(el.scrollLeft / el.clientWidth)
+    if (next !== p) setP(next)
     clearTimeout(settle.current)
     settle.current = setTimeout(() => {
       const j = Math.max(0, Math.min(n - 1, Math.round(el.scrollLeft / el.clientWidth)))
@@ -117,8 +139,7 @@ export function Carousel({ trayKey, panes, index, onIndex, rejoin, gutter, inset
     }, 110)
   }
 
-  const a = Math.max(0, Math.min(n - 1, Math.floor(p))), b = Math.min(n - 1, a + 1), f = Math.max(0, Math.min(1, p - a))
-  const shown = m.h.length ? (m.h[a] ?? 0) * (1 - f) + (m.h[b] ?? 0) * f : undefined
+  const shown = slideHeight(m.h, p)
   // While a phase is carried, the split never gets shorter, so the page doesn't jump under the finger.
   const [hold, setHold] = React.useState(0)
   if (!moving && hold) setHold(0)
@@ -126,7 +147,7 @@ export function Carousel({ trayKey, panes, index, onIndex, rejoin, gutter, inset
   const H = moving && shown != null ? Math.max(hold, shown) : shown
 
   return <div className="relative" data-tray={trayKey} data-opts={ids} data-index={i}>
-    {H != null && rail ? <BandRail n={n} p={p} active={i} H={H} marks={m.marks} rejoin={rejoin} left={gutter} /> : null}
+    {H != null && rail ? <BandRail n={n} p={Number.isInteger(p) ? p : i} active={i} H={H} marks={m.marks} rejoin={rejoin} left={gutter} /> : null}
     <div ref={box} onScroll={onScroll}
       className={cn('flex items-start overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', !moving && 'snap-x snap-mandatory')}
       style={{ height: H, marginLeft: inset }}>
@@ -136,7 +157,7 @@ export function Carousel({ trayKey, panes, index, onIndex, rejoin, gutter, inset
 }
 
 /**
- * The bars of a split. With the option at `p` (fractional while swiping), the bars in view are the
+ * The bars of a split. With the option at `p` (the shown one while a swipe is under way), the bars in view are the
  * options from p-1 to p+1: two at either end, three in the middle, sliding as one; one coming into
  * view fades in, one leaving fades out. The shown option's bar is solid and carries its phases' dots.
  */

@@ -285,7 +285,7 @@ export default function HubResourceCarousel({ resources, inChat, label, onOpen }
 export function HubResourceTrayHandle({ resources, onOpen }: { resources: HubAdvisorResource[]; onOpen: () => void }) {
   if (resources.length === 0) return null
   return (
-    <button type="button" onClick={onOpen} aria-label={tr('coach.hub_resource_context.show_the_value_in_this', 'Show the {{value}} in this chat', { value: resources.length === 1 ? 'resource' : `${resources.length} resources` })} className="mb-2 flex h-9 items-center gap-2 rounded-full border border-border/70 bg-background/95 pl-1.5 pr-3 text-xs font-medium shadow-xs backdrop-blur-md transition hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+    <button type="button" onClick={onOpen} aria-label={tr('coach.hub_resource_context.show_the_value_in_this', 'Show the {{value}} in this chat', { value: resources.length === 1 ? 'resource' : `${resources.length} resources` })} className="mb-2 flex h-9 items-center gap-2 rounded-full border border-border/70 bg-background/95 pl-1.5 pr-3 text-xs font-medium shadow-xs transition hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
       <span className="flex">
         {resources.slice(-3).map((resource, index) => (
           <span key={resource.resource_uuid} className={`h-6 w-6 overflow-hidden rounded-md ring-2 ring-background ${index ? '-ml-2' : ''}`}>

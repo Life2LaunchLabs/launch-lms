@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
 
 /** The look of the buttons over the photo, for a menu trigger passed as `menu`. */
-export const phaseHeaderFloat = 'flex h-[34px] items-center gap-1 rounded-full bg-white/90 text-[13px] font-extrabold text-[#10191e] shadow-sm backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+export const phaseHeaderFloat = 'flex h-[34px] items-center gap-1 rounded-full bg-white/95 text-[13px] font-extrabold text-[#10191e] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
 
 const LOOKS = {
   phone: { photo: 'h-[150px]', bar: 'top-[52px]', still: 'sticky top-0', title: 'text-[30px]', titleWrap: 'px-5 pb-5 pt-1', sheet: 'rounded-t-[28px] px-5 pb-8 pt-6' },

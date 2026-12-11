@@ -163,7 +163,7 @@ function Drawing({ type }: { type: ResourceType }) {
 }
 
 /**
- * A resource's cover. The site's own image is shown whole on a blur of itself (logos and banners are
+ * A resource's cover. The site's own image is shown whole on a faded copy of itself (logos and banners are
  * never cut off); without one, a little drawn page for its type on the type's color. No words: the
  * title and site are written once, under the card.
  */
@@ -174,13 +174,16 @@ export default function ResourceCover({ resource, className, chip = true }: { re
   const Icon = kind.icon
   return <span className={cn('relative isolate block aspect-[16/10] overflow-hidden rounded-2xl', className)} style={{ backgroundColor: kind.color }}>
     {image && !failed ? <>
-      <span aria-hidden="true" className="absolute -inset-[20%] scale-110 bg-cover bg-center blur-[22px] brightness-[.85] saturate-[1.3]" style={{ backgroundImage: `url("${image}")` }} />
+      {/* The backdrop is the picture itself, faded into the type's color: no blur filter, which made
+          scrolling Discover redraw slowly enough for the screen to flash dark while tiles caught up. */}
+      <span aria-hidden="true" className="absolute inset-0 scale-125 bg-cover bg-center opacity-40" style={{ backgroundImage: `url("${image}")` }} />
+      <span aria-hidden="true" className="absolute inset-0 bg-black/25" />
       <img src={image} alt="" className="absolute inset-[8px] h-[calc(100%-16px)] w-[calc(100%-16px)] object-contain" onError={() => setFailed(true)} />
     </> : <>
       <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(120%_90%_at_20%_0%,rgba(255,255,255,.22),transparent_60%)]" />
       <span aria-hidden="true"><Drawing type={resource.resource_type} /></span>
     </>}
-    {chip ? <span className="absolute left-2 top-2 z-[1] flex items-center gap-1 rounded-full bg-black/70 py-1 pl-1.5 pr-2.5 text-[11px] font-extrabold tracking-wide text-white backdrop-blur-sm">
+    {chip ? <span className="absolute left-2 top-2 z-[1] flex items-center gap-1 rounded-full bg-black/70 py-1 pl-1.5 pr-2.5 text-[11px] font-extrabold tracking-wide text-white">
       <Icon size={12} aria-hidden="true" />{kind.label}
     </span> : null}
   </span>

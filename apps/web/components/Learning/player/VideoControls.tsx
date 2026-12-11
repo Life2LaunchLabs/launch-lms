@@ -9,7 +9,7 @@ export function VideoPlayButton({ onClick }: { onClick: () => void }) {
       data-video-play
       aria-label="Play video"
       onClick={onClick}
-      className="absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/30 backdrop-blur transition hover:bg-black/70"
+      className="absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white shadow-lg ring-1 ring-white/30 transition hover:bg-black/70"
     >
       <Play size={30} fill="currentColor" className="ml-1" />
     </button>
