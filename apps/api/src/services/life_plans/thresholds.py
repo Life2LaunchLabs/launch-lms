@@ -259,7 +259,11 @@ def shared(db: Session, viewer: PublicUser, user_uuid: str, phase_id: str) -> di
         raise HTTPException(status_code=404, detail={"message": "Threshold not found"})
     document = _document(db, int(owner.id))  # type: ignore[arg-type]
     phase = _phase(document, phase_id)
-    return _view(_data(_row(db, int(owner.id), phase_id)), document, phase, own=False)  # type: ignore[arg-type]
+    view = _view(_data(_row(db, int(owner.id), phase_id)), document, phase, own=False)  # type: ignore[arg-type]
+    # DEV-362: the learner's goals stay theirs. Sharing phases never lets this person read them, so the threshold's
+    # goals are left out rather than shown as nameless rows (no names, ids or progress, nothing to widen access).
+    view["goals"] = []
+    return view
 
 
 def _change(db: Session, user: PublicUser, phase_id: str, apply) -> dict:

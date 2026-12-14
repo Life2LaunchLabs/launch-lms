@@ -43,9 +43,9 @@ export function CheckInTracker({ checkIns, onCheckIn, onOpen, limit = 6, classNa
         return <li key={item.key} className="flex min-w-0 max-w-[48px] flex-1 flex-col items-center gap-1">
           {onOpen ? <button type="button" onClick={() => onOpen(item.key)} className="flex flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--th)]" aria-label={`${item.date}, ${moodLabel(item.mood)}`}>{face}</button> : face}
         </li>
-      }) : <li className="text-[13px] leading-snug text-muted-foreground">{tr('plans.threshold.no_check_ins', 'How do you feel about what’s coming? Check in to start.')}</li>}
+      }) : <li className="text-[13px] leading-snug text-muted-foreground">{onCheckIn ? tr('plans.threshold.no_check_ins', 'How do you feel about what’s coming? Check in to start.') : tr('plans.threshold.no_check_ins_yet', 'No check-ins yet.')}</li>}
     </ol>
-    <button type="button" onClick={onCheckIn} className="shrink-0 rounded-full bg-[var(--th)] px-3.5 py-[9px] text-[13px] font-bold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--th)]">{tr('plans.threshold.check_in', 'Check in')}</button>
+    {onCheckIn ? <button type="button" onClick={onCheckIn} className="shrink-0 rounded-full bg-[var(--th)] px-3.5 py-[9px] text-[13px] font-bold text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--th)]">{tr('plans.threshold.check_in', 'Check in')}</button> : null}
   </div>
 }
 
@@ -64,7 +64,9 @@ export function QuestionRow({ question, answer, fromPhase, onOpen, className }: 
   className?: string
 }) {
   const answered = Boolean(answer)
-  return <button type="button" onClick={onOpen} data-th="" style={thresholdVars('analysis')} className={cn(ROW, className)}
+  // Without onOpen (someone else's threshold, read-only) the row is plain text: nothing that looks tappable.
+  const Tag: ElementType = onOpen ? 'button' : 'div'
+  return <Tag {...(onOpen ? { type: 'button', onClick: onOpen } : { role: 'group' })} data-th="" style={thresholdVars('analysis')} className={cn(ROW, className)}
     aria-label={answered ? tr('plans.threshold.question_answered', '{{question}}, answered: {{answer}}', { question, answer }) : tr('plans.threshold.question_open', '{{question}}, not answered yet', { question })}>
     {answered
       ? <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[var(--th)] text-white" aria-hidden="true"><Check size={12} weight="bold" /></span>
@@ -74,8 +76,8 @@ export function QuestionRow({ question, answer, fromPhase, onOpen, className }: 
       {answered ? <span className="truncate text-xs text-muted-foreground">{answer}</span> : null}
       {!answered && fromPhase ? <span className="w-fit rounded-[10px] bg-[var(--th-tint)] px-2 py-[3px] text-[11px] font-semibold text-[var(--th-ink)]">{fromPhase}</span> : null}
     </span>
-    <CaretRight size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-  </button>
+    {onOpen ? <CaretRight size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+  </Tag>
 }
 
 /** D-37 Suggested question row: a question the learner might not think to ask, added in one step (TR-09). */
@@ -140,7 +142,8 @@ export function GoalEntryRow({ title, icon: Icon = Flag, done, total, flag, onOp
   const finished = total > 0 && done >= total
   const share = total ? Math.min(100, Math.round((done / total) * 100)) : 0
   const status = finished ? tr('plans.threshold.goal_done', 'Done') : tr('plans.threshold.goal_steps', '{{done}} of {{total}} steps', { done, total })
-  return <button type="button" onClick={onOpen} data-th="" style={thresholdVars('execution')} className={cn(ROW, className)} aria-label={`${title}, ${status}${flag ? `, ${flag}` : ''}`}>
+  const Tag: ElementType = onOpen ? 'button' : 'div'
+  return <Tag {...(onOpen ? { type: 'button', onClick: onOpen } : { role: 'group' })} data-th="" style={thresholdVars('execution')} className={cn(ROW, className)} aria-label={`${title}, ${status}${flag ? `, ${flag}` : ''}`}>
     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--th-tint)] text-[var(--th-ink)]" aria-hidden="true"><Icon size={20} weight="duotone" /></span>
     <span className="grid min-w-0 flex-1 gap-1" aria-hidden="true">
       <span className="text-sm font-semibold leading-snug text-foreground">{title}</span>
@@ -150,8 +153,8 @@ export function GoalEntryRow({ title, icon: Icon = Flag, done, total, flag, onOp
       </span>
       {flag ? <span className="text-[11px] font-semibold text-late">{flag}</span> : null}
     </span>
-    <CaretRight size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-  </button>
+    {onOpen ? <CaretRight size={18} className="shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+  </Tag>
 }
 
 /** A Coach line at the end of a section: one short prompt about the section's job (TR-15), in Coach's acorn style (DEV-356). */

@@ -207,3 +207,18 @@ def test_tr18_a_person_the_learner_shares_phases_with_reads_it_and_cannot_change
         # Writes always go to the signed-in person's own plan, so Sam can't change the learner's threshold.
         assert sam.post("/life/plan/thresholds/senior/check-ins", json={"mood": "okay"}).status_code == 404
         assert len(th.get(db, _user(LEARNER), "senior")["check_ins"]) == 1
+
+
+def test_dev362_a_person_the_learner_shares_phases_with_gets_none_of_the_learners_threshold_goals():
+    with _session() as db:
+        me = _user(LEARNER)
+        db.add(Goal(id=53, goal_uuid="goal_private", subject_user_id=LEARNER, owner_user_id=LEARNER, title="Finish my FAFSA"))
+        db.commit()
+        th.choose(db, me, "senior", th.ChoiceBody(choice="job"))
+        th.add_goal(db, me, "senior", th.GoalBody(goal_uuid="goal_private", option="trades"))
+        assert [g["goal_uuid"] for g in th.get(db, me, "senior")["goals"]] == ["goal_private"]
+        _share_phases(db)
+        shared = _api(db, OTHER).get("/life/shared/user_2/thresholds/senior")
+        assert shared.status_code == 200 and shared.json()["choice"] == "job"
+        assert shared.json()["goals"] == []
+        assert "goal_private" not in shared.text and "Finish my FAFSA" not in shared.text

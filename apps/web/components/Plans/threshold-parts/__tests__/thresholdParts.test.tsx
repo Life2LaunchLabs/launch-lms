@@ -40,7 +40,7 @@ describe('D-36 check-in tracker', () => {
   })
 
   test('with no check-ins it says how to start', () => {
-    expect(text(renderToStaticMarkup(<CheckInTracker checkIns={[]} />))).toContain('Check in to start')
+    expect(text(renderToStaticMarkup(<CheckInTracker checkIns={[]} onCheckIn={() => {}} />))).toContain('Check in to start')
   })
 })
 

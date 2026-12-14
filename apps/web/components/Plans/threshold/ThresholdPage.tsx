@@ -107,7 +107,7 @@ export default function ThresholdPage({ orgslug, phaseId, of }: { orgslug: strin
   const backup = options.find((o) => o.id === t.backup) || null
   const choicePhase = byId(t.choice)
   const summaries = new Map(goals.map((g) => [g.goal_uuid, g]))
-  const thGoals = t.goals.map((g) => { const s = summaries.get(g.goal_uuid); return { goal_uuid: g.goal_uuid, title: s?.title || '', done: s?.progress.done || 0, total: s?.progress.total || 0, flagged: g.flagged } }).filter((g) => readOnly || g.title)
+  const thGoals = t.goals.map((g) => { const s = summaries.get(g.goal_uuid); return { goal_uuid: g.goal_uuid, title: s?.title || '', done: s?.progress.done || 0, total: s?.progress.total || 0, flagged: g.flagged } }).filter((g) => g.title)
   const done = allGoalsDone(thGoals)
   const backHref = params.get('from') === 'map' ? routePaths.org.planMap(phaseId) : of ? routePaths.org.sharedPlan(of) : routePaths.org.phase(phaseId)
   const mapHref = getUriWithOrg(orgslug, routePaths.org.planMap(phaseId))
