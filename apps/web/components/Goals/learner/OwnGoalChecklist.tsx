@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Plus, Sparkle } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
+import { CoachFace } from '@components/Hub/library/CoachFace'
 import { CoachAskLine } from '@components/Hub/library/CoachAskLine'
 import { useGoalEditing } from '@components/Goals/edit/GoalEditing'
 import { SuggestedStepLine } from '@components/Goals/edit/GoalProposals'
@@ -62,7 +63,7 @@ export default function OwnGoalChecklist({ goal, stageUuid, ideas, onSettled, on
     {children}
     {editing?.structure ? <StepComposer goal={goal} stageUuid={stageUuid} token={editing.token} /> : null}
     {ideas.length ? <div className="flex flex-col gap-2 pt-1">
-      <p className="flex items-center gap-1.5 px-1 text-xs font-bold text-muted-foreground"><Sparkle size={14} weight="fill" aria-hidden="true" className="text-[var(--plan-accent)]" />{tr('goals.own_goal.ideas', 'Ideas for this goal · tap to add')}</p>
+      <p className="flex items-center gap-1.5 px-1 text-xs font-bold text-muted-foreground"><span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true"><CoachFace emote="idle" size={18} /></span>{tr('goals.own_goal.ideas', 'Ideas for this goal · tap to add')}</p>
       <ul aria-label={tr('goals.own_goal.ideas_label', 'Ideas for this goal')} className="flex flex-wrap gap-2">
         {ideas.map((item) => <SuggestedStepLine key={item.step.local_id} chip goal={goal} item={item} token={editing?.token} onSettled={onSettled} />)}
       </ul>
