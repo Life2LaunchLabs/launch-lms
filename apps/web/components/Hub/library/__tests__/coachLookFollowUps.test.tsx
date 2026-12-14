@@ -117,3 +117,15 @@ describe('the goal page has no sparkle left on its Coach lines', () => {
     }
   })
 })
+
+// DEV-361: every Coach line on the goal page shows the Coach face, including the header menu's Plan with Coach.
+describe('DEV-361: the goal header menu’s Plan with Coach and the Coach bar show the Coach face, not the sparkle', () => {
+  test('GoalHeaderActions has no sparkle left', () => {
+    expect(/<Sparkles?\b/.test(read('../../../Goals/learner/GoalHeaderActions.tsx'))).toBe(false)
+  })
+  test('the Coach bar under the goal header ("Ready for a first step?") shows the Coach face', () => {
+    const bar = read('../../../Goals/coach/CoachNotes.tsx').split('export function GoalCoachBar')[1].split('function NoteCard')[0]
+    expect(bar).toContain('<CoachFace')
+    expect(/<Sparkles?\b/.test(bar)).toBe(false)
+  })
+})
