@@ -156,7 +156,7 @@ export function PathwayResult({ profiler, shown, children }: { profiler: Pick<Pa
       </h2>
       <p className="max-w-xl text-[15px] font-semibold text-muted-foreground">{found ? found.meaning : tr('portfolio.pathway.exploring_line', 'Nothing stood out yet, and that’s fine. Coach can talk it through with you.')}</p>
     </div>
-    <PathwayBars profiler={profiler} scores={shown.scores} />
+    <PathwayBars profiler={profiler} scores={shown.scores} first={shown.pathway} />
     {shown.top_cards.length ? <div className="grid gap-2">
       <small className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">{tr('portfolio.pathway.loved_most', 'What you liked most')}</small>
       <ul className="flex flex-wrap gap-1.5">{shown.top_cards.map((title) => <li key={title} className="inline-flex h-8 items-center rounded-full border-2 border-border bg-card px-3 text-[13px] font-bold">{title}</li>)}</ul>
@@ -165,12 +165,11 @@ export function PathwayResult({ profiler, shown, children }: { profiler: Pick<Pa
   </section>
 }
 
-export function PathwayBars({ profiler, scores }: { profiler: Pick<PathwayProfiler, 'pathways' | 'min' | 'max'>; scores: Partial<Record<PathwayKey, number>> }) {
+export function PathwayBars({ profiler, scores, first }: { profiler: Pick<PathwayProfiler, 'pathways' | 'min' | 'max'>; scores: Partial<Record<PathwayKey, number>>; first?: PathwayKey | null }) {
   // Most to least, each pathway's name in its own colour (Henry, 2026-12-08). A tie-breaker's extra point can
   // take a score one past the top, so the bar stops at full.
   const span = profiler.max - profiler.min
-  const order = profiler.pathways.map((item) => item.key)
-  const rows = [...profiler.pathways].sort((a, b) => Number(scores[b.key] || 0) - Number(scores[a.key] || 0) || order.indexOf(a.key) - order.indexOf(b.key))
+  const rows = barOrder(profiler, scores, first).map((key) => profiler.pathways.find((item) => item.key === key)!)
   return <div className="grid w-full gap-2.5" role="list" data-pathway-bars>{rows.map((item) => {
     const value = Number(scores[item.key] || 0)
     return <div key={item.key} role="listitem" aria-label={`${item.label} ${value} of ${profiler.max}`} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2rem] items-center gap-2.5">
@@ -179,6 +178,16 @@ export function PathwayBars({ profiler, scores }: { profiler: Pick<PathwayProfil
       <span className="text-right text-[13px] font-bold tabular-nums text-muted-foreground">{value}</span>
     </div>
   })}</div>
+}
+
+/**
+ * The bars' order: most to least, in the profiler's order on ties, except that the pathway the result names
+ * comes first. After a tie-breaker the named one can be level with, or a point under, another (DEV-366).
+ */
+export function barOrder(profiler: Pick<PathwayProfiler, 'pathways'>, scores: Partial<Record<PathwayKey, number>>, first?: PathwayKey | null): PathwayKey[] {
+  const order = profiler.pathways.map((item) => item.key)
+  const rank = (key: PathwayKey) => (key === first ? 0 : 1)
+  return [...order].sort((a, b) => rank(a) - rank(b) || Number(scores[b] || 0) - Number(scores[a] || 0) || order.indexOf(a) - order.indexOf(b))
 }
 
 /** What the four pathways are called and their range, for drawing a saved result without loading the profiler. */

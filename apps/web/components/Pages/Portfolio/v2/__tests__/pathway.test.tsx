@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { PathwayKey, PathwayProfiler } from '@services/portfolio/records'
 import { PathwayBars, PathwayResult } from '../pathway/PathwayFlow'
+import { ResultPicture } from '../ResultView'
 import { needsTiebreak, outcome, shownFrom, topCards, totals } from '../pathway/scoring'
 
 const KEYS: PathwayKey[] = ['care', 'create', 'build', 'explore']
@@ -50,5 +51,21 @@ describe('pathway profiler scoring (C-8), the same as the API', () => {
     const html = renderToStaticMarkup(<PathwayBars profiler={PROFILER} scores={{ care: 6, create: 9, build: 20, explore: 12 }} />)
     const at = (label: string) => html.indexOf(`aria-label="${label} `)
     expect(at('Build') < at('Explore') && at('Explore') < at('Create') && at('Create') < at('Care')).toBe(true)
+  })
+
+  test('DEV-366 after a tie-breaker the pathway the result names is the top bar, on the result page and What I am like', () => {
+    // Care 17 and Build 16 ask the tie-breaker; picking Build gives it a point, so both read 17.
+    const ratings = { ...rate({ care: 3, build: 3 }), care1: 5, build1: 4 }
+    const sums = totals(PROFILER, ratings)
+    expect([sums.care, sums.build]).toEqual([17, 16])
+    const shown = shownFrom(PROFILER, { ratings, tiebreak: 'build', strengths: [], causes: ['1'] })
+    expect(shown.pathway).toBe('build')
+    expect([shown.scores.care, shown.scores.build]).toEqual([17, 17])
+    const first = (html: string) => html.match(/role="listitem" aria-label="(\w+) /)?.[1]
+    expect(first(renderToStaticMarkup(<PathwayResult profiler={PROFILER} shown={shown} />))).toBe('Build')
+    const saved = renderToStaticMarkup(<ResultPicture result={{ data: { template: 'pathway', pathway: 'build', scores: shown.scores } }} />)
+    expect(first(saved)).toBe('Build')
+    // Without a named pathway (still exploring) ties keep the profiler's order.
+    expect(first(renderToStaticMarkup(<PathwayBars profiler={PROFILER} scores={shown.scores} />))).toBe('Care')
   })
 })
