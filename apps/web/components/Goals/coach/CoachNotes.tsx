@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import useSWR, { mutate, type KeyedMutator } from 'swr'
 import toast from 'react-hot-toast'
 import { ArrowRight, Sparkles } from 'lucide-react'
+import { CoachFace } from '@components/Hub/library/CoachFace'
 import { Button } from '@components/ui/button'
 import { useHub } from '@components/Hub/HubContext'
 import { useOrg } from '@components/Contexts/OrgContext'
@@ -77,7 +78,8 @@ export function GoalCoachBar({ goalUuid, token, quiet = false }: {
   const line = looking && !notes.length ? tr('lit.coach_notes.coach_is_taking_a_first', 'Coach is taking a first look…') : notes.length ? notes[0].title : checkInLine(data)
   return <button type="button" onClick={() => hub?.open()} disabled={!hub} aria-label={notes.length ? tr('goals.coach_notes.coach_has_value_line', 'Coach has {{value}}: {{line}}', { value: notes.length === 1 ? 'a note' : `${notes.length} notes`, line }) : line}
     className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-2xl border border-border/70 bg-card px-4 py-2.5 text-left text-xs text-muted-foreground shadow-xs transition hover:bg-muted/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-    <Sparkles size={14} aria-hidden="true" className={notes.length ? 'text-foreground' : undefined} />
+    {/* The goal page's Coach bar shows Coach's face, like every other Coach line there (DEV-361). */}
+    <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true"><CoachFace emote="idle" size={20} /></span>
     <span className={notes.length ? 'min-w-0 flex-1 truncate font-semibold text-foreground' : 'min-w-0 flex-1 truncate'}>{line}</span>
     {notes.length ? <span className="flex shrink-0 items-center gap-1 font-semibold">{notes.length === 1 ? tr('goals.coach_notes.1_note', '1 note') : `${notes.length} notes`}<ArrowRight size={13} aria-hidden="true" /></span> : null}
   </button>

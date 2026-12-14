@@ -2,7 +2,7 @@
 
 import React from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { Award, BookOpen, Map, MoreHorizontal, Settings2, Sparkles, UserPlus, X } from 'lucide-react'
+import { Award, BookOpen, Map, MoreHorizontal, Settings2, UserPlus, X } from 'lucide-react'
 import { CoachFace } from '@components/Hub/library/CoachFace'
 import toast from 'react-hot-toast'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
@@ -103,7 +103,7 @@ export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack,
           <DropdownMenuSubTrigger><Map size={14} className="mr-2" />{tr('goals.goal_header_actions.move_to_a_phase', 'Move to a phase')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>{phases.map((phase) => <DropdownMenuItem key={phase.id} disabled={phase.id === inPhase} onSelect={() => void moveTo(phase.id)}>{phase.title}{phase.id === inPhase ? tr('goals.goal_header_actions.here_now', ' (here now)') : ''}</DropdownMenuItem>)}</DropdownMenuSubContent>
         </DropdownMenuSub> : null}
-        {onPlanWithCoach ? <DropdownMenuItem onSelect={onPlanWithCoach}><Sparkles size={14} className="mr-2" />{tr('goals.goal_header_actions.plan_with_coach', 'Plan with Coach')}</DropdownMenuItem> : null}
+        {onPlanWithCoach ? <DropdownMenuItem onSelect={onPlanWithCoach}><CoachFace emote="idle" size={18} className="mr-2" />{tr('goals.goal_header_actions.plan_with_coach', 'Plan with Coach')}</DropdownMenuItem> : null}
         {badge ? <DropdownMenuItem asChild><a href={getUriWithOrg(orgslug, routePaths.org.discoverPlan(badge.template_uuid))}><Award size={14} className="mr-2" />{tr('goals.goal_header_actions.view_badge', 'View badge')}</a></DropdownMenuItem> : null}
         {goal.status === 'finished' ? <DropdownMenuItem asChild><a href={getUriWithOrg(orgslug, `/plans/${encodeURIComponent(goal.goal_uuid)}/story`)}><BookOpen size={14} className="mr-2" />{tr('goals.goal_stages.watch_your_story', 'Watch your story')}</a></DropdownMenuItem> : null}
         {canReopen ? <DropdownMenuItem onSelect={() => void reopen()}>{tr('goals.goal_header_actions.reopen_goal', 'Reopen goal')}</DropdownMenuItem> : null}
