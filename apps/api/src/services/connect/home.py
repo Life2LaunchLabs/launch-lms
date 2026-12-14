@@ -187,6 +187,7 @@ def organizations(db: Session, user_id: int, rows: list[dict] | None = None) -> 
     # CN-11: Life2Launch is always there for a learner, even one with no organization.
     listed = [*member_of, *helping, *([int(platform.id)] if platform and not staff_somewhere else [])]  # type: ignore[arg-type]
     out = []
+    created = False
     for org_id in dict.fromkeys(listed):
         summary = org_summary(db, org_id)
         if not summary:
@@ -197,9 +198,13 @@ def organizations(db: Session, user_id: int, rows: list[dict] | None = None) -> 
         inbox = school_chats.find(db, org_id, user_id) if learner_here and roles.org_role(db, org_id, user_id) not in roles.STAFF_ROLES else None
         if learner_here and not inbox and roles.org_role(db, org_id, user_id) == "learner":
             inbox = school_chats.school_chat(db, org_id, user_id)
+            created = True
         fallback = "Helping on a plan" if not learner_here else "Ask us anything" if platform and org_id == platform.id else ""
         line = " · ".join(part for part in (f"{plans} plan{'' if plans == 1 else 's'}" if plans else None, f"{new} new" if new else None) if part)
         out.append({**summary, "plans": plans, "unread": new, "line": line or fallback, "inbox_uuid": inbox.conversation_uuid if inbox else None, "helping": not learner_here})
+    if created:
+        # A read that makes the learner's inbox keeps it, so the id it hands out opens (FEED-774).
+        db.commit()
     return out
 
 

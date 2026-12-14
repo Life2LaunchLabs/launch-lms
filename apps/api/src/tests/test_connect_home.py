@@ -130,6 +130,20 @@ def test_cn13_an_organization_shows_its_details_and_the_learners_threads_with_it
         assert _denied(home.organization, db, _user(STRANGER), "org_1") == 404
 
 
+def test_cn13_a_new_learners_inbox_id_opens_and_stays_the_same():
+    """FEED-774: right after joining, the inbox id the home and the organization's page hand out is kept, so it opens."""
+    with _session() as db:
+        _plan(db)
+        assert school_chats.find(db, 1, LEARNER) is None
+        studio = next(org for org in home.home(db, _user(LEARNER))["organizations"] if org["slug"] == "studio")
+        db.rollback()  # a GET never commits on its own
+        page = home.organization(db, _user(LEARNER), "org_1")
+        db.rollback()
+        assert studio["inbox_uuid"] and page["org"]["inbox_uuid"] == studio["inbox_uuid"]
+        assert school_chats.find(db, 1, LEARNER).conversation_uuid == studio["inbox_uuid"]
+        assert chats.get_chat(db, _user(LEARNER), studio["inbox_uuid"])
+
+
 def test_cn14_a_person_shows_who_they_are_and_shared_threads_but_no_private_chat_or_access():
     with _session() as db:
         _, uuid = _setup(db)
