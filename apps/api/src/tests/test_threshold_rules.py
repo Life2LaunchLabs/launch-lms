@@ -207,3 +207,23 @@ def test_tr18_a_person_the_learner_shares_phases_with_reads_it_and_cannot_change
         # Writes always go to the signed-in person's own plan, so Sam can't change the learner's threshold.
         assert sam.post("/life/plan/thresholds/senior/check-ins", json={"mood": "okay"}).status_code == 404
         assert len(th.get(db, _user(LEARNER), "senior")["check_ins"]) == 1
+
+
+def test_dev362_a_person_the_learner_shares_phases_with_never_reads_the_learners_threshold_goal_names():
+    """TR-18 safety rule: sharing phases doesn't let the parent read the learner's goals, so the read-only threshold
+    carries no goal name or progress for them to show (the web leaves those rows out)."""
+    with _session() as db:
+        me = _user(LEARNER)
+        db.add(Goal(id=53, goal_uuid="goal_private", subject_user_id=LEARNER, owner_user_id=LEARNER, title="Finish my FAFSA"))
+        db.commit()
+        th.choose(db, me, "senior", th.ChoiceBody(choice="job"))
+        th.add_goal(db, me, "senior", th.GoalBody(goal_uuid="goal_private", option="trades"))
+        _share_phases(db)
+        shared = _api(db, OTHER).get("/life/shared/user_2/thresholds/senior")
+        assert shared.status_code == 200 and shared.json()["choice"] == "job"
+        assert "Finish my FAFSA" not in shared.text
+        assert all(set(g) <= {"goal_uuid", "option", "flagged"} for g in shared.json()["goals"])
+        # Nor does the parent's own goals route open the learner's goal.
+        from src.services.goals import goals as goal_service
+        with pytest.raises(HTTPException):
+            goal_service.get_goal(db, _user(OTHER), "goal_private")
