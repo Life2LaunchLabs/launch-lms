@@ -121,8 +121,8 @@ export function ExecutionSection({ goals, before, waiting, toFill, choiceTitle, 
     <SectionHeader section="execution" onExplain={onExplain} onAdd={readOnly ? undefined : onAdd} addLabel={tr('plans.threshold.add_goal', 'Add a goal')} />
     <p className="text-xs font-semibold text-muted-foreground">{before ? tr('plans.threshold.goals_before', 'Goals to finish before {{when}}', { when: before }) : tr('plans.threshold.goals_before_move', 'Goals to finish before the move')}</p>
     {goals.length ? <div className="grid">
-      {goals.map((g) => <GoalEntryRow key={g.goal_uuid} title={g.title} done={g.done} total={g.total} flag={g.flagged ? tr('plans.threshold.flagged', 'Added for another option. Does it still fit?') : null} onOpen={() => onOpenGoal(g.goal_uuid)} />)}
-    </div> : <p className="text-[13px] leading-snug text-muted-foreground">{tr('plans.threshold.no_goals', 'What do you need to get done before the move? Add a goal, or start from a suggestion.')}</p>}
+      {goals.map((g) => <GoalEntryRow key={g.goal_uuid} title={g.title} done={g.done} total={g.total} flag={g.flagged ? tr('plans.threshold.flagged', 'Added for another option. Does it still fit?') : null} onOpen={readOnly ? undefined : () => onOpenGoal(g.goal_uuid)} />)}
+    </div> : <p className="text-[13px] leading-snug text-muted-foreground">{readOnly ? tr('plans.threshold.no_goals_shared', 'No goals to show.') : tr('plans.threshold.no_goals', 'What do you need to get done before the move? Add a goal, or start from a suggestion.')}</p>}
     {nextLines.length && nextHref && !readOnly ? <Link href={nextHref} className="flex items-center gap-2 pt-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
       <span className="min-w-0 flex-1">{nextLines.join(' · ')}</span><CaretRight size={18} aria-hidden="true" />
     </Link> : null}

@@ -91,6 +91,16 @@ export function shortDay(iso: string, today = new Date()): string {
 export const allGoalsDone = (goals: { done: number; total: number }[]) => goals.length > 0 && goals.every((g) => g.total > 0 && g.done >= g.total)
 
 /**
+ * TR-12, TR-18: the threshold's goal rows. A goal the viewer can't read (a parent's read-only view has no goal names)
+ * is left out, never shown as a row without a name.
+ */
+export function goalViews(entries: { goal_uuid: string; flagged: boolean }[], goals: GoalSummary[]) {
+  const byUuid = new Map(goals.map((g) => [g.goal_uuid, g]))
+  return entries.flatMap((e) => { const g = byUuid.get(e.goal_uuid)
+    return g?.title ? [{ goal_uuid: e.goal_uuid, title: g.title, done: g.progress?.done || 0, total: g.progress?.total || 0, flagged: e.flagged }] : [] })
+}
+
+/**
  * TR-12: the goals Add a goal offers under "Goals you already have": every open goal the phase page shows for this
  * phase, including a goal filed in no phase (it follows the phase the learner is in), less those already in the threshold.
  */

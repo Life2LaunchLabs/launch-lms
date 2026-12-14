@@ -22,7 +22,7 @@ import type { GoalSummary } from '@services/goals/types'
 import { lifeApi, lifeUrl, type LifeDoc, type Phase } from '@services/life/life'
 import { thresholdApi, thresholdKey, type Threshold } from '@services/life/thresholds'
 import { tr } from '@/lib/tr'
-import { allGoalsDone, changesText, goalIdeas, pickableGoals, timeToGo, unlockLine } from './thresholdModel'
+import { allGoalsDone, changesText, goalIdeas, goalViews, pickableGoals, timeToGo, unlockLine } from './thresholdModel'
 import { AnalysisSection, CommunicationSection, ExecutionSection, LookingBack, SynthesisSection, ValuingSection, type OptionView } from './ThresholdSections'
 import { Celebration, CheckInSheet, CheckInView, GoalSheet, LookBackSheet, OptionSheet, QuestionSheet, type AttachChoice } from './ThresholdSheets'
 
@@ -106,8 +106,7 @@ export default function ThresholdPage({ orgslug, phaseId, of }: { orgslug: strin
   const choice = options.find((o) => o.id === t.choice) || null
   const backup = options.find((o) => o.id === t.backup) || null
   const choicePhase = byId(t.choice)
-  const summaries = new Map(goals.map((g) => [g.goal_uuid, g]))
-  const thGoals = t.goals.map((g) => { const s = summaries.get(g.goal_uuid); return { goal_uuid: g.goal_uuid, title: s?.title || '', done: s?.progress.done || 0, total: s?.progress.total || 0, flagged: g.flagged } }).filter((g) => readOnly || g.title)
+  const thGoals = goalViews(t.goals, goals)
   const done = allGoalsDone(thGoals)
   const backHref = params.get('from') === 'map' ? routePaths.org.planMap(phaseId) : of ? routePaths.org.sharedPlan(of) : routePaths.org.phase(phaseId)
   const mapHref = getUriWithOrg(orgslug, routePaths.org.planMap(phaseId))

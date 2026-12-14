@@ -40,7 +40,13 @@ describe('D-36 check-in tracker', () => {
   })
 
   test('with no check-ins it says how to start', () => {
-    expect(text(renderToStaticMarkup(<CheckInTracker checkIns={[]} />))).toContain('Check in to start')
+    expect(text(renderToStaticMarkup(<CheckInTracker checkIns={[]} onCheckIn={() => {}} />))).toContain('Check in to start')
+  })
+
+  test('without a way to check in (read-only) there is no Check in button and no ask to check in', () => {
+    const html = renderToStaticMarkup(<CheckInTracker checkIns={[]} />)
+    expect(html.includes('<button')).toBe(false)
+    expect(text(html)).toBe('No check-ins yet.')
   })
 })
 

@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Threshold } from '@services/life/thresholds'
-import { CommunicationSection } from '../ThresholdSections'
+import { AnalysisSection, CommunicationSection, ExecutionSection } from '../ThresholdSections'
+import { goalViews } from '../thresholdModel'
+import type { GoalSummary } from '@services/goals/types'
 import { CelebrationAction } from '../ThresholdSheets'
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -28,5 +30,34 @@ describe('TR-14 the celebration has a readable way on to the laid-out threshold'
     expect(html).toContain('bg-white')
     expect(html).toContain('text-[#10191e]')
     expect(text(html)).toBe('See my threshold')
+  })
+})
+
+describe('DEV-362 the read-only threshold has nothing that looks tappable and does nothing', () => {
+  const shared = { check_ins: [], questions: [{ id: 'q1', text: 'How much is rent?', answer: null }], from_phase: [], suggested: [] } as unknown as Threshold
+
+  test('Communication offers Check in only to the owner', () => {
+    expect(text(renderToStaticMarkup(<CommunicationSection t={shared} onExplain={noop} onCheckIn={noop} onOpenCheckIn={noop} />))).toContain('Check in')
+    expect(text(renderToStaticMarkup(<CommunicationSection t={shared} readOnly onExplain={noop} onCheckIn={noop} onOpenCheckIn={noop} />))).not.toContain('Check in')
+  })
+
+  test('question and goal rows are plain rows, not buttons, in the read-only view', () => {
+    const owner = renderToStaticMarkup(<AnalysisSection t={shared} onExplain={noop} onAdd={noop} onOpenQuestion={noop} onFillPhase={noop} onAddSuggested={noop} phaseTitle="Senior year" />)
+    const viewer = renderToStaticMarkup(<AnalysisSection t={shared} readOnly onExplain={noop} onAdd={noop} onOpenQuestion={noop} onFillPhase={noop} onAddSuggested={noop} phaseTitle="Senior year" />)
+    expect(owner).toContain('<button type="button" data-th=""')
+    expect(viewer).toContain('How much is rent?')
+    expect(viewer.includes('<button type="button" data-th=""')).toBe(false)
+    const goal = { goal_uuid: 'g', title: 'Finish my FAFSA', done: 0, total: 2, flagged: false }
+    const goals = renderToStaticMarkup(<ExecutionSection goals={[goal]} before="Jun 2027" waiting={0} toFill={0} readOnly onExplain={noop} onAdd={noop} onOpenGoal={noop} />)
+    expect(text(goals)).toContain('Finish my FAFSA')
+    expect(goals.includes('<button type="button" data-th=""')).toBe(false)
+  })
+
+  test('a goal the viewer can’t read is left out, never a row without a name', () => {
+    const entries = [{ goal_uuid: 'mine', flagged: false }, { goal_uuid: 'hidden', flagged: true }]
+    const summaries = [{ goal_uuid: 'mine', title: 'Finish my FAFSA', progress: { done: 1, total: 2 } }] as unknown as GoalSummary[]
+    expect(goalViews(entries, summaries)).toEqual([{ goal_uuid: 'mine', title: 'Finish my FAFSA', done: 1, total: 2, flagged: false }])
+    expect(goalViews(entries, [])).toEqual([])
+    expect(text(renderToStaticMarkup(<ExecutionSection goals={[]} before="" waiting={0} toFill={0} readOnly onExplain={noop} onAdd={noop} onOpenGoal={noop} />))).toContain('No goals to show.')
   })
 })
