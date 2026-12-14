@@ -106,3 +106,19 @@ describe('UT-80: no raised edge, blue cover or sparkle left', () => {
     expect(read('../../../Goals/steps/complete.tsx')).not.toContain('Sparkles')
   })
 })
+
+// DEV-361: every line on the goal page that talks about Coach shows Coach's acorn face, never the sparkle.
+describe('DEV-361: the goal page’s Coach lines use the acorn, not the sparkle', () => {
+  test('"Coach is working with you" shows the acorn face on a learner’s own goal and on any other goal', () => {
+    for (const file of ['../../../Goals/learner/OwnGoalHeader.tsx', '../../../Goals/learner/GoalHeaderActions.tsx']) {
+      const source = read(file)
+      expect(source).toContain('<CoachFace')
+      expect(/<Sparkles?\b/.test(source)).toBe(false)
+    }
+  })
+  test('"Ideas for this goal · tap to add" shows the acorn face', () => {
+    const source = read('../../../Goals/learner/OwnGoalChecklist.tsx')
+    expect(source).toContain('<CoachFace')
+    expect(/<Sparkles?\b/.test(source)).toBe(false)
+  })
+})

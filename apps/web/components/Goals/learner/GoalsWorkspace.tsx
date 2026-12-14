@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import useSWR, { preload, useSWRConfig } from 'swr'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import { useHub } from '@components/Hub/HubContext'
+import { useCoachTips } from '@components/Hub/tips/CoachTips'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
 import GoalSwitcher from './GoalSwitcher'
@@ -140,6 +141,10 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
 
   // A goal finished since the learner last looked greets them with its story, once.
   const storyDue = Boolean(detail && detail.goal_uuid === selectedUuid && viewerUserId !== undefined && detail.subject?.id === viewerUserId && home?.celebrations?.includes(detail.goal_uuid))
+  // Coach's "This is your goal" tip is for the goal's own learner only, never a parent or helper on their team (DEV-360).
+  const markMine = useCoachTips()?.markMine
+  const mineOpen = Boolean(detail && detail.goal_uuid === selectedUuid && viewerUserId !== undefined && detail.subject?.id === viewerUserId)
+  React.useEffect(() => { markMine?.(mineOpen) }, [markMine, mineOpen])
   React.useEffect(() => {
     if (storyDue) router.replace(getUriWithOrg(orgslug, `/plans/${encodeURIComponent(selectedUuid)}/story`))
   }, [storyDue, selectedUuid, orgslug, router])

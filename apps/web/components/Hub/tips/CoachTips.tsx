@@ -31,6 +31,8 @@ type CoachTipsValue = {
   dismiss: (key: string) => void // eslint-disable-line no-unused-vars
   /** A tip from Coach's spot is waiting: the spot shows it (CH-22). */
   spotTip: boolean
+  /** The page says what it shows is the viewer's own (their goal), so its "your …" first-look tip may come (DEV-360). */
+  markMine: (mine: boolean) => void // eslint-disable-line no-unused-vars
 }
 
 const CoachTipsContext = createContext<CoachTipsValue | null>(null)
@@ -89,6 +91,10 @@ export function CoachTipsProvider({ enabled, children }: { enabled: boolean; chi
   const [offered, setOffered] = useState<{ tip: CoachTipOffer; path: string | null } | null>(null)
   const active = offered && (!pageTip(offered.tip) || offered.path === pathname) ? offered.tip : null
   const coachOpen = hub?.state === 'open'
+  // The path whose page said it shows the viewer's own thing; any other page isn't theirs until it says so.
+  const [minePath, setMinePath] = useState<string | null>(null)
+  const markMine = useCallback((mine: boolean) => setMinePath(mine ? pathname : null), [pathname])
+  const mine = minePath !== null && minePath === pathname
 
   // One tip at a time; a page's tip goes away with its page, Coach's own tips (from the spot) stay.
   const offer = useCallback((tip: CoachTipOffer) => setOffered((current) => current && (!pageTip(current.tip) || current.path === pathname) ? current : { tip, path: pathname }), [pathname])
@@ -104,11 +110,11 @@ export function CoachTipsProvider({ enabled, children }: { enabled: boolean; chi
   // The first look at a part of the app brings its tip, once the page has drawn.
   useEffect(() => {
     if (!enabled || !data) return
-    const tip = firstLookTip(pathname)
+    const tip = firstLookTip(pathname, mine)
     if (!tip || dismissed.has(tip.key)) return
     const timer = window.setTimeout(() => offer(tip), 700)
     return () => window.clearTimeout(timer)
-  }, [enabled, data, dismissed, offer, pathname])
+  }, [enabled, data, dismissed, offer, pathname, mine])
 
   // Opening Coach answers a tip from the spot (CH-22): it doesn't come back.
   const spotKey = active && !active.target ? active.key : null
@@ -116,7 +122,7 @@ export function CoachTipsProvider({ enabled, children }: { enabled: boolean; chi
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (coachOpen && spotKey) dismiss(spotKey) }, [coachOpen, spotKey, dismiss])
 
-  const value = useMemo(() => ({ offer, dismiss, spotTip: Boolean(shown && !shown.target) }), [offer, dismiss, shown])
+  const value = useMemo(() => ({ offer, dismiss, markMine, spotTip: Boolean(shown && !shown.target) }), [offer, dismiss, markMine, shown])
   return <CoachTipsContext.Provider value={value}>
     {children}
     {shown ? <FloatingTip tip={shown} onDismiss={() => dismiss(shown.key)} onMore={() => { dismiss(shown.key); hub?.open({ prompt: shown.more || shown.text }) }} /> : null}

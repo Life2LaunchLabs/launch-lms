@@ -6,7 +6,7 @@ import type { CoachTipOffer } from './CoachTips'
  * tip pointing at the thing it's about. Which tips exist is still open with Product; add one here with its page,
  * its target (the first selector found wins) and what Tell me more asks Coach.
  */
-const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'key'> }[] = [
+const FIRST_LOOK: { key: string; path: RegExp; mineOnly?: boolean; tip: () => Omit<CoachTipOffer, 'key'> }[] = [
   {
     key: 'first-look.phase',
     path: /\/plans\/phase\/[^/]+\/?$/,
@@ -19,6 +19,8 @@ const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'k
   {
     key: 'first-look.goal',
     path: /\/plans\/(?!phase\/|shared\/)[^/]+\/?$/,
+    // Only the goal's own learner: a parent, helper or staff member opening it isn't told it's theirs (DEV-360).
+    mineOnly: true,
     tip: () => ({
       text: tr('coach.tips.goal', 'This is your goal, one step at a time. Start with the step that’s up next.'),
       more: tr('coach.tips.goal_more', 'How does a goal work, and where should I start?'),
@@ -47,9 +49,13 @@ const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'k
   },
 ]
 
-/** The first-look tip for a page, if it has one. */
-export function firstLookTip(pathname: string | null | undefined): CoachTipOffer | null {
+/**
+ * The first-look tip for a page, if it has one. A tip about the viewer's own thing (their goal) waits until the page
+ * says it is theirs: `mine` is the page's word for this path, and without it that tip doesn't come (DEV-360).
+ */
+export function firstLookTip(pathname: string | null | undefined, mine = false): CoachTipOffer | null {
   if (!pathname) return null
   const match = FIRST_LOOK.find((item) => item.path.test(pathname))
-  return match ? { key: match.key, ...match.tip() } : null
+  if (!match || (match.mineOnly && !mine)) return null
+  return { key: match.key, ...match.tip() }
 }
