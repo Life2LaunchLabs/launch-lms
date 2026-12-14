@@ -1,5 +1,5 @@
 import type { LifeDoc } from '@services/life/life'
-import { endOf, normalize, whenOf, ym } from '../phases/graph'
+import { lastMonthOf, normalize, whenOf, ym } from '../phases/graph'
 
 import { tr, trLocale } from '@/lib/tr'
 // Goals live in the phases of the learner's life plan. A goal filed in no phase belongs to the
@@ -14,7 +14,7 @@ export type PhaseTime = { phase: NonNullable<LifeDoc['phases']>[number]; index: 
 export function phaseTimes(doc: LifeDoc | null | undefined, today = new Date()): PhaseTime[] {
   if (!doc?.phases?.length || !doc.start) return []
   const map = normalize(doc)
-  return map.phases.filter((phase) => !phase.pass).map((phase, index) => ({ phase, index, when: whenOf(map, phase, today), starts: phase.starts!, ends: ym(endOf(map, phase) - 1) }))
+  return map.phases.filter((phase) => !phase.pass).map((phase, index) => ({ phase, index, when: whenOf(map, phase, today), starts: phase.starts!, ends: ym(lastMonthOf(map, phase)) }))
 }
 
 /** Where goals without a phase go: the phase now, or the first one still to come. */
