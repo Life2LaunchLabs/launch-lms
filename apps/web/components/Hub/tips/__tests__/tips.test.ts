@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { placeTip } from '../CoachTips'
-import { firstLookTip } from '../firstLookTips'
+import { firstLookTip, goalFirstLookTip } from '../firstLookTips'
 import { coachFace } from '../../library/coachFaces'
 
 const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
@@ -26,6 +26,13 @@ describe('CH-23: the first look at a part of the app offers one tip about it', (
     const tip = firstLookTip('/plans/g1')
     expect(tip?.target).toBe(undefined)
     expect(tip?.atSpot).toBe(true)
+  })
+  // FEED-772: a parent on a learner's team (or staff) opening the learner's goal is never told it's their goal.
+  test('the goal page tip is only for the goal’s own learner', () => {
+    expect(firstLookTip('/plans/g1')?.byPage).toBe(true)
+    expect(goalFirstLookTip('/plans/g1', true)?.key).toBe('first-look.goal')
+    expect(goalFirstLookTip('/plans/g1', false)).toBe(null)
+    expect(goalFirstLookTip('/portfolio', true)).toBe(null)
   })
 })
 

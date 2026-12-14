@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import useSWR, { preload, useSWRConfig } from 'swr'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import { useHub } from '@components/Hub/HubContext'
+import { useCoachTips } from '@components/Hub/tips/CoachTips'
+import { goalFirstLookTip } from '@components/Hub/tips/firstLookTips'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import GeneralWrapperStyled from '@components/Objects/StyledElements/Wrappers/GeneralWrapper'
 import GoalSwitcher from './GoalSwitcher'
@@ -143,6 +145,16 @@ export default function GoalsWorkspace({ orgslug, initialGoalUuid }: { orgslug: 
   React.useEffect(() => {
     if (storyDue) router.replace(getUriWithOrg(orgslug, `/plans/${encodeURIComponent(selectedUuid)}/story`))
   }, [storyDue, selectedUuid, orgslug, router])
+
+  // The goal's first-look tip (CH-23) is the learner's own: a team member or staff opening it gets none (FEED-772).
+  const offerTip = useCoachTips()?.offer
+  const theirOwnGoal = Boolean(detail && detail.goal_uuid === selectedUuid && viewerUserId !== undefined && detail.subject?.id === viewerUserId)
+  React.useEffect(() => {
+    const tip = goalFirstLookTip(pathname, theirOwnGoal)
+    if (!tip || !offerTip) return
+    const timer = window.setTimeout(() => offerTip(tip), 700)
+    return () => window.clearTimeout(timer)
+  }, [pathname, theirOwnGoal, offerTip])
   const choose = (goal: GoalSummary | Goal) => {
     const assignment = (goal as GoalSummary).assignment_uuid
     if ((goal as GoalSummary).target_kind === 'group' && assignment) { router.push(getUriWithOrg(orgslug, `/plans/groups/${assignment}`)); return }

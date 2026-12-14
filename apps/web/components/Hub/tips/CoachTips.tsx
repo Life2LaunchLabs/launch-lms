@@ -105,7 +105,7 @@ export function CoachTipsProvider({ enabled, children }: { enabled: boolean; chi
   useEffect(() => {
     if (!enabled || !data) return
     const tip = firstLookTip(pathname)
-    if (!tip || dismissed.has(tip.key)) return
+    if (!tip || tip.byPage || dismissed.has(tip.key)) return
     const timer = window.setTimeout(() => offer(tip), 700)
     return () => window.clearTimeout(timer)
   }, [enabled, data, dismissed, offer, pathname])
