@@ -10,6 +10,7 @@ import { Sheet } from '@components/Plans/threshold/ThresholdSheets'
 import { LIVING } from '@components/Goals/phases/setup'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/tr'
+import { fillLead } from './compareModel'
 
 const MAX_VALUES = 6
 
@@ -78,10 +79,12 @@ export function NoteSheet({ open, option, note, prompt, choices, onPick, onClose
  * TR-22: fill in what an option is missing, from the comparison. Where they'd live is picked here and what it takes
  * to get in is typed here; both are saved for that option. The rest opens the option's phase page.
  */
-export function FillSheet({ open, kind, option, current, livingNow, onClose, onSave }: {
+export function FillSheet({ open, kind, option, isGap, current, livingNow, onClose, onSave }: {
   open: boolean
   kind: 'living' | 'getting_in'
   option: string
+  /** Another option has this and this one doesn't (TR-22); only then does the lead say so. */
+  isGap: boolean
   current: string
   /** Where the learner lives now, marked "same as now". */
   livingNow?: string | null
@@ -91,7 +94,7 @@ export function FillSheet({ open, kind, option, current, livingNow, onClose, onS
   const [value, setValue] = React.useState(current)
   const [busy, setBusy] = React.useState(false)
   React.useEffect(() => { if (open) setValue(current) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-  const lead = tr('plans.compare.fill_lead', 'In {{option}}. Your other options have this, so filling it in keeps the comparison fair.', { option })
+  const lead = fillLead(option, isGap)
   const save = async () => { setBusy(true); try { await onSave(value) } finally { setBusy(false) } }
   return <Sheet open={open} onClose={onClose} title={kind === 'living' ? tr('plans.compare.gap.living', 'Where you’d live') : tr('plans.compare.gap.getting_in', 'What it takes to get in')} lead={lead}>
     {kind === 'living'

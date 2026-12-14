@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Phase } from '@services/life/life'
-import { careerPathway, changesByOption, gapsOf, nextFit, ranked, skillsLine } from '../compareModel'
+import { careerPathway, changesByOption, fillLead, gapsOf, nextFit, ranked, skillsLine } from '../compareModel'
 
 const ph = (id: string, extra: Partial<Phase> = {}): Phase => ({ id, title: id, kind: 'other', months: 12, lines: [], ...extra })
 const senior = ph('senior', { living: 'family', activities: [{ kind: 'learning', level: 'hs' }] })
@@ -24,6 +24,18 @@ describe('PL-14 comparison', () => {
     expect(gaps[2]).toEqual(['activities', 'living', 'dates', 'budget', 'getting_in'])
     // Nothing is a gap when no option has it.
     expect(gapsOf([college, ph('x', { living: 'own', activities: [{ kind: 'gap' }] })], {})).toEqual([[], []])
+  })
+
+  test('TR-22 the fill-in sheet says other options have it only when one really does', () => {
+    const a = ph('a', { activities: [{ kind: 'learning', level: 'cc' }] })
+    const b = ph('b', { activities: [{ kind: 'learning', level: 'cc' }] })
+    // Neither option has anything under Getting in: no gap, a plain prompt.
+    expect(gapsOf([a, b], {})[0]).not.toContain('getting_in')
+    expect(fillLead('Trade program', false)).toBe('In Trade program.')
+    expect(fillLead('Trade program', false).includes('other options')).toBe(false)
+    // Option b has something there: option a's sheet names the gap.
+    expect(gapsOf([a, b], { b: 'Apply by March' })[0]).toContain('getting_in')
+    expect(fillLead('Trade program', true)).toContain('Your other options have this')
   })
 
   test('TR-21 skills are suggested only from the learner pathway and the work the option leads to', () => {
