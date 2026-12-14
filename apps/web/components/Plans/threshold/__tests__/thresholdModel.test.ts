@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Phase } from '@services/life/life'
 import type { Threshold } from '@services/life/thresholds'
-import { allGoalsDone, changesText, goalIdeas, ordinal, timeToGo, unlockLine } from '../thresholdModel'
+import { allGoalsDone, changesText, goalIdeas, ordinal, pickableGoals, timeToGo, unlockLine } from '../thresholdModel'
 
 const phase = (p: Partial<Phase>): Phase => ({ id: 'x', title: 'X', kind: 'other', months: 12, lines: [], ...p })
 const senior = phase({ id: 'senior', title: 'Senior year', living: 'family', place: 'city:OR:portland', activities: [{ kind: 'learning', level: 'hs', school: 'Lincoln High' }] })
@@ -54,4 +54,19 @@ describe('TR-14 the celebration comes only when every threshold goal is done', (
 
 test('ordinals for ranks', () => {
   expect([1, 2, 3, 4, 11, 22].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '22nd'])
+})
+
+describe('TR-12 Add a goal offers every goal the phase page shows', () => {
+  const doc: any = { version: 1, start: '2026-09', phases: [
+    { id: 'senior', title: 'Senior year', months: 12, goals: ['g_filed'] },
+    { id: 'after', title: 'Trade program', months: 12, goals: ['g_later'] },
+  ] }
+  const now = new Date(2026, 11, 14)
+  const g = (goal_uuid: string, extra: Record<string, unknown> = {}) => ({ goal_uuid, title: goal_uuid, status: 'active', is_subject: true, ...extra }) as any
+  test('a goal in no phase follows the phase the learner is in and can be picked', () => {
+    const goals = [g('g_fafsa'), g('g_filed'), g('g_later'), g('g_done', { status: 'finished' }), g('g_in'), g('g_group', { target_kind: 'group' }), g('g_unnamed', { unnamed: true })]
+    expect(pickableGoals(doc, 'senior', goals, new Set(['g_in']), now).map((x) => x.goal_uuid)).toEqual(['g_fafsa', 'g_filed'])
+    // A goal in no phase belongs to the current phase only, not a later one.
+    expect(pickableGoals(doc, 'after', goals, new Set(), now).map((x) => x.goal_uuid)).toEqual(['g_later'])
+  })
 })
