@@ -151,6 +151,7 @@ export default function OptionsCompare({ doc, phaseId, options: unranked, orgslu
       onPick={(id) => setSheet((s) => (s?.kind === 'note' ? { ...s, option: id } : s))} onClose={() => setSheet(null)}
       onSave={async (text) => { if (!noteOption) return; await act(() => thresholdApi.note(phaseId, noteOption.id, text, token)); setSheet(null) }} />
     <FillSheet open={!!fillOption} kind={sheet?.kind === 'fill' ? sheet.gap : 'living'} option={fillOption?.title || ''} livingNow={current.living}
+      isGap={!!fillOption && sheet?.kind === 'fill' && has(fillOption, sheet.gap)}
       current={fillOption ? (sheet?.kind === 'fill' && sheet.gap === 'living' ? fillOption.living || '' : gettingIn[fillOption.id] || '') : ''} onClose={() => setSheet(null)}
       onSave={async (value) => { if (!fillOption || sheet?.kind !== 'fill') return
         if (sheet.gap === 'living') await onLiving(fillOption.id, value)
