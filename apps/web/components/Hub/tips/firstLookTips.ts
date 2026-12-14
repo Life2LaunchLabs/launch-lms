@@ -6,7 +6,7 @@ import type { CoachTipOffer } from './CoachTips'
  * tip pointing at the thing it's about. Which tips exist is still open with Product; add one here with its page,
  * its target (the first selector found wins) and what Tell me more asks Coach.
  */
-const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'key'> }[] = [
+const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'key'> & { byPage?: boolean } }[] = [
   {
     key: 'first-look.phase',
     path: /\/plans\/phase\/[^/]+\/?$/,
@@ -25,6 +25,8 @@ const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'k
       // From Coach's spot (the edge peek on a computer, the Coach button on a phone), so it never sits over the
       // goal header's ⋯ / switcher (DEV-356).
       atSpot: true,
+      // Only the goal's learner gets it, so the goal page offers it once it knows whose goal it is (FEED-772).
+      byPage: true,
     }),
   },
   {
@@ -47,9 +49,16 @@ const FIRST_LOOK: { key: string; path: RegExp; tip: () => Omit<CoachTipOffer, 'k
   },
 ]
 
-/** The first-look tip for a page, if it has one. */
-export function firstLookTip(pathname: string | null | undefined): CoachTipOffer | null {
+/** The first-look tip for a page, if it has one. `byPage` tips are offered by their page, not on arrival. */
+export function firstLookTip(pathname: string | null | undefined): (CoachTipOffer & { byPage?: boolean }) | null {
   if (!pathname) return null
   const match = FIRST_LOOK.find((item) => item.path.test(pathname))
   return match ? { key: match.key, ...match.tip() } : null
+}
+
+/** The goal page's first-look tip: only for the goal's own learner, never a team member or staff (FEED-772). */
+export function goalFirstLookTip(pathname: string | null | undefined, theirOwnGoal: boolean): CoachTipOffer | null {
+  const tip = theirOwnGoal ? firstLookTip(pathname) : null
+  if (!tip || tip.key !== 'first-look.goal') return null
+  return tip
 }
