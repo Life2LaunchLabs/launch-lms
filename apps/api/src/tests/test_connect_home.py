@@ -130,6 +130,21 @@ def test_cn13_an_organization_shows_its_details_and_the_learners_threads_with_it
         assert _denied(home.organization, db, _user(STRANGER), "org_1") == 404
 
 
+def test_cn13_a_new_learners_school_inbox_keeps_one_id_across_reads_and_opens():
+    """DEV-359: right after joining, the inbox Connect shows is kept, so every read gives the same id and Ask opens it."""
+    with _session() as db:
+        _plan(db)
+        db.commit()
+        assert school_chats.find(db, 1, LEARNER) is None
+        first = next(org for org in home.home(db, _user(LEARNER))["organizations"] if org["slug"] == "studio")["inbox_uuid"]
+        db.rollback()  # a read request ends without a commit of its own
+        page = home.organization(db, _user(LEARNER), "org_1")["org"]["inbox_uuid"]
+        db.rollback()
+        again = next(org for org in home.home(db, _user(LEARNER))["organizations"] if org["slug"] == "studio")["inbox_uuid"]
+        assert first and first == page == again
+        assert chats.get_chat(db, _user(LEARNER), first)  # opening it no longer 404s
+
+
 def test_cn14_a_person_shows_who_they_are_and_shared_threads_but_no_private_chat_or_access():
     with _session() as db:
         _, uuid = _setup(db)
