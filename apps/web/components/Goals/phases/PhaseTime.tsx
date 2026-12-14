@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import type { LifeDoc, Phase } from '@services/life/life'
 import { MonthPicker } from './PhasePickers'
-import { below, byId, endOf, lenOf, mi, monthText, parents, wayOf, ym } from './graph'
+import { below, byId, lastMonthOf, lenOf, mi, monthText, parents, wayOf, ym } from './graph'
 
 import { tr } from '@/lib/tr'
 
@@ -20,15 +20,15 @@ export function lengthText(months: number): string {
 
 /** A phase's dates on a card: "Sep 2027 – Jun 2028", or when it starts and a nudge when its length isn't picked. */
 export function spanText(doc: LifeDoc, p: Phase): string {
-  return p.undated ? tr('goals.phase_time.from_how_long', 'From {{month}} · how long?', { month: monthText(p.starts!) }) : `${monthText(p.starts!)} – ${monthText(endOf(doc, p))}`
+  return p.undated ? tr('goals.phase_time.from_how_long', 'From {{month}} · how long?', { month: monthText(p.starts!) }) : `${monthText(p.starts!)} – ${monthText(lastMonthOf(doc, p))}`
 }
 
 const LENGTHS = [6, 12, 24, 48]
 
-/** Quick lengths, then the month it ends. */
+/** Quick lengths, then the month it ends: the last month inside it, as everywhere else. */
 export function LengthPicker({ start, months, picked, disabled, onPick }: { start: number; months: number; picked: boolean; disabled?: boolean; onPick: (months: number) => void }) {
   useTranslation()
-  const end = start + Math.max(1, months)
+  const end = start + Math.max(1, months) - 1
   return <div className="grid gap-3">
     <div className="flex flex-wrap gap-1.5">
       {LENGTHS.map((m) => <button key={m} type="button" disabled={disabled} aria-pressed={picked && months === m} onClick={() => onPick(m)}
@@ -37,7 +37,7 @@ export function LengthPicker({ start, months, picked, disabled, onPick }: { star
     <div className="grid gap-1">
       <span className="text-sm font-bold text-muted-foreground">{tr('goals.phase_time.ends', 'Ends')}</span>
       {disabled ? <span className="font-extrabold">{monthText(end)}</span>
-        : <MonthPicker value={ym(end)} onChange={(v) => { const m = mi(v) - start; if (m >= 1) onPick(m) }} />}
+        : <MonthPicker value={ym(end)} onChange={(v) => { const m = mi(v) - start + 1; if (m >= 1) onPick(m) }} />}
     </div>
   </div>
 }
@@ -59,7 +59,7 @@ export function TimeEditor({ doc, phase, fixed, onLength, onStart }: { doc: Life
       <span className="text-sm font-bold text-muted-foreground">{fixed ? tr('goals.phase_page.started', 'Started') : tr('goals.phase_time.starts', 'Starts')}</span>
       {fixed ? <span className="font-extrabold">{monthText(start)}</span> : <MonthPicker value={phase.starts!} onChange={(v) => onStart(mi(v))} />}
       {!fixed ? <small className="text-xs font-semibold text-muted-foreground">{before
-        ? tr('goals.phase_time.same_month_before_ends', 'The same month {{title}} ends, so changing it changes that too.', { title: before.title })
+        ? tr('goals.phase_time.month_after_before_ends', 'The month after {{title}} ends, so changing it changes that too.', { title: before.title })
         : tr('goals.phase_time.your_plan_starts_here', 'Your plan starts here.')}</small> : null}
     </div>
     <div className="grid gap-1">

@@ -32,6 +32,16 @@ export function gapsOf(options: Phase[], gettingIn: Record<string, string>): Gap
   return options.map((option) => keys.filter((key) => !HAS[key](option, gettingIn) && options.some((other) => other !== option && HAS[key](other, gettingIn))))
 }
 
+/**
+ * TR-22: the fill-in sheet's lead. It says the other options have this only when one really does (a gap);
+ * otherwise it is a plain prompt.
+ */
+export function fillLead(option: string, isGap: boolean): string {
+  return isGap
+    ? tr('plans.compare.fill_lead', 'In {{option}}. Your other options have this, so filling it in keeps the comparison fair.', { option })
+    : tr('plans.compare.fill_lead_plain', 'In {{option}}.', { option })
+}
+
 export const gapLabel = (key: GapKey) => ({
   activities: tr('plans.compare.gap.activities', 'What you’d do'),
   living: tr('plans.compare.gap.living', 'Where you’d live'),

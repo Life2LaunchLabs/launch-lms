@@ -35,7 +35,7 @@ export function ResultPicture({ result, compact = false }: { result: Pick<Portfo
   const template = templateOf(result)
   const data = result.data || {}
   // The pathway profiler's result (C-8): the four pathways as bars, like the interest result's web.
-  if (data.template === 'pathway') return <PathwayBars profiler={PATHWAY_SCALE} scores={data.scores || {}} />
+  if (data.template === 'pathway') return <PathwayBars profiler={PATHWAY_SCALE} scores={data.scores || {}} first={data.pathway} />
   if (!template) return null
   if (template.input === 'scores') {
     const scores = data.scores || {}
