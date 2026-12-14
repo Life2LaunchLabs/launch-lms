@@ -106,3 +106,14 @@ describe('UT-80: no raised edge, blue cover or sparkle left', () => {
     expect(read('../../../Goals/steps/complete.tsx')).not.toContain('Sparkles')
   })
 })
+
+// DEV-361 (FEED-782): the goal page's "Coach is working with you" and "Ideas for this goal" lines use the acorn face too.
+describe('the goal page has no sparkle left on its Coach lines', () => {
+  test('Coach is working with you and Ideas for this goal show the Coach face', () => {
+    for (const file of ['../../../Goals/learner/OwnGoalHeader.tsx', '../../../Goals/learner/OwnGoalChecklist.tsx', '../../../Goals/learner/GoalHeaderActions.tsx']) {
+      const source = read(file)
+      expect(source).toContain('<CoachFace')
+      expect(/<Sparkles? [^>]*\/>\{tr\('goals\.(goal_header_actions\.coach_is_working_with_you|own_goal\.ideas)'/.test(source)).toBe(false)
+    }
+  })
+})

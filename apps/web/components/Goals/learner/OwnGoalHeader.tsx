@@ -4,7 +4,8 @@ import React from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import toast from 'react-hot-toast'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { CalendarBlank, CaretRight, Check, DotsThree, Plus, Sparkle, X } from '@phosphor-icons/react'
+import { CalendarBlank, CaretRight, Check, DotsThree, Plus, X } from '@phosphor-icons/react'
+import { CoachFace } from '@components/Hub/library/CoachFace'
 import { PLAN_HEADER_BUTTON } from '@components/Plans/parts/PlanHeader'
 import { PLAN_PALETTES, planPalette, planVars } from '@components/Goals/planColors'
 import { GoalChatChip, useGoalChat } from '@components/Goals/chat/GoalChat'
@@ -185,7 +186,7 @@ export function GoalOptionsButton({ goal, token, orgslug, color, setColor, onBac
 /** Coach planning with the learner on this goal, with a way to end it (it sat with the chips this header replaces). */
 export function CoachWorking({ onEnd }: { onEnd: () => void }) {
   return <p className="flex min-h-9 items-center gap-1.5 px-1 text-xs font-bold" title={tr('goals.goal_header_actions.coach_s_suggestions_show_on', 'Coach’s suggestions show on the goal; ones you haven’t reviewed stay after the session ends')}>
-    <Sparkle size={14} weight="fill" aria-hidden="true" className="animate-pulse text-[var(--plan-accent)] motion-reduce:animate-none" />{tr('goals.goal_header_actions.coach_is_working_with_you', 'Coach is working with you')}
+    <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true"><CoachFace emote="idle" size={18} /></span>{tr('goals.goal_header_actions.coach_is_working_with_you', 'Coach is working with you')}
     <button type="button" onClick={onEnd} aria-label={tr('goals.goal_header_actions.end_coach_s_session', 'End Coach’s session')} className="ml-1 grid h-7 w-7 place-items-center rounded-lg bg-muted hover:bg-raised"><X size={13} aria-hidden="true" /></button>
   </p>
 }

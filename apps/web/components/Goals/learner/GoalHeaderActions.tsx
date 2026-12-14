@@ -3,6 +3,7 @@
 import React from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { Award, BookOpen, Map, MoreHorizontal, Settings2, Sparkles, UserPlus, X } from 'lucide-react'
+import { CoachFace } from '@components/Hub/library/CoachFace'
 import toast from 'react-hot-toast'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@components/ui/dropdown-menu'
 import { useGoalEditing } from '@components/Goals/edit/GoalEditing'
@@ -91,7 +92,7 @@ export default function GoalHeaderActions({ orgslug, goal, badge, token, onBack,
     <GoalChatChip className={chip} />
     <span className="flex-1" />
     {coachWorking ? <span className={cn('flex min-h-10 items-center gap-1.5 px-1 text-xs font-bold', onPage ? 'text-foreground' : 'text-[var(--plan-deep-ink)]')} title={tr('goals.goal_header_actions.coach_s_suggestions_show_on', 'Coach’s suggestions show on the goal; ones you haven’t reviewed stay after the session ends')}>
-      <Sparkles size={14} aria-hidden="true" className="animate-pulse motion-reduce:animate-none" />{tr('goals.goal_header_actions.coach_is_working_with_you', 'Coach is working with you')}
+      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true"><CoachFace emote="idle" size={18} /></span>{tr('goals.goal_header_actions.coach_is_working_with_you', 'Coach is working with you')}
       {onEndCoach ? <button type="button" onClick={onEndCoach} aria-label={tr('goals.goal_header_actions.end_coach_s_session', 'End Coach’s session')} className={cn('ml-1 flex h-7 w-7 items-center justify-center rounded-lg', onPage ? 'bg-muted hover:bg-raised' : 'bg-black/15 hover:bg-black/25')}><X size={13} aria-hidden="true" /></button> : null}
     </span> : null}
     {onSettings ? <button type="button" onClick={onSettings} aria-label={tr('goals.goal_header_actions.goal_settings', 'Goal settings')} className={chip}><Settings2 size={16} aria-hidden="true" /></button> : null}
