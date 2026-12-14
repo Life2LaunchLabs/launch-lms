@@ -111,6 +111,8 @@ export const parents = (doc: LifeDoc, p: Phase) => (p.after || []).map((id) => b
 export const roots = (doc: LifeDoc) => doc.phases.filter((p) => !p.after?.length).sort((a, b) => starts(a) - starts(b))
 /** When a phase ends: its start plus its length (the month the next one starts). */
 export const endOf = (_doc: LifeDoc, p: Phase) => starts(p) + lenOf(p)
+/** The last month inside a phase, as people say when it ends: Sep 2026 for 10 months ends Jun 2027. */
+export const lastMonthOf = (doc: LifeDoc, p: Phase) => Math.max(starts(p), endOf(doc, p) - 1)
 
 /** The phases right before one, looking through skips (which take no time and show as nothing). */
 export function stepsBefore(doc: LifeDoc, p: Phase, seen = new Set<string>()): Phase[] {
