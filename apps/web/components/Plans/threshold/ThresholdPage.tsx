@@ -22,7 +22,7 @@ import type { GoalSummary } from '@services/goals/types'
 import { lifeApi, lifeUrl, type LifeDoc, type Phase } from '@services/life/life'
 import { thresholdApi, thresholdKey, type Threshold } from '@services/life/thresholds'
 import { tr } from '@/lib/tr'
-import { allGoalsDone, changesText, goalIdeas, timeToGo, unlockLine } from './thresholdModel'
+import { allGoalsDone, changesText, goalIdeas, pickableGoals, timeToGo, unlockLine } from './thresholdModel'
 import { AnalysisSection, CommunicationSection, ExecutionSection, LookingBack, SynthesisSection, ValuingSection, type OptionView } from './ThresholdSections'
 import { Celebration, CheckInSheet, CheckInView, GoalSheet, LookBackSheet, OptionSheet, QuestionSheet, type AttachChoice } from './ThresholdSheets'
 
@@ -118,7 +118,7 @@ export default function ThresholdPage({ orgslug, phaseId, of }: { orgslug: strin
     ? <UnlockControl section={t.next} line={unlockLine(t.next, t, choice?.title)} onUnlock={() => void act(() => thresholdApi.unlock(phaseId, t.next!, token)).then((next) => { if (next && !next.explained.includes(t.next!)) setExplain(t.next!) })} />
     : null
   const inThreshold = new Set(t.goals.map((g) => g.goal_uuid))
-  const phaseGoals = goals.filter((g) => !inThreshold.has(g.goal_uuid) && g.status !== 'finished' && g.status !== 'archived' && (phase.goals || []).includes(g.goal_uuid)).map((g) => ({ goal_uuid: g.goal_uuid, title: g.title }))
+  const phaseGoals = pickableGoals(doc, phase.id, goals, inThreshold)
   const attachable: AttachChoice[] = [
     ...[...(suggestions?.list?.items || []), ...(suggestions?.picks || [])].slice(0, 8).map((r: any) => ({ kind: 'resource' as const, key: r.resource_uuid, title: r.title })),
     ...t.options.flatMap((o) => (byId(o.id)?.activities || []).filter((a) => a.career && a.career_title).map((a) => ({ kind: 'insight' as const, key: `career:${a.career}`, title: tr('plans.threshold.career_facts', '{{job}}: pay and training', { job: a.career_title }) }))),

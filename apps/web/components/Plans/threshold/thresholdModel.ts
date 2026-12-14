@@ -1,4 +1,6 @@
-import type { Phase } from '@services/life/life'
+import type { LifeDoc, Phase } from '@services/life/life'
+import type { GoalSummary } from '@services/goals/types'
+import { phaseOfGoal } from '@components/Goals/learner/phases'
 import type { Threshold } from '@services/life/thresholds'
 import type { ThresholdSection } from '@components/Plans/threshold-parts/sections'
 import { activityText, livingLabel } from '@components/Goals/phases/setup'
@@ -87,3 +89,14 @@ export function shortDay(iso: string, today = new Date()): string {
 
 /** TR-14: every threshold goal is done. */
 export const allGoalsDone = (goals: { done: number; total: number }[]) => goals.length > 0 && goals.every((g) => g.total > 0 && g.done >= g.total)
+
+/**
+ * TR-12: the goals Add a goal offers under "Goals you already have": every open goal the phase page shows for this
+ * phase, including a goal filed in no phase (it follows the phase the learner is in), less those already in the threshold.
+ */
+export function pickableGoals(doc: LifeDoc | null | undefined, phaseId: string, goals: GoalSummary[], inThreshold: Set<string>, today = new Date()): { goal_uuid: string; title: string }[] {
+  return goals
+    .filter((g) => g.is_subject && g.target_kind !== 'group' && !g.unnamed && !['pending', 'draft', 'finished', 'archived'].includes(g.status))
+    .filter((g) => !inThreshold.has(g.goal_uuid) && phaseOfGoal(doc, g.goal_uuid, today) === phaseId)
+    .map((g) => ({ goal_uuid: g.goal_uuid, title: g.title }))
+}
