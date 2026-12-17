@@ -1,29 +1,36 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FlaskConical, Loader2 } from 'lucide-react'
 import { Button } from '@components/ui/button'
-import { demoStartPath, waitForDemo } from '@services/demo/demo'
+import { demoStartPath, waitForDemo, type DemoTokens } from '@services/demo/demo'
 import { sandboxApi } from '@services/coach/sandbox'
+
+// Starting signs the admin's own login out on the demo host, and the page can mount again while the
+// session reloads; one start per page load keeps a second start from running without that login.
+let opening: Promise<DemoTokens> | null = null
+
+function open(agent: string, learner: string | null): Promise<DemoTokens> {
+  if (!agent) return Promise.reject(new Error('Open the sandbox from an agent in Platform › Coach.'))
+  // Try in sandbox already started it from the main site (`started=1`); a direct link starts it here.
+  const started = new URLSearchParams(window.location.search).get('started') === '1'
+  opening ??= (started ? Promise.resolve(null) : sandboxApi.start(agent, learner || undefined)).then(() => waitForDemo(new AbortController().signal))
+  opening.catch(() => { opening = null })
+  return opening
+}
 
 /** Try in sandbox lands here (CO-10 R1): it opens a demo session on the agent and goes straight in, with no picker or setup. */
 export default function SandboxEntry() {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const started = useRef(-1)
 
   useEffect(() => {
-    if (started.current === attempt) return
-    started.current = attempt
     const params = new URLSearchParams(window.location.search)
-    const agent = params.get('agent') || ''
-    const controller = new AbortController()
-    Promise.resolve()
-      .then(() => { if (!agent) throw new Error('Open the sandbox from an agent in Platform › Coach.'); return sandboxApi.start(agent, params.get('learner') || undefined) })
-      .then(() => waitForDemo(controller.signal))
-      .then((tokens) => { if (!controller.signal.aborted) window.location.assign(demoStartPath(tokens)) })
-      .catch((failure) => { if (!controller.signal.aborted) setError((failure as Error).message) })
-    return () => controller.abort()
+    let alive = true
+    open(params.get('agent') || '', params.get('learner'))
+      .then((tokens) => { if (alive) window.location.assign(demoStartPath(tokens)) })
+      .catch((failure) => { if (alive) setError((failure as Error).message) })
+    return () => { alive = false }
   }, [attempt])
 
   return <div className="flex min-h-dvh items-center justify-center bg-background px-4">

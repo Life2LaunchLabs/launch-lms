@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import React from 'react'
 import toast from 'react-hot-toast'
 import useSWR from 'swr'
-import { BookOpen, ChevronRight, Cpu, FlaskConical, Loader2, Pencil, Play, Radio, Smile, Trash2, Wrench } from 'lucide-react'
+import { BookOpen, ChevronRight, Cpu, Loader2, Pencil, Play, Radio, Smile, Trash2, Wrench } from 'lucide-react'
 import { Button } from '@components/ui/button'
-import { sandboxLink } from '@services/coach/sandboxPaths'
+import TrySandboxButton from '@components/CoachSandbox/TrySandboxButton'
 import { Input } from '@components/ui/input'
 import { CoachFace } from '@components/Hub/library/CoachFace'
 import { formatDateTime } from '@components/Admin/Platform/shared'
@@ -91,7 +91,7 @@ export default function CoachAgentPage({ agentUuid }: { agentUuid: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {!data.live ? <Button type="button" onClick={makeLive} disabled={busy !== null || !data.version} title={data.version ? undefined : 'Save a version first'}>{busy === 'live' ? <Loader2 size={15} className="animate-spin" /> : <Radio size={15} />}Make live</Button> : null}
-          <Button asChild variant="outline"><a href={sandboxLink(data.agent_uuid)}><FlaskConical size={15} />Try in sandbox</a></Button>
+          <TrySandboxButton agent={data.agent_uuid} />
           {!data.live ? <Button type="button" variant="ghost" aria-label={`Delete ${data.name}`} onClick={() => void remove()} disabled={busy !== null}><Trash2 size={15} /></Button> : null}
         </div>
       </header>

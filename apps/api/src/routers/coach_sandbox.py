@@ -155,8 +155,9 @@ def _coach_app() -> FastAPI:
 _COACH_APP: FastAPI | None = None
 
 
+@router.api_route("/sandbox/coach", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 @router.api_route("/sandbox/coach/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def sandbox_coach(path: str, request: Request, db: Session = Depends(control_db)):
+async def sandbox_coach(request: Request, path: str = "", db: Session = Depends(control_db)):
     """Agent settings in the sandbox's sidebar (R6), through Platform › Coach's own endpoints."""
     global _COACH_APP
     operator = PublicUser(**sandbox.current(request, db).operator.model_dump())
@@ -166,7 +167,7 @@ async def sandbox_coach(path: str, request: Request, db: Session = Depends(contr
     try:
         headers = {key: value for key, value in request.headers.items() if key.lower() in ("content-type",)}
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=_COACH_APP), base_url="http://coach-sandbox") as client:
-            answer = await client.request(request.method, "/coach/" + path.lstrip("/"), params=dict(request.query_params), content=await request.body(), headers=headers)
+            answer = await client.request(request.method, "/coach" + ("/" + path.strip("/") if path.strip("/") else ""), params=dict(request.query_params), content=await request.body(), headers=headers)
     finally:
         _operator.reset(token)
     return Response(answer.content, status_code=answer.status_code, media_type=answer.headers.get("content-type"))

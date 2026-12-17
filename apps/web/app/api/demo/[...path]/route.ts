@@ -44,7 +44,10 @@ async function proxy(request: NextRequest) {
     if (!upstream.ok) return response
     if (data.visitor_token) response.cookies.set('demo_visitor_cookie', data.visitor_token, { ...options, maxAge: 86400 })
     if (data.pending_token) {
-      response.cookies.set('demo_pending_cookie', data.pending_token, { ...options, maxAge: 900 })
+      // The Coach sandbox starts from Platform › Coach on the main site and continues on the demo host,
+      // so its ticket is shared across subdomains; a visitor's stays on the demo host.
+      const ticketDomain = path === 'sandbox/start' ? getCookieDomain(request) : undefined
+      response.cookies.set('demo_pending_cookie', data.pending_token, { ...options, ...(ticketDomain ? { domain: ticketDomain } : {}), maxAge: 900 })
       for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, 'launchlms_has_session']) response.cookies.set(name, '', { ...options, maxAge: 0 })
       // A live login shared across subdomains would otherwise reach the demo host too and
       // shadow the visitor's host-only cookie. Starting a demo signs that login out.
@@ -69,6 +72,9 @@ async function proxy(request: NextRequest) {
         const secure = options.secure ? '; Secure' : ''
         for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE]) response.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`)
       }
+      // A Coach sandbox's ticket was shared across subdomains; drop that copy too (appended last, as above).
+      const ticketDomain = getCookieDomain(request)
+      if (ticketDomain && request.cookies.get('demo_pending_cookie')) response.headers.append('Set-Cookie', `demo_pending_cookie=; Path=/; Domain=${ticketDomain}; Max-Age=0; HttpOnly; SameSite=Lax${options.secure ? '; Secure' : ''}`)
     }
     if (path === 'end') {
       for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, 'launchlms_has_session', 'demo_pending_cookie']) {

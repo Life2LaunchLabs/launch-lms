@@ -208,10 +208,10 @@ def admit(
     """Admit a visitor; sessions in `replacing` end only if admission succeeds.
 
     ``pickable=False`` lets a platform admin's Coach sandbox (CO-10) play any published cast member,
-    not only those on the public picker.
+    not only those on the public picker, and works while the public demo is switched off.
     """
     config = configuration(db, lock=True)
-    if not config.enabled or not config.checkpoint_id:
+    if (pickable and not config.enabled) or not config.checkpoint_id:
         raise HTTPException(
             503, "The demo is not available yet. Please try again later."
         )

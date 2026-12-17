@@ -7,8 +7,10 @@ export const SANDBOX_TAG_PREFIX = 'sandbox:'
 export function sandboxLink(agent: string, learner?: string): string {
   const host = getConfig('NEXT_PUBLIC_LAUNCHLMS_DEMO_HOST', 'demo.life2launch.app')
   const protocol = getConfig('NEXT_PUBLIC_LAUNCHLMS_HTTPS', 'true') === 'true' ? 'https' : 'http'
+  // The demo host serves on the same port as the main site (none in production).
+  const port = typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : ''
   const query = new URLSearchParams({ agent, ...(learner ? { learner } : {}) })
-  return `${protocol}://${host}/demo/sandbox?${query.toString()}`
+  return `${protocol}://${host}${port}/demo/sandbox?${query.toString()}`
 }
 
 export function isSandboxTag(tag: string | null | undefined): boolean {

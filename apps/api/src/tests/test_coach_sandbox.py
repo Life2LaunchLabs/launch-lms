@@ -167,6 +167,9 @@ def test_CO10_R6_agent_settings_in_the_sidebar_go_through_platform_coach_as_the_
     answer = client.get("/demo/sandbox/coach/agents", headers=_visitor(session, 1))
     assert answer.status_code == 200, answer.text
     assert agent.agent_uuid in [card["agent_uuid"] for card in answer.json()["agents"]]
+    policy = client.get(f"/demo/sandbox/coach?agent={agent.agent_uuid}", headers=_visitor(session, 1))
+    assert policy.status_code == 200, policy.text
+    assert policy.json()["agent"]["agent_uuid"] == agent.agent_uuid
 
 
 def test_CO10_R9_switching_agent_sends_the_next_message_to_the_new_agent(box, client):
