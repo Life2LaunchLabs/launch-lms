@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Popover, PopoverContent, PopoverTrigger } from '@components/ui/popover'
 import { getUriWithOrg } from '@services/config/config'
 import { announceDemoSetupChange, demoAccountName, demoAvatarUrl, demoRequest, DemoRequestError, setDemoBarActive, type DemoAnnouncement, type DemoJourney, type DemoStatus } from '@services/demo/demo'
+import SandboxExperience from '@components/CoachSandbox/SandboxExperience'
+import { isSandboxTag } from '@services/coach/sandboxPaths'
 import DemoFeedback from './DemoFeedback'
 import DemoGuide, { type GuideTopic } from './DemoGuide'
 import DemoToolbar, { DemoTag } from './DemoToolbar'
@@ -153,6 +155,8 @@ export default function DemoExperience() {
   function confirm(kind: Confirmation, target: EventTarget) { confirmationFocus.current = target as HTMLElement; setMenuOpen(false); setConfirmation(kind) }
 
   if (!state || !showBar) return null
+  // A Coach sandbox (CO-10) is a demo session with its own header and sidebar; the demo bar does not show (R3).
+  if (visitor && isSandboxTag(state.tag)) return <SandboxExperience />
   const minutesLeft = state.expires_at ? Math.max(0, Math.round((Date.parse(state.expires_at) - Date.now()) / 60000)) : null
   const avatar = visitor && person ? demoAvatarUrl(state.checkpoint_id, person) : null
   const extension = state.settings?.extension_minutes || 30

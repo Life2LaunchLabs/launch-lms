@@ -1,5 +1,6 @@
 import { getAPIUrl } from '@services/config/config'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
+import { coachApiBase } from './apiBase'
 import type { HubLaunchCard, HubLaunchCardsSettings, LaunchCardAudience } from '@services/hub/launchCards'
 
 // Platform › Coach: the one coaching policy every learner's Coach runs on.
@@ -131,7 +132,8 @@ export type CoachPlaybookWrite = Pick<CoachPlaybook, 'title' | 'used_when' | 'bo
 export const COACH_POLICY_PATH = 'superadmin/coach'
 
 async function call<T>(path: string, token: string | undefined, method = 'GET', body: unknown = null): Promise<T> {
-  const response = await fetch(`${getAPIUrl()}${COACH_POLICY_PATH}${path}`, RequestBodyWithAuthHeader(method, body, null, token))
+  // In the Coach sandbox (CO-10) the same calls go through the sandbox, as the admin who opened it.
+  const response = await fetch(`${getAPIUrl()}${coachApiBase()}${path}`, RequestBodyWithAuthHeader(method, body, null, token))
   if (response.status === 204) return undefined as T
   return errorHandling(response) as Promise<T>
 }

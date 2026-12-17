@@ -16,6 +16,7 @@ import { CoachAvatarProvider } from './library/CoachAvatarContext'
 import { CoachEdgePeek } from './library/CoachEdgePeek'
 import { CoachTipsProvider, useCoachTips } from './tips/CoachTips'
 import { coachFaceApi, coachFaceKeys } from '@services/coach/face'
+import { publishSandboxSurface } from '@components/CoachSandbox/sandboxStore'
 import { tr } from '@/lib/tr'
 import './hub.css'
 
@@ -202,6 +203,9 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
   }, [toggle])
+
+  // The Coach sandbox's "What Coach sees" follows the page (CO-10 R5).
+  useEffect(() => publishSandboxSurface(currentSurface?.hint ?? null), [currentSurface])
 
   useEffect(() => {
     if (!currentSurface) return

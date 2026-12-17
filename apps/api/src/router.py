@@ -13,6 +13,7 @@ from src.routers import (
     dev,
     discover,
     demo,
+    coach_sandbox,
     assignments as assignments_router,
     goal_admin,
     goal_helper_requests,
@@ -97,6 +98,7 @@ from src.services.user_tests.settings import require_enabled as require_user_tes
 v1_router = APIRouter(prefix="/api/v1")
 v1_router.include_router(demo.router, prefix="/demo", tags=["demo"])
 v1_router.include_router(demo_guide.router, prefix="/demo", tags=["demo"])
+v1_router.include_router(coach_sandbox.router, prefix="/demo", tags=["demo"])
 # Off unless LAUNCHLMS_USER_TESTS_ENABLED: every route answers 404 before auth runs (DEV-27).
 v1_router.include_router(
     user_tests_router_module.router,

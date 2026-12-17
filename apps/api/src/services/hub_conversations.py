@@ -286,8 +286,9 @@ def record_advice(
     user_message.page_context = page_receipt
     assistant_message.page_context = page_receipt
     from src.services.coach.playbook_match import current_trace
+    from src.services.coach.reply_trace import finished
 
-    assistant_message.coach_trace = current_trace.get()  # CO-11 R5: the playbooks that went in, with their scores
+    assistant_message.coach_trace = finished(db_session, current_trace.get(), suggested_actions, emote)  # CO-11 R5, CO-10 R7
     db_session.add(user_message)
     db_session.add(assistant_message)
     merged_context = list(dict.fromkeys(context_resource_uuids))[-8:]

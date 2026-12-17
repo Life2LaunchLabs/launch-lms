@@ -20,6 +20,7 @@ import logging
 import math
 import os
 import re
+import time
 from contextvars import ContextVar
 from datetime import datetime
 from functools import lru_cache
@@ -200,7 +201,7 @@ def trace_entry(item: dict) -> dict:
 
 
 def start_trace(chosen: list[dict]) -> dict:
-    trace = {"playbooks": [trace_entry(item) for item in chosen], "searches": []}
+    trace = {"playbooks": [trace_entry(item) for item in chosen], "searches": [], "started": time.time()}
     current_trace.set(trace)
     return trace
 

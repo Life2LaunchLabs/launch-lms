@@ -1,0 +1,11 @@
+/* The Coach sandbox (CO-10 R2): on desktop the app sits beside a 380px sidebar, so Coach's own
+   fixed surfaces move left by the sidebar's width. On phones the sidebar is a sheet. */
+@media (min-width: 1024px) {
+  html[data-coach-sandbox] [data-app-main] { margin-right: 380px; }
+  html[data-coach-sandbox] .hub-shell { --hub-pane-width: min(var(--hub-width), max(320px, calc(100vw - 940px))); }
+  html[data-coach-sandbox] .hub-panel { right: 392px; }
+  html[data-coach-sandbox] .hub-shell[data-hub-full] .hub-panel { right: 380px; }
+  html[data-coach-sandbox] .hub-peek { right: 394px; }
+  html[data-coach-sandbox] .hub-resizer { right: calc(var(--hub-pane-width) + 392px); }
+  html[data-coach-sandbox] .hub-edge { right: 380px; }
+}

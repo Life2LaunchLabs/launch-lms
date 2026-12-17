@@ -4,7 +4,9 @@ import { getConfig } from '@services/config/config'
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, getCookieDomain } from '@services/auth/cookies'
 
 const BACKEND = (process.env.LAUNCHLMS_INTERNAL_BACKEND_URL || getConfig('NEXT_PUBLIC_LAUNCHLMS_BACKEND_URL') || 'http://localhost:1338').replace(/\/+$/, '')
-const PATHS = new Set(['status', 'ready', 'settings', 'users', 'users/existing', 'preflight', 'checkpoints', 'admin/enter', 'admin/exit', 'start', 'reset', 'end', 'extend', 'guide', 'guide/shared', 'announcements', 'feedback'])
+const PATHS = new Set(['status', 'ready', 'settings', 'users', 'users/existing', 'preflight', 'checkpoints', 'admin/enter', 'admin/exit', 'start', 'reset', 'end', 'extend', 'guide', 'guide/shared', 'announcements', 'feedback',
+  // The Coach sandbox (CO-10); Done signs the platform admin back in, so it sits under admin/ like setup mode.
+  'sandbox', 'sandbox/start', 'sandbox/agent', 'sandbox/scenario', 'sandbox/log', 'sandbox/session', 'sandbox/pages', 'sandbox/done', 'admin/sandbox/done'])
 const DYNAMIC = [/^users\/\d+$/, /^checkpoints\/[0-9a-f]{32}\/restore$/]
 
 const PORTRAIT = /^portraits\/[0-9a-f]{32}\/\d+$/
@@ -34,7 +36,7 @@ async function proxy(request: NextRequest) {
         // Trusted proxy forwarding: preserve client identity for abuse accounting.
         'X-Forwarded-For': request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown' },
       body: request.method === 'GET' ? undefined : await request.text(),
-      signal: AbortSignal.timeout(['checkpoints', 'preflight', 'start', 'reset', 'users'].includes(path) ? 120000 : 15000),
+      signal: AbortSignal.timeout(['checkpoints', 'preflight', 'start', 'sandbox/start', 'reset', 'users'].includes(path) ? 120000 : 15000),
     })
     const data = await upstream.json()
     const response = NextResponse.json(data, { status: upstream.status, headers: { 'Cache-Control': 'no-store' } })
@@ -42,7 +44,10 @@ async function proxy(request: NextRequest) {
     if (!upstream.ok) return response
     if (data.visitor_token) response.cookies.set('demo_visitor_cookie', data.visitor_token, { ...options, maxAge: 86400 })
     if (data.pending_token) {
-      response.cookies.set('demo_pending_cookie', data.pending_token, { ...options, maxAge: 900 })
+      // The Coach sandbox starts from Platform › Coach on the main site and continues on the demo host,
+      // so its ticket is shared across subdomains; a visitor's stays on the demo host.
+      const ticketDomain = path === 'sandbox/start' ? getCookieDomain(request) : undefined
+      response.cookies.set('demo_pending_cookie', data.pending_token, { ...options, ...(ticketDomain ? { domain: ticketDomain } : {}), maxAge: 900 })
       for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, 'launchlms_has_session']) response.cookies.set(name, '', { ...options, maxAge: 0 })
       // A live login shared across subdomains would otherwise reach the demo host too and
       // shadow the visitor's host-only cookie. Starting a demo signs that login out.
@@ -67,6 +72,9 @@ async function proxy(request: NextRequest) {
         const secure = options.secure ? '; Secure' : ''
         for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE]) response.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`)
       }
+      // A Coach sandbox's ticket was shared across subdomains; drop that copy too (appended last, as above).
+      const ticketDomain = getCookieDomain(request)
+      if (ticketDomain && request.cookies.get('demo_pending_cookie')) response.headers.append('Set-Cookie', `demo_pending_cookie=; Path=/; Domain=${ticketDomain}; Max-Age=0; HttpOnly; SameSite=Lax${options.secure ? '; Secure' : ''}`)
     }
     if (path === 'end') {
       for (const name of [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, 'launchlms_has_session', 'demo_pending_cookie']) {
