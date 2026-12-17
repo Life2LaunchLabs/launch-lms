@@ -14,6 +14,7 @@ test('covers learner routes without exposing dynamic identifiers', () => {
   assert.deepEqual(resolveAppPageTitle('/orgs/acme/plans/sb3-journey'), { section: 'Goals', detail: undefined })
   assert.deepEqual(resolveAppPageTitle('/orgs/acme/badges'), { section: 'Discover', detail: undefined })
   assert.deepEqual(resolveAppPageTitle('/orgs/acme/account/notifications'), { section: 'Account', detail: 'Notifications' })
+  assert.deepEqual(resolveAppPageTitle('/orgs/acme/epp'), { section: 'Education Plan', detail: undefined })
 })
 
 test('titles admin pages by the registry tab that owns them', () => {

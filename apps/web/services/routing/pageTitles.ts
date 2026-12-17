@@ -10,7 +10,7 @@ export const PAGE_TITLE_FORMAT = {
 
 const labels: Record<string, string> = {
   account: 'Account', achievements: 'Achievements', analytics: 'Analytics', badge: 'Badges', badges: 'Badges',
-  connect: 'Connect', discover: 'Discover', edit: 'Edit',
+  connect: 'Connect', discover: 'Discover', edit: 'Edit', epp: 'Education Plan',
   journal: 'Journal', life: 'Life plan', marketplace: 'Marketplace', organization: 'Organizations',
   organizations: 'Organizations', payments: 'Payments', plans: 'Plans', platform: 'Platform',
   portfolio: 'Portfolio', programs: 'Programs',
