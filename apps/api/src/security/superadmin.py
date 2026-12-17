@@ -14,9 +14,14 @@ def is_user_superadmin(user_id: int, db_session: Session) -> bool:
     """Check if a user is a superadmin by querying the database directly."""
     statement = select(User).where(User.id == user_id)
     user = db_session.exec(statement).first()
-    if user and user.is_superadmin:
-        return True
-    return False
+    if not user or not user.is_superadmin:
+        return False
+    from src.services.user_tests.settings import enabled, is_test_address
+
+    if is_test_address(user.email):
+        # A platform_admin test persona (DEV-379): only where user tests are on, which is unstable alone.
+        return enabled()
+    return True
 
 
 def is_user_owner_org_admin(user_id: int, db_session: Session) -> bool:

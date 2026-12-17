@@ -4,6 +4,11 @@ Every persona joins the main (owner) org as a learner, like every account does a
 An org-owner persona also gets a new test org they administer. A new_signup or org_creator
 persona starts like an account the front page's sign-up just made. Personas are never given
 staff or admin roles in a real org.
+
+A platform_admin persona (C-12, DEV-379) is a learner of the main org with the platform admin flag,
+so a run can test Platform pages (Coach, the sandbox) without a real admin's login. User tests are
+only ever on for unstable, and a test address counts as a platform admin only while they are on
+(security/superadmin.py), so it can't act as one anywhere else. It never runs user tests itself.
 """
 
 from datetime import datetime, timezone
@@ -24,7 +29,7 @@ from src.services.user_tests.cohorts import MAX_PERSONAS, get_cohort, is_open, p
 from src.services.user_tests.settings import email_domain
 
 
-StartState = Literal["has_account", "new_signup", "org_creator", "org_owner", "invitee"]
+StartState = Literal["has_account", "new_signup", "org_creator", "org_owner", "invitee", "platform_admin"]
 # Just made their account: they start with the profile a welcome signup gives (routers/auth.py).
 JUST_SIGNED_UP = ("new_signup", "org_creator")
 
@@ -111,6 +116,7 @@ def _create_user(db: Session, cohort: TestCohort, body: CreatePersona, main_org_
         email_verified=True,
         email_verified_at=datetime.now(timezone.utc).isoformat(),
         signup_method="test_persona",
+        is_superadmin=body.start_state == "platform_admin",
         details={"onboarding": {"started_at": started_at}} if just_signed_up else {},
         profile=signup_profile(started_at) if just_signed_up else {},
         creation_date=now,

@@ -20,3 +20,8 @@ test('"invite:" adds someone with no account yet, for a persona to invite', () =
   const [nia] = parsePersonaLines('invite: Nia Lopez | Ninth grader, will be invited by email')
   assert.deepEqual(nia, { first_name: 'Nia', last_name: 'Lopez', brief: 'Ninth grader, will be invited by email', start_state: 'invitee' })
 })
+
+test('C-12 "platform:" adds a learner who is a platform admin on the test site', () => {
+  const [pat] = parsePersonaLines('platform: Pat Admin | Tests Platform › Coach and the sandbox')
+  assert.deepEqual(pat, { first_name: 'Pat', last_name: 'Admin', brief: 'Tests Platform › Coach and the sandbox', start_state: 'platform_admin' })
+})
