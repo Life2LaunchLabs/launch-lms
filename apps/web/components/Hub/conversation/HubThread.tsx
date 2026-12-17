@@ -7,6 +7,7 @@ import type { Resource } from '@services/resources/resources'
 import HubResourceCarousel from '../resources/HubResourceContext'
 import HubQuickSearch from './HubQuickSearch'
 import HubMessageMicroBar from './HubMessageMicroBar'
+import SandboxReplyDetails from '@components/CoachSandbox/SandboxReplyDetails'
 import HubMemoryChangeCard, { correctedMemories } from './HubMemoryChangeCard'
 import HubGoalDraftCard from './HubGoalDraftCard'
 import { CoachFollowUpChip } from '../library/CoachFollowUpChip'
@@ -63,7 +64,10 @@ export default function HubThread({ messages, timelineSlots, editRun, editObject
       ? <HubSessionBoundary key={entry.id} event={entry.events[0]} run={editRun} onRestore={onRestore} />
       : <HubLearnerSessionEvent key={entry.id} events={entry.events} onPoint={onPoint} />)
   const microBar = (message: HubConversationMessage, content = message.content) => accessToken && orgId
-    ? <HubMessageMicroBar key={`memories:${message.memories?.length ?? 0}`} role={message.role === 'user' ? 'user' : 'assistant'} content={content} createdAt={message.createdAt} memories={message.memories} pageContext={message.page_context} orgId={orgId} accessToken={accessToken} reportableId={message.role === 'assistant' && !message.searchQuery ? message.id : undefined} />
+    ? <div key={`memories:${message.memories?.length ?? 0}`} className="contents">
+      <HubMessageMicroBar role={message.role === 'user' ? 'user' : 'assistant'} content={content} createdAt={message.createdAt} memories={message.memories} pageContext={message.page_context} orgId={orgId} accessToken={accessToken} reportableId={message.role === 'assistant' && !message.searchQuery ? message.id : undefined} />
+      {message.role === 'assistant' ? <SandboxReplyDetails messageId={message.id} /> : null}
+    </div>
     : null
   const carousel = (message: HubConversationMessage) => <HubResourceCarousel resources={message.resources || []} inChat={inChat} label={message.resourceLabel === 'Suggested' ? tr('coach.hub_thread.coach_suggested', 'Coach suggested') : message.resourceLabel ? tr('coach.hub_thread.you_added', 'You added') : undefined} onOpen={onOpenResource} />
 

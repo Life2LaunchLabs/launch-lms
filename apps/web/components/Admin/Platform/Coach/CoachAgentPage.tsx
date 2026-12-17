@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import useSWR from 'swr'
 import { BookOpen, ChevronRight, Cpu, FlaskConical, Loader2, Pencil, Play, Radio, Smile, Trash2, Wrench } from 'lucide-react'
 import { Button } from '@components/ui/button'
+import { sandboxLink } from '@services/coach/sandboxPaths'
 import { Input } from '@components/ui/input'
 import { CoachFace } from '@components/Hub/library/CoachFace'
 import { formatDateTime } from '@components/Admin/Platform/shared'
@@ -17,7 +18,7 @@ import CoachVersions from './CoachVersions'
 import { RunBadge } from './CoachTestResults'
 import { Panel, StatusPill, errorMessage, useCoachHref, useCoachPolicy } from './CoachShell'
 
-const SECTIONS = [
+export const SECTIONS = [
   { id: 'model', label: 'Model', icon: <Cpu size={18} aria-hidden="true" />, summary: (agent: CoachAgentView) => agent.tiers_set.length ? `${agent.model} · ${agent.tiers_set.length === 1 ? '1 tier' : `${agent.tiers_set.length} tiers`} set` : 'No model yet' },
   { id: 'playbooks', label: 'Playbooks', icon: <BookOpen size={18} aria-hidden="true" />, summary: (agent: CoachAgentView) => `${agent.playbook_count} playbooks · ${agent.always_count} always on${agent.off_count ? ` · ${agent.off_count} off` : ''}` },
   { id: 'face', label: 'Face', icon: <Smile size={18} aria-hidden="true" />, summary: (agent: CoachAgentView) => agent.face_name },
@@ -90,7 +91,7 @@ export default function CoachAgentPage({ agentUuid }: { agentUuid: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {!data.live ? <Button type="button" onClick={makeLive} disabled={busy !== null || !data.version} title={data.version ? undefined : 'Save a version first'}>{busy === 'live' ? <Loader2 size={15} className="animate-spin" /> : <Radio size={15} />}Make live</Button> : null}
-          <Button type="button" variant="outline" disabled title="The sandbox comes in the next step of this release"><FlaskConical size={15} />Try in sandbox</Button>
+          <Button asChild variant="outline"><a href={sandboxLink(data.agent_uuid)}><FlaskConical size={15} />Try in sandbox</a></Button>
           {!data.live ? <Button type="button" variant="ghost" aria-label={`Delete ${data.name}`} onClick={() => void remove()} disabled={busy !== null}><Trash2 size={15} /></Button> : null}
         </div>
       </header>

@@ -35,7 +35,7 @@ export default function RootLayout({
                 <AccessibilityProvider>
                   <DemoExperience />
                   <TestPersonaBar />
-                  <main className="animate-fade-in">
+                  <main data-app-main className="animate-fade-in">
                     {children}
                   </main>
                 </AccessibilityProvider>

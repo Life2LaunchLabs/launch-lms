@@ -6,7 +6,7 @@ const environment = loadUiTestEnvironment({ requireCredentials: false })
 // Platform pages sit beside Plans: /orgs/<slug>/admin/platform/coach, or /admin/platform/coach on an org host.
 const coachPath = environment.plansPath.replace(/plans(\?.*)?$/, 'admin/platform/coach')
 
-test('platform.coach-policy: the coaching team edits the live agent's playbooks, routines and tools, tests it and saves versions', async ({ page }, testInfo) => {
+test('platform.coach-policy: the coaching team edits the live agent’s playbooks, routines and tools, tests it and saves versions', async ({ page }, testInfo) => {
   const browserErrors: string[] = []
   page.on('console', (message) => { if (message.type() === 'error') browserErrors.push(message.text()) })
   page.on('pageerror', (error) => browserErrors.push(error.message))

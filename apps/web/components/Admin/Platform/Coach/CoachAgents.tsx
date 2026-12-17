@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import useSWR from 'swr'
 import { BookOpen, Copy, FlaskConical, Loader2, Plus, Wrench } from 'lucide-react'
 import { Button } from '@components/ui/button'
+import { sandboxLink } from '@services/coach/sandboxPaths'
 import { Input } from '@components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@components/ui/dialog'
 import { CoachFace } from '@components/Hub/library/CoachFace'
@@ -76,7 +77,7 @@ function AgentCard({ agent, face, wide }: { agent: CoachAgentCard; face: CoachAv
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm"><Link href={href(routePaths.owner.platform.coachAgent(agent.agent_uuid))}>Open</Link></Button>
-        <Button type="button" size="sm" variant="outline" disabled title="The sandbox comes in the next step of this release"><FlaskConical size={14} />Try in sandbox</Button>
+        <Button asChild size="sm" variant="outline"><a href={sandboxLink(agent.agent_uuid)}><FlaskConical size={14} />Try in sandbox</a></Button>
       </div>
     </article>
   )

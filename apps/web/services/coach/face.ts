@@ -1,4 +1,5 @@
 import { getAPIUrl } from '@services/config/config'
+import { coachApiBase } from './apiBase'
 import { RequestBodyFormWithAuthHeader, RequestBodyWithAuthHeader, errorHandling, swrFetcher } from '@services/utils/ts/requests'
 
 /** The emote names the API uses; the library's CoachEmote is the same list (components/Hub/library/coachFaces.ts). */
@@ -19,7 +20,7 @@ export type CoachKitResult = CoachAvatarSetRow & { added: string[]; skipped: { f
 
 export const coachFaceKeys = {
   face: () => `${getAPIUrl()}instance/coach-face`,
-  sets: () => `${getAPIUrl()}superadmin/coach/avatar-sets`,
+  sets: () => `${getAPIUrl()}${coachApiBase()}/avatar-sets`,
 }
 
 /** Avatar set calls act on one agent's face (CO-9); left out, the live agent's. */

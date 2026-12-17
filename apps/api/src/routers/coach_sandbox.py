@@ -90,10 +90,10 @@ def sandbox_session(request: Request, db: Session = Depends(control_db)):
     return sandbox_views.summary(sandbox.current(request, db).session)
 
 
-@router.post("/sandbox/pages", status_code=204)
+@router.post("/sandbox/pages")
 def sandbox_page(request: Request, body: Visit, db: Session = Depends(control_db)):
     sandbox_views.note_page(sandbox.current(request, db).session, body.path, body.title)
-    return Response(status_code=204)
+    return {"ok": True}
 
 
 def _unsaved(db: Session) -> list[dict]:
