@@ -20,13 +20,29 @@ export type CoachTierConfig = { key_uuid: string; provider: CoachProvider | null
 export type CoachKey = { key_uuid: string; provider: CoachProvider; label: string; last_four: string; created_at: string; updated_at: string }
 export type CoachAbility = { key: string; group: string; label: string; detail: string; enabled: boolean }
 export type CoachTrigger = { key: string; label: string; detail: string; tier: CoachTier }
-export type CoachPlaybook = { playbook_uuid: string; title: string; used_when: string; body: string; always: boolean; enabled: boolean; updated_at: string }
+export type CoachPlaybook = { playbook_uuid: string; title: string; used_when: string; body: string; always: boolean; enabled: boolean; moment: string | null; updated_at: string }
 // CO-11: how close a playbook's "Use when" must be to the conversation, and the most playbook text Coach reads.
 export type CoachMatching = { min_similarity: number; max_chars: number }
 // One per trigger: what Coach gets when it happens, and the tier it runs on.
 export type CoachRoutine = { instructions: string; tier: CoachTier }
 
+// CO-9: Coach is a set of agents. Exactly one is live; learners only ever talk to it.
+export type CoachAgentStatus = 'live' | 'testing' | 'draft'
+export type CoachAgentSection = 'model' | 'playbooks' | 'face' | 'tools'
+export type CoachAgentCard = {
+  agent_uuid: string; name: string; status: CoachAgentStatus; live: boolean; copied_from: string
+  model: string; face: string | null; face_name: string
+  playbook_count: number; always_count: number; off_count: number; tool_count: number; tool_total: number
+  version: number | null; changed: CoachAgentSection[]; updated_at: string
+}
+export type CoachAgentView = CoachAgentCard & {
+  tiers_set: CoachTier[]
+  versions: CoachReleases
+  tests: { count: number; last_run: CoachTestRun | null }
+}
+
 export type CoachPolicy = {
+  agent: CoachAgentCard
   enabled: boolean
   ability_groups: { key: string; label: string }[]
   abilities: CoachAbility[]
@@ -43,8 +59,8 @@ export type CoachPolicy = {
 }
 
 // Edits on every tab change the draft; learners get the live release.
-export type CoachDraftSummary = { live_number: number | null; draft_changes: string[] }
-export type CoachRelease = { release_uuid: string; number: number; note: string; changes: string[]; released_at: string; released_by: string; live: boolean; tests: CoachTestRun | null }
+export type CoachDraftSummary = { live_number: number | null; current_number?: number | null; draft_changes: string[] }
+export type CoachRelease = { release_uuid: string; number: number; note: string; changes: string[]; released_at: string; released_by: string; live: boolean; current?: boolean; tests: CoachTestRun | null }
 export type CoachReleases = CoachDraftSummary & { releases: CoachRelease[]; draft_tests: CoachTestRun | null }
 
 export type CoachTestMoment = 'learner_message' | 'goal_created' | 'conversation'
@@ -118,31 +134,52 @@ async function call<T>(path: string, token: string | undefined, method = 'GET', 
   return errorHandling(response) as Promise<T>
 }
 
+/** `?agent=<uuid>` for calls that act on one agent (CO-9); left out, the API uses the live agent. */
+export function withAgent(path: string, agent?: string | null): string {
+  if (!agent) return path
+  return `${path}${path.includes('?') ? '&' : '?'}agent=${encodeURIComponent(agent)}`
+}
+
+/** The calls that act on one agent's unsaved changes, versions and tests. */
+export function coachAgentApi(agent?: string | null) {
+  const at = (path: string) => withAgent(path, agent)
+  return {
+    get: (token?: string) => call<CoachPolicy>(at(''), token),
+    update: (payload: CoachPolicyUpdate, token?: string) => call<CoachPolicy>(at(''), token, 'PUT', payload),
+    createPlaybook: (payload: CoachPlaybookWrite, token?: string) => call<CoachPlaybook>(at('/playbooks'), token, 'POST', payload),
+    updatePlaybook: (uuid: string, payload: CoachPlaybookWrite, token?: string) => call<CoachPlaybook>(at(`/playbooks/${uuid}`), token, 'PUT', payload),
+    deletePlaybook: (uuid: string, token?: string) => call<void>(at(`/playbooks/${uuid}`), token, 'DELETE'),
+    orderPlaybooks: (uuids: string[], token?: string) => call<CoachPlaybook[]>(at('/playbooks/order'), token, 'PUT', { uuids }),
+    releases: (token?: string) => call<CoachReleases>(at('/releases'), token),
+    release: (note: string, token?: string) => call<CoachReleases>(at('/releases'), token, 'POST', { note }),
+    rollBack: (releaseUuid: string, token?: string) => call<CoachReleases>(at(`/releases/${releaseUuid}/roll-back`), token, 'POST'),
+    discardDraft: (token?: string) => call<CoachReleases>(at('/releases/discard-draft'), token, 'POST'),
+    tests: (token?: string) => call<CoachTests>(at('/tests'), token),
+    runTests: (token?: string) => call<CoachTestRun>(at('/tests/runs'), token, 'POST'),
+  }
+}
+export type CoachAgentApi = ReturnType<typeof coachAgentApi>
+
+export const coachAgentsApi = {
+  list: (token?: string) => call<{ agents: CoachAgentCard[] }>('/agents', token),
+  create: (payload: { name: string; copy_from?: string | null }, token?: string) => call<CoachAgentCard>('/agents', token, 'POST', payload),
+  get: (agent: string, token?: string) => call<CoachAgentView>(`/agents/${encodeURIComponent(agent)}`, token),
+  rename: (agent: string, name: string, token?: string) => call<CoachAgentCard>(`/agents/${encodeURIComponent(agent)}`, token, 'PATCH', { name }),
+  makeLive: (agent: string, token?: string) => call<CoachAgentCard>(`/agents/${encodeURIComponent(agent)}/make-live`, token, 'POST'),
+  remove: (agent: string, token?: string) => call<void>(`/agents/${encodeURIComponent(agent)}`, token, 'DELETE'),
+}
+
 export const coachAdminApi = {
-  get: (token?: string) => call<CoachPolicy>('', token),
-  update: (payload: CoachPolicyUpdate, token?: string) => call<CoachPolicy>('', token, 'PUT', payload),
+  ...coachAgentApi(),
 
   createKey: (payload: { provider: CoachProvider; label: string; api_key: string }, token?: string) => call<CoachKey>('/keys', token, 'POST', payload),
   updateKey: (keyUuid: string, payload: { label?: string; api_key?: string }, token?: string) => call<CoachKey>(`/keys/${keyUuid}`, token, 'PATCH', payload),
   deleteKey: (keyUuid: string, token?: string) => call<void>(`/keys/${keyUuid}`, token, 'DELETE'),
   models: (keyUuid: string, token?: string) => call<CoachModelCatalog>(`/keys/${keyUuid}/models`, token),
 
-  createPlaybook: (payload: CoachPlaybookWrite, token?: string) => call<CoachPlaybook>('/playbooks', token, 'POST', payload),
-  updatePlaybook: (uuid: string, payload: CoachPlaybookWrite, token?: string) => call<CoachPlaybook>(`/playbooks/${uuid}`, token, 'PUT', payload),
-  deletePlaybook: (uuid: string, token?: string) => call<void>(`/playbooks/${uuid}`, token, 'DELETE'),
-  orderPlaybooks: (uuids: string[], token?: string) => call<CoachPlaybook[]>('/playbooks/order', token, 'PUT', { uuids }),
-
-
-  releases: (token?: string) => call<CoachReleases>('/releases', token),
-  release: (note: string, token?: string) => call<CoachReleases>('/releases', token, 'POST', { note }),
-  rollBack: (releaseUuid: string, token?: string) => call<CoachReleases>(`/releases/${releaseUuid}/roll-back`, token, 'POST'),
-  discardDraft: (token?: string) => call<CoachReleases>('/releases/discard-draft', token, 'POST'),
-
-  tests: (token?: string) => call<CoachTests>('/tests', token),
   createTest: (payload: CoachTestWrite, token?: string) => call<CoachTest>('/tests', token, 'POST', payload),
   updateTest: (uuid: string, payload: CoachTestWrite, token?: string) => call<CoachTest>(`/tests/${uuid}`, token, 'PUT', payload),
   deleteTest: (uuid: string, token?: string) => call<void>(`/tests/${uuid}`, token, 'DELETE'),
-  runTests: (token?: string) => call<CoachTestRun>('/tests/runs', token, 'POST'),
   reports: (token?: string) => call<CoachReport[]>('/reports', token),
   reviewReport: (uuid: string, token?: string) => call<unknown>(`/reports/${uuid}/review`, token, 'POST'),
 

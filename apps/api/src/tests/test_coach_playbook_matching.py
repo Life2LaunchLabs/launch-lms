@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from src.db.coach import (
+    CoachAgent,
     CoachEmbedding, CoachMatchingWrite, CoachPlaybook, CoachPlaybookWrite, CoachPolicy, CoachPolicyUpdate, CoachProviderKey,
     CoachRelease, CoachTest, CoachTestRun,
 )
@@ -49,7 +50,7 @@ def fixed_embeddings(monkeypatch):
 def db():
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine, tables=[
-        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__,
+        User.__table__, CoachRelease.__table__, CoachAgent.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__,
         CoachEmbedding.__table__, CoachTest.__table__, CoachTestRun.__table__,
     ])
     with Session(engine) as session:

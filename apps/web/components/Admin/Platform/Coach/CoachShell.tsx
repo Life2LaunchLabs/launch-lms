@@ -3,83 +3,124 @@
 import Link from 'next/link'
 import React from 'react'
 import useSWR from 'swr'
+import { ArrowLeft } from 'lucide-react'
 import PlatformShell from '@components/Admin/Platform/PlatformShell'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import { useOrg } from '@components/Contexts/OrgContext'
 import { getUriWithOrg, routePaths } from '@services/config/config'
-import { COACH_POLICY_PATH, coachAdminApi, type CoachPolicy } from '@services/coach/admin'
+import { COACH_POLICY_PATH, coachAgentApi, type CoachPolicy } from '@services/coach/admin'
 
-export type CoachTab = 'knowledge' | 'routines' | 'abilities' | 'model' | 'face' | 'tests' | 'releases'
+/** Platform › Coach (CO-9 R3): Agents, Routines and Tests. Releases is no longer a tab; each agent has versions. */
+export type CoachTab = 'agents' | 'routines' | 'tests'
 
 const TABS: { id: CoachTab; label: string; path: string }[] = [
-  { id: 'knowledge', label: 'Knowledge', path: '' },
+  { id: 'agents', label: 'Agents', path: '' },
   { id: 'routines', label: 'Routines', path: '/routines' },
-  { id: 'abilities', label: 'Abilities', path: '/abilities' },
-  { id: 'model', label: 'Model', path: '/model' },
-  { id: 'face', label: 'Face', path: '/face' },
   { id: 'tests', label: 'Tests', path: '/tests' },
-  { id: 'releases', label: 'Releases', path: '/releases' },
 ]
 
-export function useCoachPolicy() {
+/** The agent the page acts on (CO-9). With none, calls act on the live agent. */
+const CoachAgentContext = React.createContext<string | null>(null)
+
+export function CoachAgentScope({ agent, children }: { agent: string; children: React.ReactNode }) {
+  return <CoachAgentContext.Provider value={agent}>{children}</CoachAgentContext.Provider>
+}
+
+export function useCoachToken(): string | undefined {
   const session = useLHSession() as any
-  const token: string | undefined = session?.data?.tokens?.access_token
-  const result = useSWR<CoachPolicy>(token ? [COACH_POLICY_PATH, token] : null, () => coachAdminApi.get(token))
-  return { ...result, token }
+  return session?.data?.tokens?.access_token
+}
+
+/** Coach as the agent in scope shows it: its unsaved changes plus what is platform-wide. `api` acts on that agent. */
+export function useCoachPolicy() {
+  const token = useCoachToken()
+  const agent = React.useContext(CoachAgentContext)
+  const api = React.useMemo(() => coachAgentApi(agent), [agent])
+  const result = useSWR<CoachPolicy>(token ? [COACH_POLICY_PATH, agent || 'live', token] : null, () => api.get(token))
+  return { ...result, token, agent, api }
+}
+
+export function useCoachHref() {
+  const org = useOrg() as { slug?: string } | undefined
+  return (path: string) => (org?.slug ? getUriWithOrg(org.slug, path) : path)
 }
 
 // eslint-disable-next-line no-unused-vars
 type PolicyView = (policy: CoachPolicy) => React.ReactNode
 
-export default function CoachShell({ active, children }: { active: CoachTab; children: PolicyView }) {
-  const org = useOrg() as { slug?: string } | undefined
+export default function CoachShell({ active, children, actions }: { active: CoachTab; children: PolicyView; actions?: React.ReactNode }) {
   const { data, error } = useCoachPolicy()
+  const href = useCoachHref()
   const base = routePaths.owner.platform.coach()
-  const href = (path: string) => (org?.slug ? getUriWithOrg(org.slug, `${base}${path}`) : `${base}${path}`)
 
   return (
     <PlatformShell title="Coach" activeSection="coach">
-      <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div className="mx-auto w-full max-w-5xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-black text-gray-950">Coach</h1>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">The coaching policy every learner&apos;s Coach runs on. Edits save to a draft; learners get the live release.</p>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-600">Coach is a set of agents. Learners talk to the live one; build and try others without touching it.</p>
           </div>
-          {data ? <CoachStatus policy={data} href={href('/model')} /> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {data ? <CoachStatus policy={data} /> : null}
+            {actions}
+          </div>
         </div>
-        <nav aria-label="Coach policy" className="flex gap-1 overflow-x-auto border-b">
+        <nav aria-label="Coach" className="flex gap-1 overflow-x-auto border-b">
           {TABS.map((tab) => (
-            <Link key={tab.id} href={href(tab.path)} aria-current={active === tab.id ? 'page' : undefined} className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold ${active === tab.id ? 'border-gray-950 text-gray-950' : 'border-transparent text-gray-500 hover:text-gray-950'}`}>{tab.label}</Link>
+            <Link key={tab.id} href={href(`${base}${tab.path}`)} aria-current={active === tab.id ? 'page' : undefined} className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold ${active === tab.id ? 'border-gray-950 text-gray-950' : 'border-transparent text-gray-500 hover:text-gray-950'}`}>{tab.label}</Link>
           ))}
         </nav>
-        {data && active !== 'releases' && active !== 'face' ? <DraftBar policy={data} href={href('/releases')} /> : null}
-        {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">The coaching policy could not be loaded. {(error as Error).message}</p>
-          : !data ? <p role="status" className="text-sm text-gray-500">Loading the coaching policy…</p>
-            : children(data)}
+        <PolicyState error={error} data={data}>{children}</PolicyState>
       </div>
     </PlatformShell>
   )
 }
 
-function CoachStatus({ policy, href }: { policy: CoachPolicy; href: string }) {
-  const on = policy.enabled
+/** One agent's pages: a back link, then the agent page or one of its sections. Calls act on this agent. */
+export function CoachAgentShell({ agent, back, children }: { agent: string; back: { label: string; href: string }; children: PolicyView }) {
   return (
-    <Link href={href} className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${on ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
-      <span className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-600' : 'bg-gray-500'}`} aria-hidden="true" />
-      {on ? 'Coach is on' : 'Coach is off'}
-    </Link>
+    <PlatformShell title="Coach" activeSection="coach">
+      <CoachAgentScope agent={agent}>
+        <div className="mx-auto w-full max-w-5xl space-y-5">
+          <Link href={back.href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-950"><ArrowLeft size={15} aria-hidden="true" />{back.label}</Link>
+          <AgentPolicy>{children}</AgentPolicy>
+        </div>
+      </CoachAgentScope>
+    </PlatformShell>
   )
 }
 
-function DraftBar({ policy, href }: { policy: CoachPolicy; href: string }) {
-  const { live_number: live, draft_changes: changes } = policy.release
-  if (!changes.length) return <p className="text-xs text-gray-500">{live ? `Learners get release ${live}. The draft has no changes.` : 'No release yet.'}</p>
+function AgentPolicy({ children }: { children: PolicyView }) {
+  const { data, error } = useCoachPolicy()
+  return <PolicyState error={error} data={data}>{children}</PolicyState>
+}
+
+function PolicyState({ error, data, children }: { error: unknown; data?: CoachPolicy; children: PolicyView }) {
+  if (error) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Coach could not be loaded. {(error as Error).message}</p>
+  if (!data) return <p role="status" className="text-sm text-gray-500">Loading Coach…</p>
+  return <>{children(data)}</>
+}
+
+function CoachStatus({ policy }: { policy: CoachPolicy }) {
+  const on = policy.enabled
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-      <span>{changes.length === 1 ? '1 change' : `${changes.length} changes`} in the draft{live ? `, not in release ${live} yet` : ''}.</span>
-      <Link href={href} className="font-bold underline underline-offset-2">Review and release</Link>
-    </div>
+    <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${on ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
+      <span className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-600' : 'bg-gray-500'}`} aria-hidden="true" />
+      {on ? 'Coach is on' : 'Coach is off'}
+    </span>
   )
+}
+
+export const STATUS_PILL: Record<string, { label: string; className: string }> = {
+  live: { label: 'Live', className: 'bg-emerald-100 text-emerald-800' },
+  testing: { label: 'Testing', className: 'bg-amber-100 text-amber-900' },
+  draft: { label: 'Draft', className: 'bg-gray-200 text-gray-700' },
+}
+
+export function StatusPill({ status }: { status: string }) {
+  const pill = STATUS_PILL[status] || STATUS_PILL.draft
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${pill.className}`}>{pill.label}</span>
 }
 
 export function Panel({ title, description, children, actions }: { title: string; description?: React.ReactNode; children?: React.ReactNode; actions?: React.ReactNode }) {

@@ -18,7 +18,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
-from src.db.coach import TIERS, CoachKeyCreate, CoachKeyUpdate, CoachPolicy, CoachProviderKey
+from src.db.coach import TIERS, CoachKeyCreate, CoachKeyUpdate, CoachProviderKey
 from src.db.users import PublicUser
 
 logger = logging.getLogger(__name__)
@@ -116,12 +116,15 @@ def delete_key(db: Session, key_uuid: str) -> None:
     key = get_key(db, key_uuid)
     from src.services.coach.policy import live_snapshot
 
-    policy = db.get(CoachPolicy, 1)
-    tiers = (policy.tiers if policy else None) or {}
-    using = [tier for tier in TIERS if (tiers.get(tier) or {}).get("key_uuid") == key_uuid]
-    if using:
-        names = " and ".join(tier.capitalize() for tier in using)
-        raise HTTPException(status_code=409, detail=f"{names} uses this key. Choose another key for it first.")
+    from src.services.coach import agent_store
+
+    for agent in agent_store.agents(db):  # every agent's unsaved changes and its current version (CO-9)
+        current = agent_store.current_version(db, agent)
+        for tiers in ((agent.settings or {}).get("tiers") or {}, ((current.snapshot if current else None) or {}).get("tiers") or {}):
+            using = [tier for tier in TIERS if (tiers.get(tier) or {}).get("key_uuid") == key_uuid]
+            if using:
+                names = " and ".join(tier.capitalize() for tier in using)
+                raise HTTPException(status_code=409, detail=f"{agent.name}'s {names} uses this key. Choose another key for it first.")
     live = live_snapshot(db).get("tiers") or {}
     if any((live.get(tier) or {}).get("key_uuid") == key_uuid for tier in TIERS):
         raise HTTPException(status_code=409, detail="The live release uses this key. Release a draft that doesn't use it first.")

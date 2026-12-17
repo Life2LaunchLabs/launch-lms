@@ -2,7 +2,7 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import SQLModel, Session, create_engine
 
-from src.db.coach import CoachPolicy
+from src.db.coach import  CoachAgent,CoachPolicy
 from src.db.users import PublicUser, User
 from src.services.hub_launch import (
     DEFAULT_LAUNCH_CARDS, DEFAULT_STAFF_LAUNCH_CARDS, HubLaunchCard, effective_launch_cards, launch_card_audience, launch_cards_settings, save_launch_cards,
@@ -11,7 +11,7 @@ from src.services.hub_launch import (
 
 def _db() -> Session:
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
-    SQLModel.metadata.create_all(engine, tables=[User.__table__, CoachPolicy.__table__])
+    SQLModel.metadata.create_all(engine, tables=[User.__table__, CoachAgent.__table__, CoachPolicy.__table__])
     return Session(engine)
 
 

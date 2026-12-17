@@ -11,11 +11,14 @@ import { Panel, errorMessage, useCoachPolicy } from './CoachShell'
 
 export const TIER_LABELS: Record<CoachTier, string> = { fast: 'Fast', standard: 'Standard', deep: 'Deep' }
 
+// The chat jobs became playbooks on each agent (CO-9 R8); routines are the background jobs.
+const CHAT_MOMENTS = new Set(['learner_message', 'planning_session'])
+
 export default function CoachRoutines({ policy }: { policy: CoachPolicy }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-6 text-gray-600">Each moment has one routine: instructions Coach gets when it happens, after Knowledge, and the model tier it runs on. What each moment produces, such as a reply or a note, is fixed by Life2Launch; the routine shapes how Coach goes about it.</p>
-      {policy.triggers.map((trigger) => (
+      <p className="text-sm leading-6 text-gray-600">Routines are the jobs Coach does in the background. Each has instructions Coach gets when it happens, after the playbooks, and the model tier it runs on. What each produces, such as a note, is fixed by Life2Launch. Routines belong to the live agent and reach learners when it saves a version. The chat jobs are playbooks on each agent now.</p>
+      {policy.triggers.filter((trigger) => !CHAT_MOMENTS.has(trigger.key)).map((trigger) => (
         <RoutineEditor key={`${trigger.key}:${policy.routines[trigger.key]?.instructions}:${policy.routines[trigger.key]?.tier}`} trigger={trigger} saved={policy.routines[trigger.key] || { instructions: '', tier: trigger.tier }} />
       ))}
     </div>
@@ -33,7 +36,7 @@ function RoutineEditor({ trigger, saved }: { trigger: CoachTrigger; saved: Coach
     setBusy(true)
     try {
       await mutate(await coachAdminApi.update({ routines: { [trigger.key]: draft } }, token), { revalidate: false })
-      toast.success('Routine saved. Release the draft to give it to learners.')
+      toast.success('Routine saved. Save a version of the live agent to give it to learners.')
     } catch (error) {
       toast.error(errorMessage(error, 'Could not save the routine.'))
     } finally {

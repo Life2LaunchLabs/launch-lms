@@ -5,14 +5,14 @@ import toast from 'react-hot-toast'
 import { Loader2, Save } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
-import { coachAdminApi, type CoachMatching } from '@services/coach/admin'
+import { type CoachMatching } from '@services/coach/admin'
 import { errorMessage, useCoachPolicy } from './CoachShell'
 
 const DEFAULTS: CoachMatching = { min_similarity: 0.55, max_chars: 12000 }
 
 /** CO-11 R2: how close a playbook must be to the learner's message, and the most playbook text Coach reads at once. */
 export default function CoachMatchingCard({ matching }: { matching?: CoachMatching }) {
-  const { mutate, token } = useCoachPolicy()
+  const { mutate, token, api } = useCoachPolicy()
   const saved = matching || DEFAULTS
   const [draft, setDraft] = React.useState({ min_similarity: String(saved.min_similarity), max_chars: String(saved.max_chars) })
   const [busy, setBusy] = React.useState(false)
@@ -24,7 +24,7 @@ export default function CoachMatchingCard({ matching }: { matching?: CoachMatchi
   async function save() {
     setBusy(true)
     try {
-      await coachAdminApi.update({ matching: { min_similarity: similarity, max_chars: chars } }, token)
+      await api.update({ matching: { min_similarity: similarity, max_chars: chars } }, token)
       await mutate()
       toast.success('Matching saved to the draft.')
     } catch (error) {

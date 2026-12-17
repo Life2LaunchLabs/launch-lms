@@ -112,6 +112,8 @@ export const routePaths = {
       userTests: () => '/admin/platform/user-tests',
       userTestCohort: (cohortUuid: string) => `/admin/platform/user-tests/${encodeURIComponent(cohortUuid)}`,
       coach: () => '/admin/platform/coach',
+      /** One Coach agent's page (CO-9), or one of its sections: model, playbooks, face or tools. */
+      coachAgent: (agentUuid: string, section?: string) => `/admin/platform/coach/agents/${encodeURIComponent(agentUuid)}${section ? `/${section}` : ''}`,
       settings: () => '/admin/platform/settings',
       datasets: () => '/admin/platform/datasets',
       dataset: (kind: string) => `/admin/platform/datasets/${encodeURIComponent(kind)}`,

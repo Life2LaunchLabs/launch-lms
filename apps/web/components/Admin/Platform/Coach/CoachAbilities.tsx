@@ -4,7 +4,7 @@ import React from 'react'
 import toast from 'react-hot-toast'
 import { ChevronDown, Lock } from 'lucide-react'
 import { Switch } from '@components/ui/switch'
-import { coachAdminApi, type CoachAbility, type CoachPolicy } from '@services/coach/admin'
+import { type CoachAbility, type CoachPolicy } from '@services/coach/admin'
 import HubLaunchCardsEditor from '../HubLaunchCardsEditor'
 import { Panel, errorMessage, useCoachPolicy } from './CoachShell'
 
@@ -15,13 +15,13 @@ const GROUP_DESCRIPTIONS: Record<string, string> = {
 }
 
 export default function CoachAbilities({ policy }: { policy: CoachPolicy }) {
-  const { mutate, token } = useCoachPolicy()
+  const { mutate, token, api } = useCoachPolicy()
   const [pending, setPending] = React.useState<string | null>(null)
 
   async function toggle(ability: CoachAbility, enabled: boolean) {
     setPending(ability.key)
     try {
-      await mutate(await coachAdminApi.update({ abilities: { [ability.key]: enabled } }, token), { revalidate: false })
+      await mutate(await api.update({ abilities: { [ability.key]: enabled } }, token), { revalidate: false })
     } catch (error) {
       toast.error(errorMessage(error, 'Could not change the ability.'))
     } finally {

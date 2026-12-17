@@ -22,29 +22,32 @@ export const coachFaceKeys = {
   sets: () => `${getAPIUrl()}superadmin/coach/avatar-sets`,
 }
 
+/** Avatar set calls act on one agent's face (CO-9); left out, the live agent's. */
+const forAgent = (url: string, agent?: string | null) => (agent ? `${url}${url.includes('?') ? '&' : '?'}agent=${encodeURIComponent(agent)}` : url)
+
 const send = async <T>(url: string, method: string, token: string, body?: unknown): Promise<T> => errorHandling(await fetch(url, RequestBodyWithAuthHeader(method, body ?? null, null, token)))
 
 export const coachFaceApi = {
   face: (): Promise<CoachFaceResponse> => swrFetcher(coachFaceKeys.face()),
-  sets: (token: string): Promise<CoachAvatarSets> => swrFetcher(coachFaceKeys.sets(), token),
-  create: (name: string, token: string) => send<CoachAvatarSetRow>(coachFaceKeys.sets(), 'POST', token, { name }),
-  rename: (setUuid: string, name: string, token: string) => send<CoachAvatarSetRow>(`${coachFaceKeys.sets()}/${setUuid}`, 'PATCH', token, { name }),
-  upload: async (setUuid: string, emote: CoachEmote, style: CoachFaceStyle, file: File, token: string): Promise<CoachAvatarSetRow> => {
+  sets: (token: string, agent?: string | null): Promise<CoachAvatarSets> => swrFetcher(forAgent(coachFaceKeys.sets(), agent), token),
+  create: (name: string, token: string, agent?: string | null) => send<CoachAvatarSetRow>(forAgent(coachFaceKeys.sets(), agent), 'POST', token, { name }),
+  rename: (setUuid: string, name: string, token: string, agent?: string | null) => send<CoachAvatarSetRow>(forAgent(`${coachFaceKeys.sets()}/${setUuid}`, agent), 'PATCH', token, { name }),
+  upload: async (setUuid: string, emote: CoachEmote, style: CoachFaceStyle, file: File, token: string, agent?: string | null): Promise<CoachAvatarSetRow> => {
     const form = new FormData()
     form.append('image', file)
-    return errorHandling(await fetch(`${coachFaceKeys.sets()}/${setUuid}/images/${emote}?style=${style}`, RequestBodyFormWithAuthHeader('PUT', form, null, token)))
+    return errorHandling(await fetch(forAgent(`${coachFaceKeys.sets()}/${setUuid}/images/${emote}?style=${style}`, agent), RequestBodyFormWithAuthHeader('PUT', form, null, token)))
   },
   /** A whole kit (DEV-352): loose files, a folder or a .zip. Each file's folder path tells its style, e.g. light/idle.png. */
-  uploadKit: async (setUuid: string, files: File[], token: string): Promise<CoachKitResult> => {
+  uploadKit: async (setUuid: string, files: File[], token: string, agent?: string | null): Promise<CoachKitResult> => {
     const form = new FormData()
     for (const file of files) {
       form.append('files', file)
       form.append('paths', file.webkitRelativePath || file.name)
     }
-    return errorHandling(await fetch(`${coachFaceKeys.sets()}/${setUuid}/kit`, RequestBodyFormWithAuthHeader('POST', form, null, token)))
+    return errorHandling(await fetch(forAgent(`${coachFaceKeys.sets()}/${setUuid}/kit`, agent), RequestBodyFormWithAuthHeader('POST', form, null, token)))
   },
-  removeImage: (setUuid: string, emote: CoachEmote, style: CoachFaceStyle, token: string) => send<CoachAvatarSetRow>(`${coachFaceKeys.sets()}/${setUuid}/images/${emote}?style=${style}`, 'DELETE', token),
-  turnOn: (setUuid: string, token: string) => send<CoachAvatarSetRow>(`${coachFaceKeys.sets()}/${setUuid}/turn-on`, 'POST', token),
-  turnOff: (setUuid: string, token: string) => send<CoachAvatarSetRow>(`${coachFaceKeys.sets()}/${setUuid}/turn-off`, 'POST', token),
+  removeImage: (setUuid: string, emote: CoachEmote, style: CoachFaceStyle, token: string, agent?: string | null) => send<CoachAvatarSetRow>(forAgent(`${coachFaceKeys.sets()}/${setUuid}/images/${emote}?style=${style}`, agent), 'DELETE', token),
+  turnOn: (setUuid: string, token: string, agent?: string | null) => send<CoachAvatarSetRow>(forAgent(`${coachFaceKeys.sets()}/${setUuid}/turn-on`, agent), 'POST', token),
+  turnOff: (setUuid: string, token: string, agent?: string | null) => send<CoachAvatarSetRow>(forAgent(`${coachFaceKeys.sets()}/${setUuid}/turn-off`, agent), 'POST', token),
   remove: async (setUuid: string, token: string): Promise<void> => { await fetch(`${coachFaceKeys.sets()}/${setUuid}`, RequestBodyWithAuthHeader('DELETE', null, null, token)) },
 }

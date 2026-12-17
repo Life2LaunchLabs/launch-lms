@@ -6,11 +6,10 @@ import useSWR from 'swr'
 import { FolderUp, Loader2, Plus, Trash2, Upload, X } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { Input } from '@components/ui/input'
-import { useLHSession } from '@components/Contexts/LHSessionContext'
 import { CoachFace } from '@components/Hub/library/CoachFace'
 import { COACH_EMOTES, COACH_STYLES, REQUIRED_EMOTES, type CoachEmote, type CoachStyle } from '@components/Hub/library/coachFaces'
 import { coachFaceApi, coachFaceKeys, type CoachAvatarSetRow, type CoachAvatarSets, type CoachKitResult } from '@services/coach/face'
-import { Panel, errorMessage } from './CoachShell'
+import { Panel, errorMessage, useCoachPolicy } from './CoachShell'
 
 const EMOTE_LABELS: Record<CoachEmote, string> = {
   idle: 'Idle', talk: 'Talk', thinking: 'Thinking', cheer: 'Cheer', oops: 'Oops', hello: 'Hello', curious: 'Curious', proud: 'Proud',
@@ -32,9 +31,9 @@ const faceList = (emotes: CoachEmote[]) => emotes.map((emote) => EMOTE_LABELS[em
  * shows that style's idle.
  */
 export default function CoachFaceSets() {
-  const session = useLHSession() as any
-  const token: string | undefined = session?.data?.tokens?.access_token
-  const { data, error, mutate } = useSWR<CoachAvatarSets>(token ? [coachFaceKeys.sets(), token] : null, () => coachFaceApi.sets(token as string))
+  const { token, agent, mutate: mutatePolicy } = useCoachPolicy()
+  const { data, error, mutate: mutateSets } = useSWR<CoachAvatarSets>(token ? [coachFaceKeys.sets(), agent || 'live', token] : null, () => coachFaceApi.sets(token as string, agent))
+  const mutate = () => Promise.all([mutateSets(), mutatePolicy()])
   const [name, setName] = React.useState('')
   const [creating, setCreating] = React.useState(false)
   const live = data?.sets.find((set) => set.active)
@@ -44,7 +43,7 @@ export default function CoachFaceSets() {
     if (!token || !name.trim()) return
     setCreating(true)
     try {
-      await coachFaceApi.create(name.trim(), token)
+      await coachFaceApi.create(name.trim(), token, agent)
       setName('')
       await mutate()
     } catch (problem) {
@@ -56,7 +55,7 @@ export default function CoachFaceSets() {
 
   return (
     <div className="space-y-4">
-      <Panel title="Coach's face" description={live ? `Learners see “${live.name}”. Turn it off to bring back the default art pack, the acorn.` : 'Learners see the default art pack, the acorn: dark faces on the light side of their look, light faces on the dark side. Upload a set and turn it on to change Coach’s face everywhere.'}>
+      <Panel title="Face" description={live ? `This agent uses “${live.name}”. Turn it off to go back to the default art pack, the acorn. Changes wait in the agent's unsaved changes until Save as version.` : 'This agent uses the default art pack, the acorn: dark faces on the light side of a learner’s look, light faces on the dark side. Upload a set and use it for this agent; it reaches learners once the live agent saves a version with it.'}>
         <div className="space-y-2" aria-label="Default art pack">
           {COACH_STYLES.map((style) => <div key={style} className={`flex flex-wrap gap-3 rounded-xl p-3 ${STYLE_INFO[style].surface}`} aria-label={`${STYLE_INFO[style].title}, ${STYLE_INFO[style].hint}`}>
             {COACH_EMOTES.map((emote) => <figure key={emote} className="flex w-16 flex-col items-center gap-1">
@@ -73,12 +72,12 @@ export default function CoachFaceSets() {
       </Panel>
       {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">The avatar sets could not be loaded. {(error as Error).message}</p>
         : !data ? <p role="status" className="text-sm text-gray-500">Loading the avatar sets…</p>
-          : data.sets.map((set) => <SetPanel key={set.set_uuid} set={set} token={token as string} onChange={() => mutate()} />)}
+          : data.sets.map((set) => <SetPanel key={set.set_uuid} set={set} token={token as string} agent={agent} onChange={() => mutate()} />)}
     </div>
   )
 }
 
-function SetPanel({ set, token, onChange }: { set: CoachAvatarSetRow; token: string; onChange: () => Promise<unknown> }) {
+function SetPanel({ set, token, agent, onChange }: { set: CoachAvatarSetRow; token: string; agent: string | null; onChange: () => Promise<unknown> }) {
   const [busy, setBusy] = React.useState<string | null>(null)
   const [name, setName] = React.useState(set.name)
   const [kit, setKit] = React.useState<CoachKitResult | null>(null)
@@ -105,13 +104,13 @@ function SetPanel({ set, token, onChange }: { set: CoachAvatarSetRow; token: str
     if (!files.length) return
     setKit(null)
     void run('kit', async () => {
-      const result = await coachFaceApi.uploadKit(set.set_uuid, files, token)
+      const result = await coachFaceApi.uploadKit(set.set_uuid, files, token, agent)
       setKit(result)
       toast.success(`Added ${result.added.length} ${result.added.length === 1 ? 'face' : 'faces'}.`)
     })
   }
-  const rename = () => name.trim() && name.trim() !== set.name ? run('rename', () => coachFaceApi.rename(set.set_uuid, name.trim(), token)) : setName(set.name)
-  const status = set.active ? <span className="inline-flex h-8 items-center rounded-full bg-emerald-100 px-2.5 text-xs font-bold text-emerald-800">On for learners</span>
+  const rename = () => name.trim() && name.trim() !== set.name ? run('rename', () => coachFaceApi.rename(set.set_uuid, name.trim(), token, agent)) : setName(set.name)
+  const status = set.active ? <span className="inline-flex h-8 items-center rounded-full bg-emerald-100 px-2.5 text-xs font-bold text-emerald-800">This agent&apos;s face</span>
     : <span className="inline-flex h-8 items-center rounded-full bg-gray-200 px-2.5 text-xs font-bold text-gray-700">Off</span>
 
   return (
@@ -123,8 +122,8 @@ function SetPanel({ set, token, onChange }: { set: CoachAvatarSetRow; token: str
       actions={<>
         {status}
         {set.active
-          ? <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => run('off', () => coachFaceApi.turnOff(set.set_uuid, token), 'Learners see the default art pack again.')}>Turn off</Button>
-          : <Button type="button" size="sm" disabled={Boolean(busy) || missing.length > 0} onClick={() => run('on', () => coachFaceApi.turnOn(set.set_uuid, token), `Learners see “${set.name}” now.`)}>Turn on</Button>}
+          ? <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => run('off', () => coachFaceApi.turnOff(set.set_uuid, token, agent), 'This agent goes back to the default art pack once you save a version.')}>Turn off</Button>
+          : <Button type="button" size="sm" disabled={Boolean(busy) || missing.length > 0} onClick={() => run('on', () => coachFaceApi.turnOn(set.set_uuid, token, agent), `This agent uses “${set.name}” once you save a version.`)}>Use for this agent</Button>}
         <Button type="button" size="sm" variant="ghost" aria-label={`Delete ${set.name}`} disabled={Boolean(busy)} onClick={() => { if (window.confirm(`Delete “${set.name}” and its images?`)) void run('delete', () => coachFaceApi.remove(set.set_uuid, token)) }}><Trash2 className="h-4 w-4" /></Button>
       </>}
     >
@@ -147,8 +146,8 @@ function SetPanel({ set, token, onChange }: { set: CoachAvatarSetRow; token: str
         <h4 className="text-sm font-bold text-gray-950">{STYLE_INFO[style].title} <span className="font-normal text-gray-500">· {STYLE_INFO[style].hint}</span></h4>
         <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {COACH_EMOTES.map((emote) => <EmoteSlot key={emote} emote={emote} style={style} src={set.sides?.[style]?.[emote]} required={isRequired(emote)} busy={busy === `${style}/${emote}`}
-            onUpload={(file) => run(`${style}/${emote}`, () => coachFaceApi.upload(set.set_uuid, emote, style, file, token))}
-            onRemove={() => run(`${style}/${emote}`, () => coachFaceApi.removeImage(set.set_uuid, emote, style, token))} />)}
+            onUpload={(file) => run(`${style}/${emote}`, () => coachFaceApi.upload(set.set_uuid, emote, style, file, token, agent))}
+            onRemove={() => run(`${style}/${emote}`, () => coachFaceApi.removeImage(set.set_uuid, emote, style, token, agent))} />)}
         </ul>
       </section>)}
       <p className="mt-3 text-xs leading-5 text-gray-500">Square images, at least 240 pixels, up to 5 MB (PNG, JPEG or WebP). An optional face left out shows that style’s idle. A file named without light or dark goes with the dark faces.</p>
