@@ -25,7 +25,7 @@ export default function SandboxDone({ view, onClose }: { view: SandboxView; onCl
     setBusy(true); setError('')
     try {
       const result = await sandboxApi.finish(choices)
-      window.location.assign(agentPageOnMainSite(view.main_org_slug, result.agent))
+      window.location.assign(agentPageOnMainSite(view.main_org_slug, result.agent, window.location.host))
     } catch (failure) { setError((failure as Error).message); setBusy(false) }
   }
 

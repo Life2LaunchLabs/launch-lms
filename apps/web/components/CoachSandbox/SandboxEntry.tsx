@@ -5,6 +5,7 @@ import { FlaskConical, Loader2 } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { demoStartPath, waitForDemo, type DemoTokens } from '@services/demo/demo'
 import { sandboxApi } from '@services/coach/sandbox'
+import { mainHost, trySandboxLink } from '@services/coach/sandboxPaths'
 
 // Starting signs the admin's own login out on the demo host, and the page can mount again while the
 // session reloads; one start per page load keeps a second start from running without that login.
@@ -26,6 +27,11 @@ export default function SandboxEntry() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
+    // A start on the demo host's server (host-only cookies) that failed comes back with its reason.
+    const failed = params.get('error')
+    if (failed && attempt === 0) { setError(failed); return }
+    // Try again after such a failure starts over from the main site's sign-in.
+    if (failed) { window.location.assign(trySandboxLink(params.get('agent') || '', mainHost())); return }
     let alive = true
     open(params.get('agent') || '', params.get('learner'))
       .then((tokens) => { if (alive) window.location.assign(demoStartPath(tokens)) })
