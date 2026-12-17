@@ -1,3 +1,0 @@
-module.exports=[297236,a=>{"use strict";var b=a.i(187924),c=a.i(50944),d=a.i(155946),e=a.i(887655);a.i(720765);var f=a.i(46799);a.s(["default",0,function(){let{agent:a,section:g}=(0,c.useParams)(),h=(0,d.useCoachHref)();return(0,b.jsx)(d.CoachAgentShell,{agent:a,back:{label:"Agent",href:h(f.routePaths.owner.platform.coachAgent(a))},children:a=>(0,b.jsx)(e.default,{section:g,policy:a})})}])}];
-
-//# sourceMappingURL=0uvv_orgs_%5Borgslug%5D_admin_platform_coach_agents_%5Bagent%5D_%5Bsection%5D_page_tsx_0.c4euq._.js.map

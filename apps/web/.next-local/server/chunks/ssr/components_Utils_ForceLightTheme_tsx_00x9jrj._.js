@@ -1,3 +1,0 @@
-module.exports=[883218,a=>{"use strict";var b=a.i(572131),c=a.i(50944),d=a.i(413902);a.s(["default",0,function(){let{resolvedTheme:a}=(0,d.useTheme)(),e=(0,c.usePathname)()?.startsWith("/auth/start");return(0,b.useEffect)(()=>{if(e)return;let b=document.documentElement;return b.classList.remove("dark"),b.style.colorScheme="light",()=>{"dark"===a&&(b.classList.add("dark"),b.style.colorScheme="dark")}},[a,e]),null}])}];
-
-//# sourceMappingURL=components_Utils_ForceLightTheme_tsx_00x9jrj._.js.map

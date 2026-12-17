@@ -1,3 +1,0 @@
-module.exports=[797063,a=>{"use strict";let b=(0,a.i(170106).default)("info",[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"M12 16v-4",key:"1dtifu"}],["path",{d:"M12 8h.01",key:"e9boi3"}]]);a.s(["Info",0,b],797063)},411409,a=>{"use strict";var b=a.i(973660);function c(a){return a?.config?.config?.school_records!==!1}a.s(["schoolRecordsOn",0,c,"useSchoolRecords",0,function(){return c((0,b.useOrg)())}])},510948,a=>{"use strict";let b=(0,a.i(170106).default)("git-branch",[["path",{d:"M15 6a9 9 0 0 0-9 9V3",key:"1cii5b"}],["circle",{cx:"18",cy:"6",r:"3",key:"1h7g24"}],["circle",{cx:"6",cy:"18",r:"3",key:"fqmcym"}]]);a.s(["GitBranch",0,b],510948)}];
-
-//# sourceMappingURL=_08addm4._.js.map

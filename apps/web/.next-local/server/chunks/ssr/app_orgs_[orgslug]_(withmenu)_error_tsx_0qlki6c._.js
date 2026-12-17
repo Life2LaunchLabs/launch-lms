@@ -1,3 +1,0 @@
-module.exports=[434817,a=>{"use strict";var b=a.i(187924),c=a.i(431656),d=a.i(572131);a.s(["default",0,function({error:a,reset:e}){return(0,d.useEffect)(()=>{console.error(a),(a.message.includes("Failed to find Server Action")||a.message.includes("older or newer deployment"))&&window.location.reload()},[a]),(0,b.jsx)("div",{children:(0,b.jsx)(c.default,{})})}])}];
-
-//# sourceMappingURL=app_orgs_%5Borgslug%5D_%28withmenu%29_error_tsx_0qlki6c._.js.map

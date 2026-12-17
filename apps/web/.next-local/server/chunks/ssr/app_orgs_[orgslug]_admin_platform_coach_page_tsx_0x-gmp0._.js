@@ -1,3 +1,0 @@
-module.exports=[641442,a=>{"use strict";var b=a.i(187924),c=a.i(572131),d=a.i(915618),e=a.i(340695),f=a.i(155946),g=a.i(811687);a.s(["default",0,function(){let[a,h]=c.default.useState(null);return(0,b.jsxs)(b.Fragment,{children:[(0,b.jsx)(f.default,{active:"agents",actions:(0,b.jsxs)(e.Button,{type:"button",onClick:()=>h({}),children:[(0,b.jsx)(d.Plus,{size:15}),"New agent"]}),children:()=>(0,b.jsx)(g.default,{onNew:a=>h({copyFrom:a})})}),(0,b.jsx)(g.NewAgentDialog,{open:null!==a,copyFrom:a?.copyFrom,onClose:()=>h(null)})]})}])}];
-
-//# sourceMappingURL=app_orgs_%5Borgslug%5D_admin_platform_coach_page_tsx_0x-gmp0._.js.map
