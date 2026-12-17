@@ -1,10 +1,12 @@
-"""Coach releases: admins edit a draft, learners get the live release, and a release can be rolled back."""
+"""Coach versions (releases before CO-9): an agent's changes wait for Save as version, learners get the live agent's
+current version, and Roll back makes an earlier version current (CO-9 R7)."""
 
 import pytest
 from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from src.db.coach import (
+    CoachAgent,
     CoachEmbedding,
     CoachKeyCreate, CoachPlaybook, CoachPlaybookWrite, CoachPolicy, CoachPolicyUpdate, CoachProviderKey, CoachRelease,
     CoachRoutineWrite, CoachTest, CoachTestRun, CoachTierUpdate,
@@ -16,7 +18,7 @@ from src.services.coach import keys, policy, releases
 def _db() -> Session:
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine, tables=[
-        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, CoachEmbedding.__table__,
+        User.__table__, CoachRelease.__table__, CoachAgent.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, CoachEmbedding.__table__,
         CoachTest.__table__, CoachTestRun.__table__,
     ])
     db = Session(engine)
@@ -32,7 +34,7 @@ def _admin() -> PublicUser:
 
 def test_a_new_platform_starts_on_release_one_and_edits_wait_for_the_next_release():
     with _db() as db:
-        assert policy.policy_view(db)["release"] == {"live_number": 1, "draft_changes": []}
+        assert policy.policy_view(db)["release"] == {"live_number": 1, "current_number": 1, "draft_changes": []}
         method = policy.policy_view(db)["playbooks"][0]
         policy.save_playbook(db, _admin(), CoachPlaybookWrite(title="Method", used_when="Every conversation", body="# Be brief", always=True), method["playbook_uuid"])
         policy.update_policy(db, _admin(), CoachPolicyUpdate(abilities={"remember": False}))
@@ -48,11 +50,11 @@ def test_a_new_platform_starts_on_release_one_and_edits_wait_for_the_next_releas
         assert view["live_number"] == 2 and view["draft_changes"] == []
         assert [(item["number"], item["live"], item["released_by"]) for item in view["releases"]] == [(2, True, "Pat Admin"), (1, False, "")]
         assert view["releases"][0]["note"] == "Shorter replies"
-        with pytest.raises(HTTPException, match="same as release 2"):
+        with pytest.raises(HTTPException, match="Nothing changed since version 2"):
             releases.release(db, _admin())
 
 
-def test_rolling_back_releases_an_earlier_version_again_and_keeps_the_draft():
+def test_CO9_R7_roll_back_makes_an_earlier_version_current_and_keeps_the_unsaved_changes():
     with _db() as db:
         first = releases.releases_view(db)["releases"][0]["release_uuid"]
         policy.update_policy(db, _admin(), CoachPolicyUpdate(routines={"goal_check_in": CoachRoutineWrite(instructions="Be blunt.", tier="deep")}))
@@ -61,13 +63,11 @@ def test_rolling_back_releases_an_earlier_version_again_and_keeps_the_draft():
 
         releases.roll_back(db, _admin(), first)
         view = releases.releases_view(db)
-        assert view["live_number"] == 3 and view["releases"][0]["note"] == "Rolled back to release 1"
-        changed = ["Edited the routine for “The learner comes back and a check-in is due”", "“The learner comes back and a check-in is due” now runs on Standard"]
-        assert view["releases"][0]["changes"] == changed
+        assert view["live_number"] == 1 and [(item["number"], item["current"]) for item in view["releases"]] == [(2, False), (1, True)]
         assert policy.runtime(db).tier_for("goal_check_in") == "standard"
-        assert view["draft_changes"] == [changed[0], changed[1].replace("Standard", "Deep")]
-        with pytest.raises(HTTPException, match="already live"):
-            releases.roll_back(db, _admin(), view["releases"][0]["release_uuid"])
+        assert view["draft_changes"] == ["Edited the routine for “The learner comes back and a check-in is due”", "“The learner comes back and a check-in is due” now runs on Deep"]
+        with pytest.raises(HTTPException, match="already current"):
+            releases.roll_back(db, _admin(), first)
 
 
 def test_discarding_the_draft_puts_back_the_live_release():
@@ -88,7 +88,7 @@ def test_coach_stays_runnable_across_releases_and_keys():
         key_uuid = keys.create_key(db, _admin(), CoachKeyCreate(provider="openai", label="Main", api_key="sk-test-secret-that-must-not-leak-1234"))["key_uuid"]
         policy.update_policy(db, _admin(), CoachPolicyUpdate(tiers={"standard": CoachTierUpdate(key_uuid=key_uuid, model="gpt-x")}))
         # Learners get the live release, which has no model yet.
-        with pytest.raises(HTTPException, match="release the draft"):
+        with pytest.raises(HTTPException, match="save a version of the live agent"):
             policy.update_policy(db, _admin(), CoachPolicyUpdate(enabled=True))
         assert policy.policy_view(db)["release"]["draft_changes"] == ["Standard now runs gpt-x"]
         releases.release(db, _admin())
@@ -96,10 +96,10 @@ def test_coach_stays_runnable_across_releases_and_keys():
         assert policy.runtime(db).model("standard").model == "gpt-x"
         # The draft can drop the key, but the live release still uses it.
         policy.update_policy(db, _admin(), CoachPolicyUpdate(tiers={"standard": CoachTierUpdate()}))
-        with pytest.raises(HTTPException, match="live release uses this key"):
+        with pytest.raises(HTTPException, match="uses this key"):
             keys.delete_key(db, key_uuid)
-        with pytest.raises(HTTPException, match="needs a Standard key and model"):
+        with pytest.raises(HTTPException, match="Standard key and model"):
             releases.release(db, _admin())
         first = db.exec(select(CoachRelease).where(CoachRelease.number == 1)).one()
-        with pytest.raises(HTTPException, match="needs a Standard key and model"):
+        with pytest.raises(HTTPException, match="Standard key and model"):
             releases.roll_back(db, _admin(), first.release_uuid)

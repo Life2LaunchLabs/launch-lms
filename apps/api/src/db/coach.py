@@ -38,6 +38,28 @@ class CoachPolicy(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class CoachAgent(SQLModel, table=True):
+    """One Coach agent (CO-9): its own model, playbooks, face and tools, with versions. Exactly one is live.
+
+    ``settings`` holds the agent's unsaved working copy of everything but its playbooks (rows in coach_playbook):
+    {"abilities", "tiers", "routines", "matching", "face"}. Save as version freezes it with the playbooks into a
+    coach_release row of this agent; learners get the live agent's current version.
+    """
+
+    __tablename__ = "coach_agent"
+
+    id: int | None = Field(default=None, primary_key=True)
+    agent_uuid: str = Field(sa_column=Column(String, nullable=False, unique=True, index=True))
+    name: str = Field(sa_column=Column(String(120), nullable=False))
+    live: bool = Field(default=False, sa_column=Column(Boolean, nullable=False, server_default="false"))
+    copied_from: str = Field(default="", sa_column=Column(String(160), nullable=False, server_default=""))
+    settings: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
+    current_version_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("coach_release.id", ondelete="SET NULL", use_alter=True), nullable=True))
+    created_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class CoachProviderKey(SQLModel, table=True):
     """One API key for a model provider. A platform can hold several keys per provider."""
 
@@ -67,6 +89,9 @@ class CoachPlaybook(SQLModel, table=True):
     always: bool = Field(default=False, sa_column=Column(Boolean, nullable=False, server_default="false"))
     enabled: bool = Field(default=True, sa_column=Column(Boolean, nullable=False, server_default="true"))
     position: int = Field(default=0, sa_column=Column(Integer, nullable=False, server_default="0"))
+    agent_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("coach_agent.id", ondelete="CASCADE"), nullable=True, index=True))
+    # A playbook that was a chat routine (CO-9 R8): added exactly when that moment runs, never matched.
+    moment: str | None = Field(default=None, sa_column=Column(String(40), nullable=True))
     updated_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -87,10 +112,12 @@ class CoachRelease(SQLModel, table=True):
     """A numbered, frozen copy of the draft: abilities, models, playbooks and routines."""
 
     __tablename__ = "coach_release"
+    __table_args__ = (UniqueConstraint("agent_id", "number", name="uq_coach_release_agent_number"),)
 
     id: int | None = Field(default=None, primary_key=True)
     release_uuid: str = Field(sa_column=Column(String, nullable=False, unique=True, index=True))
-    number: int = Field(sa_column=Column(Integer, nullable=False, unique=True))
+    agent_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("coach_agent.id", ondelete="CASCADE"), nullable=True, index=True))
+    number: int = Field(sa_column=Column(Integer, nullable=False))
     snapshot: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     # What changed from the release that was live, in words.
     changes: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
@@ -214,6 +241,17 @@ class CoachPolicyUpdate(BaseModel):
 
 class CoachReleaseCreate(BaseModel):
     note: str = PydanticField(default="", max_length=2_000)
+
+
+class CoachAgentCreate(BaseModel):
+    """New agent (CO-9 R6): a copy of an agent, or blank when copy_from is left out."""
+
+    name: str = PydanticField(min_length=1, max_length=120)
+    copy_from: str | None = PydanticField(default=None, max_length=80)
+
+
+class CoachAgentRename(BaseModel):
+    name: str = PydanticField(min_length=1, max_length=120)
 
 
 class CoachReportCreate(BaseModel):

@@ -147,9 +147,9 @@ def _live(db: Session) -> CoachRelease | None:
     return db.get(CoachRelease, policy.live_release_id) if policy and policy.live_release_id else None
 
 
-def _sides(db: Session) -> dict[str, dict]:
-    """What a run compares: the draft, and the live release when the draft differs from it."""
-    draft = coach_policy.draft_snapshot(db)
+def _sides(db: Session, agent=None) -> dict[str, dict]:
+    """What a run compares: an agent's working copy, and what learners get when that differs from it."""
+    draft = coach_policy.draft_snapshot(db, agent)
     live = _live(db)
     sides = {"draft": draft}
     if live is not None and snapshot_hash(live.snapshot) != snapshot_hash(draft):
@@ -164,9 +164,9 @@ def calls_for(test: dict | CoachTest) -> int:
     return 2 * turns if moment == "conversation" else 2
 
 
-def estimate(db: Session) -> int:
+def estimate(db: Session, agent=None) -> int:
     """Model calls a run makes, for every test, run, and version."""
-    return sum(calls_for(test) for test in _tests(db) if test.enabled) * RUNS * len(_sides(db))
+    return sum(calls_for(test) for test in _tests(db) if test.enabled) * RUNS * len(_sides(db, agent))
 
 
 def _fixture_mode() -> bool:
@@ -175,7 +175,7 @@ def _fixture_mode() -> bool:
     return _ui_test_provider(memory=True) is not None
 
 
-def start_run(db: Session, current_user: PublicUser) -> CoachTestRun:
+def start_run(db: Session, current_user: PublicUser, agent=None) -> CoachTestRun:
     tests = [test for test in _tests(db) if test.enabled]
     if not tests:
         raise HTTPException(status_code=422, detail="Add a test first.")
@@ -187,7 +187,7 @@ def start_run(db: Session, current_user: PublicUser) -> CoachTestRun:
         db.commit()
     elif running is not None:
         raise HTTPException(status_code=409, detail="A test run is already going. Wait for it to finish.")
-    sides = _sides(db)
+    sides = _sides(db, agent)
     if not _fixture_mode():
         try:
             coach_policy.runtime_from(db, sides["draft"], True).model("standard")
@@ -401,13 +401,13 @@ async def execute(bind, run_uuid: str, sides: dict[str, dict], tests: list[dict]
         db.commit()
 
 
-def begin(db: Session, current_user: PublicUser) -> tuple[CoachTestRun, dict]:
-    """Start a run; returns it and the arguments for ``execute``, which the caller schedules after responding."""
-    run = start_run(db, current_user)
+def begin(db: Session, current_user: PublicUser, agent=None) -> tuple[CoachTestRun, dict]:
+    """Start a run on an agent's working copy (the live agent's by default); returns it and the arguments for ``execute``."""
+    run = start_run(db, current_user, agent)
     from src.services.hub_advisor import advisor_safety_identifier
 
     arguments = {
-        "bind": db.get_bind(), "run_uuid": run.run_uuid, "sides": _sides(db),
+        "bind": db.get_bind(), "run_uuid": run.run_uuid, "sides": _sides(db, agent),
         "tests": [_test_dict(test) for test in _tests(db) if test.enabled],
         "safety_identifier": advisor_safety_identifier(int(current_user.id)),
     }
@@ -441,13 +441,13 @@ def latest_run(db: Session, snapshot: dict | None = None, finished: bool = False
     return db.exec(query.order_by(CoachTestRun.started_at.desc(), CoachTestRun.id.desc())).first()  # type: ignore[attr-defined, union-attr]
 
 
-def tests_view(db: Session) -> dict:
-    draft = coach_policy.draft_snapshot(db)
+def tests_view(db: Session, agent=None) -> dict:
+    draft = coach_policy.draft_snapshot(db, agent)
     latest = latest_run(db)
     on_draft = latest_run(db, draft)
     return {
         "moments": [{"key": key, "label": label} for key, label in MOMENTS.items()],
-        "runs_per_test": RUNS, "estimate": estimate(db),
+        "runs_per_test": RUNS, "estimate": estimate(db, agent),
         "tests": [_test_dict(test) for test in _tests(db)],
         "latest_run": run_dict(on_draft or latest, results=True),
         "latest_run_is_on_draft": bool(on_draft) and (latest is None or on_draft.id == latest.id),

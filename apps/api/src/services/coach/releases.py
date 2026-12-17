@@ -1,21 +1,22 @@
-"""Coach releases: admins edit a draft of the coaching policy and release it when it's ready.
+"""Coach versions (CO-9): each agent keeps unsaved changes until Save as version.
 
-Every tab on Platform › Coach edits the draft. Releasing freezes the draft's abilities,
-models, playbooks and routines into a numbered release, and learners get the release that is
-live. Rolling back releases an earlier version again under a new number, so the history only
-grows. Turning Coach on or off, provider keys and the conversation starters apply at once.
+An agent's pages edit its working copy. Save as version freezes the abilities, models, playbooks, routines,
+matching and face into the agent's next numbered version (a coach_release row), which becomes its current one.
+Roll back makes an earlier version current again. Learners get the live agent's current version, mirrored in
+coach_policy.live_release_id; another agent reaches learners only through Make live (agents.make_live).
+Turning Coach on or off, provider keys and the conversation starters apply at once.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
-from src.db.coach import CoachPlaybook, CoachPolicy, CoachRelease
+from src.db.coach import CoachAgent, CoachPlaybook, CoachPolicy, CoachRelease
 from src.db.users import PublicUser, User
+from src.services.coach import agent_store
 from src.services.coach import policy as coach_policy
 
 ABILITY_LABELS = {key: label for key, _group, label, _detail in coach_policy.ABILITIES}
@@ -49,7 +50,8 @@ def _list_changes(old: list[dict], new: list[dict], uuid_key: str, title_key: st
 def changes(old: dict | None, new: dict) -> list[str]:
     """What differs between two snapshots, in words an admin recognizes."""
     if old is None:
-        return ["The first release"]
+        return ["The first version"]
+    old, new = agent_store.normalized(old), agent_store.normalized(new)
     found = _list_changes(old.get("playbooks") or [], new.get("playbooks") or [], "playbook_uuid", "title", "playbook")
     old_routines, new_routines = coach_policy.routines_of(old.get("routines") or {}), coach_policy.routines_of(new.get("routines") or {})
     for trigger, value in coach_policy.TRIGGERS.items():
@@ -74,115 +76,142 @@ def changes(old: dict | None, new: dict) -> list[str]:
         found.append(f"Playbooks now need a similarity of {match_now['min_similarity']:.2f}")
     if match_was["max_chars"] != match_now["max_chars"]:
         found.append(f"Playbooks can now add up to {match_now['max_chars']:,} characters")
+    if "face" in new and old.get("face") != new.get("face"):
+        found.append("Changed the face" if new.get("face") else "Went back to the default face")
     return found
 
 
 def _live(db: Session) -> CoachRelease | None:
+    """The version learners get: the live agent's current version."""
     policy = db.get(CoachPolicy, coach_policy.POLICY_ID)
     return db.get(CoachRelease, policy.live_release_id) if policy and policy.live_release_id else None
 
 
-def summary(db: Session) -> dict:
-    """For every tab's header: which release is live and what the draft changes."""
-    live = _live(db)
-    return {"live_number": live.number if live else None, "draft_changes": changes(live.snapshot if live else None, coach_policy.draft_snapshot(db))}
+def summary(db: Session, agent: CoachAgent | None = None) -> dict:
+    """For an agent's header: its current version and what its unsaved changes are."""
+    agent = agent or agent_store.live_agent(db)
+    current = agent_store.current_version(db, agent)
+    number = current.number if current else None
+    return {"live_number": number, "current_number": number, "draft_changes": changes(current.snapshot if current else None, coach_policy.draft_snapshot(db, agent))}
 
 
-def _check_runnable(db: Session, policy: CoachPolicy, snapshot: dict) -> None:
-    """A release must leave Coach able to run when it is on."""
-    if not policy.enabled:
+def check_runnable(db: Session, snapshot: dict) -> None:
+    """What learners get must leave Coach able to run when it is on."""
+    policy = db.get(CoachPolicy, coach_policy.POLICY_ID)
+    if not policy or not policy.enabled:
         return
     standard = (snapshot.get("tiers") or {}).get("standard") or {}
     keys = {key.key_uuid for key in coach_policy.list_keys(db)}
     if standard.get("key_uuid") not in keys or not (standard.get("model") or "").strip():
-        raise HTTPException(status_code=422, detail="Coach is on, so this release needs a Standard key and model. Set them on the Model tab first.")
+        raise HTTPException(status_code=422, detail="Coach is on, so learners need this version to have a Standard key and model. Set them under Model first.")
 
 
-def _make_live(db: Session, current_user: PublicUser | None, snapshot: dict, note: str) -> CoachRelease:
+def point_learners_at(db: Session, version: CoachRelease) -> None:
     policy = db.get(CoachPolicy, coach_policy.POLICY_ID) or CoachPolicy(id=coach_policy.POLICY_ID)
-    _check_runnable(db, policy, snapshot)
-    live = _live(db)
-    number = (db.exec(select(CoachRelease.number).order_by(CoachRelease.number.desc())).first() or 0) + 1  # type: ignore[attr-defined]
-    release_row = CoachRelease(
-        release_uuid=f"coach_release_{uuid4().hex}", number=number, snapshot=snapshot,
-        changes=changes(live.snapshot if live else None, snapshot), note=note.strip(),
-        released_by_user_id=current_user.id if current_user else None, released_at=datetime.utcnow(),
-    )
-    db.add(release_row)
-    db.flush()
-    policy.live_release_id = release_row.id
+    policy.live_release_id = version.id
     db.add(policy)
+
+
+def _make_current(db: Session, agent: CoachAgent, version: CoachRelease) -> None:
+    """An agent's current version; for the live agent that is what learners get."""
+    if agent.live:
+        check_runnable(db, version.snapshot)
+        point_learners_at(db, version)
+    agent.current_version_id = version.id
+    db.add(agent)
+
+
+def release(db: Session, current_user: PublicUser | None, note: str = "", agent: CoachAgent | None = None) -> CoachRelease:
+    """Save as version: freeze the agent's working copy into its next version and make it current."""
+    agent = agent_store.writable(db, agent)
+    snapshot = coach_policy.draft_snapshot(db, agent)
+    current = agent_store.current_version(db, agent)
+    found = changes(current.snapshot if current else None, snapshot)
+    if current is not None and not found:
+        raise HTTPException(status_code=422, detail=f"Nothing changed since version {current.number}.")
+    number = (db.exec(select(CoachRelease.number).where(CoachRelease.agent_id == agent.id).order_by(CoachRelease.number.desc())).first() or 0) + 1  # type: ignore[attr-defined]
+    row = CoachRelease(
+        release_uuid=agent_store.new_uuid("coach_release"), agent_id=agent.id, number=number, snapshot=snapshot, changes=found,
+        note=note.strip(), released_by_user_id=current_user.id if current_user else None, released_at=datetime.utcnow(),
+    )
+    if agent.live:
+        check_runnable(db, snapshot)
+    db.add(row)
+    db.flush()
+    _make_current(db, agent, row)
     db.commit()
-    db.refresh(release_row)
-    return release_row
+    db.refresh(row)
+    return row
 
 
-def release(db: Session, current_user: PublicUser | None, note: str = "") -> CoachRelease:
-    """Freeze the draft into a new release and make it live."""
-    snapshot = coach_policy.draft_snapshot(db)
-    live = _live(db)
-    if live is not None and not changes(live.snapshot, snapshot):
-        raise HTTPException(status_code=422, detail=f"The draft is the same as release {live.number}.")
-    return _make_live(db, current_user, snapshot, note)
-
-
-def _find(db: Session, release_uuid: str) -> CoachRelease:
-    found = db.exec(select(CoachRelease).where(CoachRelease.release_uuid == release_uuid)).first()
+def _find(db: Session, agent: CoachAgent, release_uuid: str) -> CoachRelease:
+    found = db.exec(select(CoachRelease).where(CoachRelease.release_uuid == release_uuid, CoachRelease.agent_id == agent.id)).first()
     if found is None:
-        raise HTTPException(status_code=404, detail="Release not found.")
+        raise HTTPException(status_code=404, detail="Version not found.")
     return found
 
 
-def roll_back(db: Session, current_user: PublicUser, release_uuid: str) -> CoachRelease:
-    """Release an earlier version again. The draft stays as it is."""
-    earlier = _find(db, release_uuid)
-    live = _live(db)
-    if live is not None and live.id == earlier.id:
-        raise HTTPException(status_code=422, detail=f"Release {earlier.number} is already live.")
-    return _make_live(db, current_user, dict(earlier.snapshot), f"Rolled back to release {earlier.number}")
+def roll_back(db: Session, current_user: PublicUser, release_uuid: str, agent: CoachAgent | None = None) -> CoachRelease:
+    """Make an earlier version of the agent current again (CO-9 R7). Its unsaved changes stay as they are."""
+    agent = agent_store.writable(db, agent)
+    earlier = _find(db, agent, release_uuid)
+    if agent.current_version_id == earlier.id:
+        raise HTTPException(status_code=422, detail=f"Version {earlier.number} is already current.")
+    _make_current(db, agent, earlier)
+    db.commit()
+    return earlier
 
 
-def discard_draft(db: Session, current_user: PublicUser) -> None:
-    """Put the draft back to the live release: abilities, models, playbooks and routines."""
-    live = _live(db)
-    if live is None:
-        raise HTTPException(status_code=422, detail="There is no release to go back to yet.")
-    snapshot, now = live.snapshot, datetime.utcnow()
-    policy = db.get(CoachPolicy, coach_policy.POLICY_ID)
-    assert policy is not None
-    policy.abilities, policy.tiers = dict(snapshot.get("abilities") or {}), dict(snapshot.get("tiers") or {})
-    policy.routines = coach_policy.routines_of(snapshot.get("routines") or {})
-    policy.matching = coach_policy.playbook_match.matching_settings(snapshot.get("matching"))
-    policy.updated_by_user_id, policy.updated_at = current_user.id, now
-    db.add(policy)
+def discard_draft(db: Session, current_user: PublicUser, agent: CoachAgent | None = None) -> None:
+    """Throw away the agent's unsaved changes: back to its current version."""
+    agent = agent_store.writable(db, agent)
+    current = agent_store.current_version(db, agent)
+    if current is None:
+        raise HTTPException(status_code=422, detail="There is no saved version to go back to yet.")
+    restore(db, agent, agent_store.normalized(current.snapshot), current_user.id)
+    db.commit()
+
+
+def restore(db: Session, agent: CoachAgent, snapshot: dict, user_id: int | None, fresh_uuids: bool = False) -> None:
+    """Make the agent's working copy match a snapshot: settings and playbooks. ``fresh_uuids`` copies playbooks as new ones."""
+    now = datetime.utcnow()
+    agent_store.save_settings(db, agent, user_id, abilities=dict(snapshot.get("abilities") or {}), tiers=dict(snapshot.get("tiers") or {}),
+                              routines=coach_policy.routines_of(snapshot.get("routines") or {}),
+                              matching=coach_policy.playbook_match.matching_settings(snapshot.get("matching")), face=snapshot.get("face"))
     items = snapshot.get("playbooks") or []
-    rows = {row.playbook_uuid: row for row in db.exec(select(CoachPlaybook)).all()}
-    wanted = {item["playbook_uuid"] for item in items}
+    rows = {row.playbook_uuid: row for row in agent_store.playbooks_of(db, agent)}
+    wanted = set() if fresh_uuids else {item["playbook_uuid"] for item in items}
     for uuid, row in rows.items():
         if uuid not in wanted:
             db.delete(row)
+    db.flush()
     for position, item in enumerate(items):
-        row = rows.get(item["playbook_uuid"]) or CoachPlaybook(playbook_uuid=item["playbook_uuid"], created_at=now)
+        uuid = agent_store.new_uuid("coach_playbook") if fresh_uuids else item["playbook_uuid"]
+        row = rows.get(uuid) if not fresh_uuids else None
+        if row is None:
+            taken = db.exec(select(CoachPlaybook).where(CoachPlaybook.playbook_uuid == uuid)).first()
+            uuid = agent_store.new_uuid("coach_playbook") if taken else uuid  # a uuid another agent holds is copied as a new one
+            row = CoachPlaybook(playbook_uuid=uuid, agent_id=agent.id, created_at=now)
         for name in ("title", "used_when", "body", "always", "enabled"):
             setattr(row, name, item[name])
-        row.position, row.updated_by_user_id, row.updated_at = position, current_user.id, now
+        row.moment = item.get("moment")
+        row.position, row.updated_by_user_id, row.updated_at = position, user_id, now
         db.add(row)
-    db.commit()
 
 
 def _release_dict(row: CoachRelease, live_id: int | None, names: dict[int, str]) -> dict:
     return {
         "release_uuid": row.release_uuid, "number": row.number, "note": row.note, "changes": list(row.changes or []),
-        "released_at": row.released_at, "released_by": names.get(row.released_by_user_id or 0, ""), "live": row.id == live_id,
+        "released_at": row.released_at, "released_by": names.get(row.released_by_user_id or 0, ""), "live": row.id == live_id, "current": row.id == live_id,
     }
 
 
-def releases_view(db: Session) -> dict:
-    rows = list(db.exec(select(CoachRelease).order_by(CoachRelease.number.desc())).all())  # type: ignore[attr-defined]
+def releases_view(db: Session, agent: CoachAgent | None = None) -> dict:
+    agent = agent or agent_store.live_agent(db)
+    rows = agent_store.versions_of(db, agent)
     ids = {row.released_by_user_id for row in rows if row.released_by_user_id}
     users = db.exec(select(User).where(User.id.in_(ids))).all() if ids else []  # type: ignore[union-attr]
     names = {int(user.id): " ".join(part for part in (user.first_name, user.last_name) if part) or user.username for user in users if user.id}  # type: ignore[arg-type]
-    live = _live(db)
     from src.services.coach import scenarios
 
     def tests(snapshot: dict) -> dict | None:
@@ -191,6 +220,6 @@ def releases_view(db: Session) -> dict:
         return scenarios.run_dict(run) if run else None
 
     return {
-        **summary(db), "draft_tests": tests(coach_policy.draft_snapshot(db)),
-        "releases": [{**_release_dict(row, live.id if live else None, names), "tests": tests(row.snapshot)} for row in rows],
+        **summary(db, agent), "draft_tests": tests(coach_policy.draft_snapshot(db, agent)),
+        "releases": [{**_release_dict(row, agent.current_version_id, names), "tests": tests(row.snapshot)} for row in rows],
     }

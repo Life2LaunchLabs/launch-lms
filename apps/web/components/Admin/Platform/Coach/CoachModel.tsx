@@ -46,14 +46,14 @@ export default function CoachModel({ policy }: { policy: CoachPolicy }) {
 }
 
 function EnablePanel({ policy }: { policy: CoachPolicy }) {
-  const { mutate, token } = useCoachPolicy()
+  const { mutate, token, api } = useCoachPolicy()
   const [busy, setBusy] = React.useState(false)
   const ready = Boolean(policy.tiers.standard.key_uuid && policy.tiers.standard.model)
 
   async function toggle(enabled: boolean) {
     setBusy(true)
     try {
-      await mutate(await coachAdminApi.update({ enabled }, token), { revalidate: false })
+      await mutate(await api.update({ enabled }, token), { revalidate: false })
       toast.success(enabled ? 'Coach is on for learners.' : 'Coach is off. Everything else still works.')
     } catch (error) {
       toast.error(errorMessage(error, 'Could not change Coach.'))
@@ -168,7 +168,7 @@ function KeyForm({ existing, onDone }: { existing?: CoachKey; onDone: () => void
 }
 
 function TiersPanel({ policy }: { policy: CoachPolicy }) {
-  const { mutate, token } = useCoachPolicy()
+  const { mutate, token, api } = useCoachPolicy()
   const initial = React.useMemo(() => Object.fromEntries(COACH_TIERS.map((tier) => [tier, {
     key_uuid: policy.tiers[tier].key_uuid, model: policy.tiers[tier].model, settings: policy.tiers[tier].settings,
   }])) as Record<CoachTier, TierDraft>, [policy.tiers])
@@ -185,7 +185,7 @@ function TiersPanel({ policy }: { policy: CoachPolicy }) {
   async function save() {
     setBusy(true)
     try {
-      await mutate(await coachAdminApi.update({ tiers: drafts }, token), { revalidate: false })
+      await mutate(await api.update({ tiers: drafts }, token), { revalidate: false })
       toast.success('Model tiers saved.')
     } catch (error) {
       toast.error(errorMessage(error, 'Could not save the tiers.'))

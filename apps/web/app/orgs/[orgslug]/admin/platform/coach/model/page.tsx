@@ -1,8 +1,7 @@
-'use client'
+import { redirect } from 'next/navigation'
+import { routePaths } from '@services/routing/paths'
 
-import CoachShell from '@components/Admin/Platform/Coach/CoachShell'
-import CoachModel from '@components/Admin/Platform/Coach/CoachModel'
-
-export default function CoachModelPage() {
-  return <CoachShell active="model">{(policy) => <CoachModel policy={policy} />}</CoachShell>
+// CO-9: these settings live on each agent's page now; the Agents tab lists the agents.
+export default function CoachOldTabPage() {
+  redirect(routePaths.owner.platform.coach())
 }

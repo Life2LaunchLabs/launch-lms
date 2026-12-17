@@ -13,7 +13,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 from src.core.events.database import get_db_session
-from src.db.coach import CoachAvatarSet
+from src.db.coach import CoachAgent, CoachAvatarSet, CoachEmbedding, CoachPlaybook, CoachPolicy, CoachProviderKey, CoachRelease
 from src.db.organizations import Organization
 from src.db.user_organizations import UserOrganization
 from src.db.users import PublicUser, User, UserReadPublic
@@ -30,7 +30,10 @@ FULL = {emote: f"/content/orgs/org_1/coach_avatars/{emote}.png" for emote in ava
 def db(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # uploads land under ./content in the test's own folder
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    SQLModel.metadata.create_all(engine, tables=[Organization.__table__, User.__table__, UserOrganization.__table__, CoachAvatarSet.__table__])
+    SQLModel.metadata.create_all(engine, tables=[
+        Organization.__table__, User.__table__, UserOrganization.__table__, CoachAvatarSet.__table__, CoachRelease.__table__, CoachAgent.__table__,
+        CoachPolicy.__table__, CoachPlaybook.__table__, CoachProviderKey.__table__, CoachEmbedding.__table__,
+    ])
     session = Session(engine)
     session.add(Organization(id=1, org_uuid="org_1", name="Platform", slug="platform", email="p@example.com", creation_date=NOW, update_date=NOW))
     session.add_all([

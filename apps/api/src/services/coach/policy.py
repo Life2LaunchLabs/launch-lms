@@ -20,10 +20,10 @@ from src.db.coach import (
     CoachModelSettings,
 )
 from src.db.users import PublicUser
-from src.services.coach import playbook_match
+from src.db.coach import CoachAgent
+from src.services.coach import agent_store, playbook_match
+from src.services.coach.agent_store import POLICY_ID
 from src.services.coach.keys import decrypt_api_key, key_dict, list_keys
-
-POLICY_ID = 1
 
 # The playbooks a new platform starts with. The method is an always-on playbook like any other.
 DEFAULT_METHOD = """# How Coach coaches
@@ -129,15 +129,18 @@ class CoachRuntime:
         """The tier the trigger's routine runs on."""
         return (self.routines.get(trigger) or {}).get("tier") or TRIGGERS[trigger]["tier"]
 
+    def _matchable(self) -> tuple[dict, ...]:
+        return tuple(book for book in self.playbooks if not book.get("moment"))
+
     def knowledge(self, query: str = "") -> str:
         """Always-on playbooks, then the ones whose Use when is closest in meaning to the query (CO-11). Records the reply's trace."""
-        chosen = playbook_match.choose(self.playbooks, query, self.matching)
+        chosen = playbook_match.choose(self._matchable(), query, self.matching)
         playbook_match.start_trace(chosen)
         return "\n\n".join(playbook_match.playbook_text(item["book"]) for item in chosen)
 
     def search_playbooks(self, query: str) -> list[dict]:
         """search_playbooks (CO-11 R6): the On playbooks closest in meaning, recorded on the reply's trace."""
-        results = playbook_match.search(self.playbooks, query)
+        results = playbook_match.search(self._matchable(), query)
         playbook_match.note_search(query, results)
         return results
 
@@ -148,6 +151,9 @@ class CoachRuntime:
         if knowledge:
             parts.append(f"<coach_knowledge>\nPlaybooks from the coaching team. Follow them where they apply.\n\n{knowledge}\n</coach_knowledge>")
         for trigger in triggers:
+            for book in self.playbooks:
+                if book.get("moment") == trigger and book["body"].strip():  # a chat routine that became a playbook (CO-9 R8)
+                    parts.append(playbook_match.playbook_text(book))
             instructions = ((self.routines.get(trigger) or {}).get("instructions") or "").strip()
             if instructions:
                 parts.append(f"<coach_routine when=\"{TRIGGERS[trigger]['label']}\">\n{instructions}\n</coach_routine>")
@@ -156,15 +162,17 @@ class CoachRuntime:
         return "\n\n".join(parts)
 
 
-def draft_snapshot(db: Session, policy: CoachPolicy | None = None) -> dict:
-    """The draft as admins left it on the tabs: what the next release will freeze."""
-    policy = policy or db.get(CoachPolicy, POLICY_ID)
+def draft_snapshot(db: Session, agent: CoachAgent | None = None) -> dict:
+    """An agent's unsaved working copy (the live agent's by default): what its next version will freeze."""
+    agent = agent or agent_store.live_agent(db)
+    settings = agent.settings or {}
     return {
-        "abilities": _abilities(policy),
-        "tiers": dict((policy.tiers if policy else None) or {}),
-        "playbooks": [{key: value for key, value in _playbook_dict(book).items() if key != "updated_at"} for book in _playbooks(db)],
-        "routines": routines_of((policy.routines if policy else None) or {}),
-        "matching": playbook_match.matching_settings(policy.matching if policy else None),
+        "abilities": _abilities(settings),
+        "tiers": dict(settings.get("tiers") or {}),
+        "playbooks": [{key: value for key, value in _playbook_dict(book).items() if key != "updated_at"} for book in agent_store.playbooks_of(db, agent)],
+        "routines": routines_of(settings.get("routines") or {}),
+        "matching": playbook_match.matching_settings(settings.get("matching")),
+        "face": settings.get("face"),
     }
 
 
@@ -179,16 +187,17 @@ def routines_of(saved: dict) -> dict[str, dict]:
 
 
 def live_snapshot(db: Session, policy: CoachPolicy | None = None) -> dict:
-    """The live release, or the draft on a platform that has never released."""
+    """The live agent's current version, or its working copy on a platform that has never saved one."""
     policy = policy or db.get(CoachPolicy, POLICY_ID)
     release = db.get(CoachRelease, policy.live_release_id) if policy and policy.live_release_id else None
-    return dict(release.snapshot) if release else draft_snapshot(db, policy)
+    return agent_store.normalized(dict(release.snapshot)) if release else draft_snapshot(db)
 
 
 def runtime_from(db: Session, snapshot: dict, enabled: bool) -> CoachRuntime:
+    snapshot = agent_store.normalized(snapshot)
     saved = snapshot.get("abilities") or {}
     books = [book for book in snapshot.get("playbooks") or [] if book.get("enabled", True)]  # an Off playbook never reaches Coach
-    vectors = playbook_match.stored_vectors(db, [book["used_when"] for book in books if not book.get("always") and book.get("used_when")])
+    vectors = playbook_match.stored_vectors(db, [book["used_when"] for book in books if not book.get("always") and not book.get("moment") and book.get("used_when")])
     return CoachRuntime(
         enabled=enabled,
         abilities={key: bool(saved.get(key, True)) for key in ABILITY_KEYS},
@@ -196,7 +205,7 @@ def runtime_from(db: Session, snapshot: dict, enabled: bool) -> CoachRuntime:
         keys={key.key_uuid: (key.provider, key.ciphertext) for key in db.exec(select(CoachProviderKey)).all()},
         playbooks=tuple(
             {"playbook_uuid": book.get("playbook_uuid", ""), "title": book["title"], "used_when": book["used_when"], "body": book["body"],
-             "always": book["always"], "enabled": True, "vector": vectors.get(book.get("used_when") or "")}
+             "always": book["always"], "enabled": True, "moment": book.get("moment"), "vector": vectors.get(book.get("used_when") or "")}
             for book in books
         ),
         routines=routines_of(snapshot.get("routines") or {}),
@@ -209,10 +218,10 @@ def _load(db: Session) -> CoachRuntime:
     return runtime_from(db, live_snapshot(db), bool(policy and policy.enabled))
 
 
-def draft_runtime(db: Session) -> CoachRuntime:
-    """Coach as the draft would run it, for trying the draft before it is released."""
+def draft_runtime(db: Session, agent: CoachAgent | None = None) -> CoachRuntime:
+    """Coach as an agent's working copy would run it (the live agent's by default), for trying it before it is saved."""
     policy = db.get(CoachPolicy, POLICY_ID)
-    return runtime_from(db, draft_snapshot(db), bool(policy and policy.enabled))
+    return runtime_from(db, draft_snapshot(db, agent), bool(policy and policy.enabled))
 
 
 def runtime(db: Session) -> CoachRuntime:
@@ -221,8 +230,8 @@ def runtime(db: Session) -> CoachRuntime:
     return platform_read(db, _load)
 
 
-def _abilities(policy: CoachPolicy | None) -> dict[str, bool]:
-    saved = (policy.abilities if policy else None) or {}
+def _abilities(settings: dict | None) -> dict[str, bool]:
+    saved = (settings or {}).get("abilities") or {}
     return {key: bool(saved.get(key, True)) for key in ABILITY_KEYS}
 
 
@@ -233,9 +242,12 @@ def seed_defaults(db: Session) -> None:
     """Give a new platform the starting playbooks and routines. Existing platforms got them from their migrations."""
     if db.get(CoachPolicy, POLICY_ID) is not None:
         return
-    db.add(CoachPolicy(id=POLICY_ID, routines={trigger: {"instructions": text} for trigger, text in SEED_ROUTINES.items()}))
+    db.add(CoachPolicy(id=POLICY_ID))
+    db.commit()
+    agent = agent_store.live_agent(db, create=True)
+    agent_store.save_settings(db, agent, None, routines={trigger: {"instructions": text} for trigger, text in SEED_ROUTINES.items()})
     for position, (title, body) in enumerate(SEED_PLAYBOOKS):
-        db.add(CoachPlaybook(playbook_uuid=f"coach_playbook_{uuid4().hex}", title=title, used_when="Every conversation", body=body, always=True, position=position))
+        db.add(CoachPlaybook(playbook_uuid=f"coach_playbook_{uuid4().hex}", title=title, used_when="Every conversation", body=body, always=True, position=position, agent_id=agent.id))
     db.commit()
     from src.services.coach.releases import release
 
@@ -266,11 +278,11 @@ def built_in_rules() -> list[dict]:
     ]
 
 
-def _tiers_view(db: Session, policy: CoachPolicy) -> dict:
+def _tiers_view(db: Session, tiers: dict) -> dict:
     keys = {key.key_uuid: key for key in list_keys(db)}
     view = {}
     for tier in TIERS:
-        saved = (policy.tiers or {}).get(tier) or {}
+        saved = (tiers or {}).get(tier) or {}
         key = keys.get(saved.get("key_uuid") or "")
         view[tier] = {
             "key_uuid": key.key_uuid if key else "", "provider": key.provider if key else None,
@@ -282,36 +294,41 @@ def _tiers_view(db: Session, policy: CoachPolicy) -> dict:
 def _playbook_dict(book: CoachPlaybook) -> dict:
     return {
         "playbook_uuid": book.playbook_uuid, "title": book.title, "used_when": book.used_when, "body": book.body,
-        "always": book.always, "enabled": book.enabled, "updated_at": book.updated_at,
+        "always": book.always, "enabled": book.enabled, "moment": book.moment, "updated_at": book.updated_at,
     }
 
 
-def policy_view(db: Session) -> dict:
-    from src.services.coach import releases
+def policy_view(db: Session, agent: CoachAgent | None = None) -> dict:
+    """Coach as an agent's pages show it: the agent's working copy plus what is platform-wide (on/off, keys)."""
+    from src.services.coach import agents, releases
 
     policy = _policy(db)
-    abilities = _abilities(policy)
+    agent = agent or agent_store.live_agent(db)
+    settings = agent.settings or {}
+    abilities = _abilities(settings)
     return {
+        "agent": agents.agent_card(db, agent),
         "enabled": policy.enabled,
         "ability_groups": [{"key": key, "label": label} for key, label in ABILITY_GROUPS],
         "abilities": [{"key": key, "group": group, "label": label, "detail": detail, "enabled": abilities[key]} for key, group, label, detail in ABILITIES],
-        "tiers": _tiers_view(db, policy),
-        "tier_uses": _tier_uses(db),
+        "tiers": _tiers_view(db, settings.get("tiers") or {}),
+        "tier_uses": _tier_uses(db, agent),
         "keys": [key_dict(key) for key in list_keys(db)],
         "triggers": [{"key": key, **value} for key, value in TRIGGERS.items()],
-        "routines": routines_of(policy.routines or {}),
-        "playbooks": [_playbook_dict(item) for item in _playbooks(db)],
-        "matching": playbook_match.matching_settings(policy.matching),
+        "routines": routines_of(settings.get("routines") or {}),
+        "playbooks": [_playbook_dict(item) for item in agent_store.playbooks_of(db, agent)],
+        "matching": playbook_match.matching_settings(settings.get("matching")),
+        "face": settings.get("face"),
         "built_in_rules": built_in_rules(),
-        "release": releases.summary(db),
-        "updated_at": policy.updated_at,
+        "release": releases.summary(db, agent),
+        "updated_at": agent.updated_at,
     }
 
 
-def _tier_uses(db: Session) -> dict[str, list[str]]:
+def _tier_uses(db: Session, agent: CoachAgent) -> dict[str, list[str]]:
     """What runs on each tier, in words, for the Model tab."""
     uses: dict[str, list[str]] = {tier: [] for tier in TIERS}
-    snapshot = draft_runtime(db)
+    snapshot = draft_runtime(db, agent)
     for key, trigger in TRIGGERS.items():
         uses[snapshot.tier_for(key)].append(trigger["label"])
     for tier, label in TIER_USES.items():
@@ -319,79 +336,76 @@ def _tier_uses(db: Session) -> dict[str, list[str]]:
     return uses
 
 
-def update_policy(db: Session, current_user: PublicUser, payload: CoachPolicyUpdate) -> dict:
+def update_policy(db: Session, current_user: PublicUser, payload: CoachPolicyUpdate, agent: CoachAgent | None = None) -> dict:
+    """Changes to an agent stay on its working copy until Save as version (CO-9 R7); turning Coach on or off is platform-wide."""
     policy = _policy(db)
+    agent = agent_store.writable(db, agent)
+    settings = dict(agent.settings or {})
     if payload.routines is not None:
         unknown = set(payload.routines) - set(TRIGGERS)
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown triggers: {', '.join(sorted(unknown))}.")
-        policy.routines = {**(policy.routines or {}), **{trigger: {"instructions": value.instructions.strip(), "tier": value.tier} for trigger, value in payload.routines.items()}}
+        settings["routines"] = {**(settings.get("routines") or {}), **{trigger: {"instructions": value.instructions.strip(), "tier": value.tier} for trigger, value in payload.routines.items()}}
     if payload.abilities is not None:
         unknown = set(payload.abilities) - ABILITY_KEYS
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown abilities: {', '.join(sorted(unknown))}.")
-        policy.abilities = {**(policy.abilities or {}), **payload.abilities}
+        settings["abilities"] = {**(settings.get("abilities") or {}), **payload.abilities}
     if payload.tiers is not None:
         keys = {key.key_uuid for key in list_keys(db)}
-        tiers = dict(policy.tiers or {})
+        tiers = dict(settings.get("tiers") or {})
         for tier, value in payload.tiers.items():
             if value.key_uuid and value.key_uuid not in keys:
                 raise HTTPException(status_code=422, detail=f"The key chosen for {tier.capitalize()} no longer exists.")
             if value.key_uuid and not value.model.strip():
                 raise HTTPException(status_code=422, detail=f"Choose a model for {tier.capitalize()}.")
             tiers[tier] = {"key_uuid": value.key_uuid, "model": value.model.strip(), "settings": value.settings.model_dump()}
-        policy.tiers = tiers
+        settings["tiers"] = tiers
     if payload.matching is not None:
-        policy.matching = playbook_match.matching_settings(payload.matching.model_dump())
+        settings["matching"] = playbook_match.matching_settings(payload.matching.model_dump())
     if payload.enabled is not None:
         policy.enabled = payload.enabled
+    agent_store.save_settings(db, agent, current_user.id, **{key: settings[key] for key in agent_store.SETTING_KEYS if key in settings})
+    db.flush()
     if policy.enabled:
         # Learners get the live release, so that is what needs a Standard model.
         standard = (live_snapshot(db, policy)["tiers"] or {}).get("standard") or {}
         if not standard.get("key_uuid") or not standard.get("model"):
-            then = " and release the draft" if policy.live_release_id else ""
+            then = " and save a version of the live agent" if policy.live_release_id else ""
             raise HTTPException(status_code=422, detail=f"Give the Standard tier a key and a model{then} before turning Coach on.")
     policy.updated_by_user_id = current_user.id
     policy.updated_at = datetime.utcnow()
     db.add(policy)
     db.commit()
-    return policy_view(db)
+    return policy_view(db, agent)
 
 
-def _playbooks(db: Session) -> list[CoachPlaybook]:
-    return list(db.exec(select(CoachPlaybook).order_by(CoachPlaybook.position, CoachPlaybook.id)).all())
-
-
-def _find(db: Session, model, column, value: str, label: str):
-    row = db.exec(select(model).where(column == value)).first()
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"{label} not found.")
-    return row
-
-
-def save_playbook(db: Session, current_user: PublicUser, payload: CoachPlaybookWrite, playbook_uuid: str | None = None) -> dict:
+def save_playbook(db: Session, current_user: PublicUser, payload: CoachPlaybookWrite, playbook_uuid: str | None = None, agent: CoachAgent | None = None) -> dict:
+    agent = agent_store.writable(db, agent)
     if playbook_uuid:
-        book = _find(db, CoachPlaybook, CoachPlaybook.playbook_uuid, playbook_uuid, "Playbook")
+        book = agent_store.find_playbook(db, agent, playbook_uuid)
     else:
-        book = CoachPlaybook(playbook_uuid=f"coach_playbook_{uuid4().hex}", title="", position=len(_playbooks(db)))
+        book = CoachPlaybook(playbook_uuid=f"coach_playbook_{uuid4().hex}", title="", position=len(agent_store.playbooks_of(db, agent)), agent_id=agent.id)
     book.title, book.used_when, book.body = payload.title.strip(), " ".join(payload.used_when.split()), payload.body.strip()
     book.always, book.enabled = payload.always, payload.enabled
     book.updated_by_user_id, book.updated_at = current_user.id, datetime.utcnow()
     db.add(book)
+    agent_store.save_settings(db, agent, current_user.id)
     db.commit()
     db.refresh(book)
-    if not book.always and book.used_when:
+    if not book.always and not book.moment and book.used_when:
         playbook_match.stored_vectors(db, [book.used_when])  # a changed Use when gets its embedding now (CO-11 R1)
     return _playbook_dict(book)
 
 
-def delete_playbook(db: Session, playbook_uuid: str) -> None:
-    db.delete(_find(db, CoachPlaybook, CoachPlaybook.playbook_uuid, playbook_uuid, "Playbook"))
+def delete_playbook(db: Session, playbook_uuid: str, agent: CoachAgent | None = None) -> None:
+    agent = agent_store.writable(db, agent)
+    db.delete(agent_store.find_playbook(db, agent, playbook_uuid))
     db.commit()
 
 
-def reorder_playbooks(db: Session, payload: CoachOrder) -> list[dict]:
-    rows = _playbooks(db)
+def reorder_playbooks(db: Session, payload: CoachOrder, agent: CoachAgent | None = None) -> list[dict]:
+    rows = agent_store.playbooks_of(db, agent_store.writable(db, agent))
     by_uuid = {row.playbook_uuid: row for row in rows}
     ordered = [by_uuid[uuid] for uuid in payload.uuids if uuid in by_uuid]
     ordered += [row for row in rows if row not in ordered]

@@ -1,9 +1,7 @@
-'use client'
+import { redirect } from 'next/navigation'
+import { routePaths } from '@services/routing/paths'
 
-import CoachShell from '@components/Admin/Platform/Coach/CoachShell'
-import CoachFaceSets from '@components/Admin/Platform/Coach/CoachFaceSets'
-
-/** Coach's face: the default art pack and uploaded avatar sets (CH-50, CH-51). */
-export default function CoachFacePage() {
-  return <CoachShell active="face">{() => <CoachFaceSets />}</CoachShell>
+// CO-9: these settings live on each agent's page now; the Agents tab lists the agents.
+export default function CoachOldTabPage() {
+  redirect(routePaths.owner.platform.coach())
 }

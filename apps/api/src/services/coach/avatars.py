@@ -6,6 +6,10 @@ light backgrounds and light faces for dark ones (avatar_kit.py); images are stor
 be turned on when one style has every required emote; the web shows the style that suits the learner's look and
 falls back to the set's other style. An optional emote a style leaves out shows that style's idle. At most one set
 is on; turning a set off, or deleting the one that is on, brings back the default pack.
+
+Since agents (CO-9) the face is part of each agent: turning a set on or off changes that agent's working copy, and
+learners see the face of the live agent's current version. A version from before agents has no face, so the set
+marked ``active`` (the old switch) still serves it.
 """
 
 from __future__ import annotations
@@ -34,9 +38,15 @@ def missing_required(images: dict | None) -> list[str]:
     return min(missing_by_style(images).values(), key=len)
 
 
-def _view(row: CoachAvatarSet) -> dict:
+def _face(db: Session, agent_uuid: str | None) -> str | None:
+    from src.services.coach import agent_store
+
+    return (agent_store.agent_for(db, agent_uuid).settings or {}).get("face")
+
+
+def _view(row: CoachAvatarSet, face: str | None = None) -> dict:
     by_style = sides(row.images)
-    return {"set_uuid": row.set_uuid, "name": row.name, "images": by_style["dark"], "sides": by_style, "active": row.active,
+    return {"set_uuid": row.set_uuid, "name": row.name, "images": by_style["dark"], "sides": by_style, "active": row.set_uuid == face,
             "missing_required": missing_required(row.images), "missing": missing_by_style(row.images),
             "updated_at": row.updated_at.isoformat() if row.updated_at else None}
 
@@ -54,37 +64,45 @@ def _get(db: Session, set_uuid: str) -> CoachAvatarSet:
     return row
 
 
-def _save(db: Session, row: CoachAvatarSet) -> dict:
+def _save(db: Session, row: CoachAvatarSet, agent_uuid: str | None = None) -> dict:
     row.updated_at = datetime.utcnow()
     db.add(row)
     db.commit()
     db.refresh(row)
-    return _view(row)
+    return _view(row, _face(db, agent_uuid))
 
 
-def list_sets(db: Session) -> dict:
+def list_sets(db: Session, agent_uuid: str | None = None) -> dict:
     rows = db.exec(select(CoachAvatarSet).order_by(CoachAvatarSet.created_at)).all()  # type: ignore[arg-type]
-    return {"sets": [_view(row) for row in rows], "required": list(REQUIRED_EMOTES), "optional": list(OPTIONAL_EMOTES)}
+    face = _face(db, agent_uuid)
+    return {"sets": [_view(row, face) for row in rows], "required": list(REQUIRED_EMOTES), "optional": list(OPTIONAL_EMOTES)}
 
 
 def active_set(db: Session) -> dict | None:
-    """The set learners see, or None for the default pack. A set that lost a required image is never served."""
-    row = db.exec(select(CoachAvatarSet).where(CoachAvatarSet.active == True)).first()  # noqa: E712
+    """The set learners see: the live agent's face, or None for the default pack. A set that lost a required image is never served."""
+    from src.services.coach.policy import live_snapshot
+
+    snapshot = live_snapshot(db)
+    if "face" in snapshot:
+        face = snapshot.get("face")
+        row = db.exec(select(CoachAvatarSet).where(CoachAvatarSet.set_uuid == face)).first() if face else None
+    else:
+        row = db.exec(select(CoachAvatarSet).where(CoachAvatarSet.active == True)).first()  # noqa: E712
     if not row or missing_required(row.images):
         return None
-    view = _view(row)
+    view = _view(row, row.set_uuid)
     return {"set_uuid": view["set_uuid"], "images": view["images"], "sides": view["sides"]}
 
 
-def create_set(db: Session, user: PublicUser, name: str) -> dict:
+def create_set(db: Session, user: PublicUser, name: str, agent_uuid: str | None = None) -> dict:
     row = CoachAvatarSet(set_uuid=f"avatarset_{uuid4()}", name=name.strip(), images={}, created_by_user_id=user.id)
-    return _save(db, row)
+    return _save(db, row, agent_uuid)
 
 
-def rename_set(db: Session, set_uuid: str, name: str) -> dict:
+def rename_set(db: Session, set_uuid: str, name: str, agent_uuid: str | None = None) -> dict:
     row = _get(db, set_uuid)
     row.name = name.strip()
-    return _save(db, row)
+    return _save(db, row, agent_uuid)
 
 
 FORMATS = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}
@@ -129,7 +147,7 @@ def _put(images: dict | None, style: str, emote: str, url: str | None) -> dict:
     return images
 
 
-async def upload_image(db: Session, set_uuid: str, emote: str, file: UploadFile, style: str = "dark") -> dict:
+async def upload_image(db: Session, set_uuid: str, emote: str, file: UploadFile, style: str = "dark", agent_uuid: str | None = None) -> dict:
     if emote not in EMOTES:
         raise HTTPException(status_code=400, detail="Unknown emote")
     style = _style(style)
@@ -137,10 +155,10 @@ async def upload_image(db: Session, set_uuid: str, emote: str, file: UploadFile,
     _, content = validate_upload(file, ["image"], MAX_BYTES)
     extension = _check_image(content)
     row.images = _put(row.images, style, emote, await _store(db, row, style, emote, content, extension))
-    return _save(db, row)
+    return _save(db, row, agent_uuid)
 
 
-async def upload_kit(db: Session, set_uuid: str, files: list[tuple[str, bytes]]) -> dict:
+async def upload_kit(db: Session, set_uuid: str, files: list[tuple[str, bytes]], agent_uuid: str | None = None) -> dict:
     """Adds every image of a kit (loose files, a folder or a .zip) to the set, by the emote and style its path names.
     Files that name no emote, or aren't usable images, are left out and listed with the reason."""
     row = _get(db, set_uuid)
@@ -164,34 +182,47 @@ async def upload_kit(db: Session, set_uuid: str, files: list[tuple[str, bytes]])
         added.append(f"{style}/{emote}")
     if not added:
         raise HTTPException(status_code=400, detail={"message": "None of those files matched a face", "skipped": skipped})
-    view = _save(db, row)
+    view = _save(db, row, agent_uuid)
     return {**view, "added": added, "skipped": skipped}
 
 
-def remove_image(db: Session, set_uuid: str, emote: str, style: str = "dark") -> dict:
+def remove_image(db: Session, set_uuid: str, emote: str, style: str = "dark", agent_uuid: str | None = None) -> dict:
     style = _style(style)
     row = _get(db, set_uuid)
     images = _put(row.images, style, emote, None)
     row.images = images
-    if row.active and missing_required(images):
+    if missing_required(images):
         row.active = False  # A set missing a required emote can't stay on: the default pack comes back.
-    return _save(db, row)
+        from src.services.coach import agent_store
+
+        for agent in agent_store.agents(db):
+            if (agent.settings or {}).get("face") == row.set_uuid:
+                agent_store.save_settings(db, agent, None, face=None)
+    return _save(db, row, agent_uuid)
 
 
-def set_active(db: Session, set_uuid: str, active: bool) -> dict:
+def set_active(db: Session, set_uuid: str, active: bool, agent_uuid: str | None = None) -> dict:
+    """Use a set as the agent's face, or go back to the default pack. It stays an unsaved change until Save as version."""
+    from src.services.coach import agent_store
+
     row = _get(db, set_uuid)
+    agent = agent_store.agent_for(db, agent_uuid)
     if active:
         missing = missing_required(row.images)
         if missing:
             raise HTTPException(status_code=409, detail={"message": "Add an image for every required emote first", "missing": missing})
-        for other in db.exec(select(CoachAvatarSet).where(CoachAvatarSet.active == True, CoachAvatarSet.id != row.id)).all():  # noqa: E712
-            other.active = False
-            db.add(other)
-    row.active = active
-    return _save(db, row)
+        agent_store.save_settings(db, agent, None, face=row.set_uuid)
+    elif (agent.settings or {}).get("face") == row.set_uuid:
+        agent_store.save_settings(db, agent, None, face=None)
+    return _save(db, row, agent.agent_uuid)
 
 
 def delete_set(db: Session, set_uuid: str) -> None:
+    from src.services.coach import agent_store
+
     row = _get(db, set_uuid)
+    for agent in agent_store.agents(db):
+        if (agent.settings or {}).get("face") == set_uuid:
+            agent_store.save_settings(db, agent, None, face=None)  # its agents go back to the default pack
     db.delete(row)
     db.commit()

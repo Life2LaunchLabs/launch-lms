@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine
 
 from src.db.coach import (
+    CoachAgent,
     CoachEmbedding,
     CoachKeyCreate,
     CoachKeyUpdate,
@@ -25,7 +26,7 @@ from src.services.coach.policy import DEFAULT_METHOD, CoachRuntime
 def _db() -> Session:
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine, tables=[
-        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, CoachEmbedding.__table__,
+        User.__table__, CoachRelease.__table__, CoachAgent.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, CoachEmbedding.__table__,
     ])
     return Session(engine)
 
