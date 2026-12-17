@@ -209,13 +209,17 @@ async def provider_post(client, url: str, headers: dict | None = None, json: dic
         return await client.post(url, headers=headers, json=payload)
 
 
-async def replay(text: str, pause: float = 0.03) -> None:
+async def replay(text: str, pause: float | None = None) -> None:
     """Fixture replies (local checks only) arrive a few words at a time, as a model's would."""
     import asyncio
+    import os
+
+    pause = float(os.getenv("LAUNCHLMS_UI_TEST_STREAM_PAUSE", "0.03")) if pause is None else pause
 
     if not streaming():
         return
     words, raw = TagFilter(), ""
+    await asyncio.sleep(pause * 5)  # a model takes a moment before its first words
     for piece in re.findall(r"\S+\s*|\s+", text):
         raw += piece
         for item in words.feed(raw):
