@@ -29,11 +29,11 @@ export default function SandboxEntry() {
     const params = new URLSearchParams(window.location.search)
     // A start on the demo host's server (host-only cookies) that failed comes back with its reason.
     const failed = params.get('error')
-    if (failed && attempt === 0) { setError(failed); return }
     // Try again after such a failure starts over from the main site's sign-in.
-    if (failed) { window.location.assign(trySandboxLink(params.get('agent') || '', mainHost())); return }
+    if (failed && attempt > 0) { window.location.assign(trySandboxLink(params.get('agent') || '', mainHost())); return }
     let alive = true
-    open(params.get('agent') || '', params.get('learner'))
+    const opened = failed ? Promise.reject(new Error(failed)) : open(params.get('agent') || '', params.get('learner'))
+    opened
       .then((tokens) => { if (alive) window.location.assign(demoStartPath(tokens)) })
       .catch((failure) => { if (alive) setError((failure as Error).message) })
     return () => { alive = false }
