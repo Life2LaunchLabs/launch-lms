@@ -155,6 +155,47 @@ def test_co13_r1_my_education_plan_includes_the_learners_courses_and_credits(db)
     assert "Add a course" in fact["can_do"]
 
 
+MAIN = 1
+
+
+def _school_plans_asked_from_the_main_org(db) -> None:
+    """The learner's chat runs in the main org; the plan lives with the school that supports them (UT-88)."""
+    db.add(Organization(id=MAIN, org_uuid="org_main", name="Life2Launch", slug="default", email="m@example.org"))
+    db.add(Organization(id=8, org_uuid="org_cedar", name="Cedar High", slug="cedar", email="c@example.org"))
+    for user_id in (MAYA, LEO):
+        db.add(UserOrganization(user_id=user_id, org_id=MAIN, role_id=4, creation_date="", update_date=""))
+    db.add(UserOrganization(user_id=MAYA, org_id=8, role_id=4, creation_date="", update_date=""))
+    _education_plans(db)
+
+
+def _read_in(db, org_id: int, path: str, user_id: int = MAYA) -> dict:
+    return page_context(db, org_id, user_id, GoalSurfaceHint(surface="unsupported", page_path=path, page_title="Education Plan"))["facts"][0]
+
+
+def test_co13_r1_my_education_plan_from_the_main_org_reads_the_school_the_page_shows(db):
+    """UT-88: the Coach panel asks in the main org (org_id=1) on /epp?org=<school>; Coach still gets that school's plan."""
+    _school_plans_asked_from_the_main_org(db)
+    fact = _read_in(db, MAIN, "/orgs/default/epp?org=lincoln")
+    assert [course["title"] for course in fact["courses"]] == ["English 9", "Geometry"]
+    assert fact["credits"]["left"] == 22
+    # No ?org=: the school that supports them, as the page picks it.
+    assert [course["title"] for course in _read_in(db, MAIN, "/orgs/default/epp")["courses"]] == ["English 9", "Geometry"]
+
+
+def test_co13_r3_naming_a_school_that_does_not_support_the_learner_gives_no_plan(db):
+    """⚠ ?org= picks only among the learner's own supporting schools: naming another school, or another learner's, reads nothing new."""
+    _school_plans_asked_from_the_main_org(db)
+    from src.db.epp_courses import EppCourse
+
+    db.add(EppCourse(course_uuid="course_cedar_leo", org_id=8, user_id=LEO, grade=12, subject="art", title=f"{LEO_SECRET} ceramics", credits=1, status="planned"))
+    db.commit()
+    # Maya is in Cedar but Cedar doesn't support her: naming it falls back to her own school, Lincoln.
+    fact = _read_in(db, MAIN, "/orgs/default/epp?org=cedar")
+    assert LEO_SECRET not in json.dumps(fact) and [course["title"] for course in fact["courses"]] == ["English 9", "Geometry"]
+    # Leo isn't supported by Cedar either: his Cedar course never shows, even on his own page.
+    assert "ceramics" not in json.dumps(_read_in(db, MAIN, "/orgs/default/epp?org=cedar", user_id=LEO))
+
+
 def test_co13_r1_search_organizations_coach_store_and_other_pages_include_what_the_learner_sees(db):
     from src.db.payments.payments_offers import PaymentsOffer
 

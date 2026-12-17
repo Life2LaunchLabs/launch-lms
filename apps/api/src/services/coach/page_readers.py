@@ -78,12 +78,31 @@ def _badges(db: Session, user_id: int) -> list[dict]:
     return [{"title": _clip(template.title if template else "Badge", 200), "status": str(getattr(award.status, "value", award.status))} for award, template in rows]
 
 
-def _education_plan(db: Session, org_id: int, user_id: int) -> dict:
+def _plan_school(db: Session, org_id: int, user_id: int, path: str | None) -> int:
+    """The school My Education Plan shows, picked as the page picks it (MyEpp): the one ?org= names among the
+    schools supporting the learner, else the first of them, else the organization Coach was asked in.
+    Learners use the main site, so the chat's org is usually not their school (UT-88)."""
+    from urllib.parse import parse_qs, urlsplit
+
+    from src.db.learner_support import LearnerSupport
+    from src.db.organizations import Organization
+    from src.services.orgs import school_records
+
+    asked = (parse_qs(urlsplit(path or "").query).get("org") or [""])[0]
+    rows = db.exec(select(LearnerSupport, Organization).join(Organization, Organization.id == LearnerSupport.org_id)
+                   .where(LearnerSupport.user_id == user_id, LearnerSupport.status == "active").order_by(LearnerSupport.id)).all()
+    schools = [org for _support, org in rows if school_records.enabled(db, org.id)]
+    picked = next((org for org in schools if asked and org.slug == asked), None) or next(iter(schools), None)
+    return picked.id if picked else org_id
+
+
+def _education_plan(db: Session, org_id: int, user_id: int, path: str | None = None) -> dict:
     """The learner's own course plan and credit tally, as My Education Plan shows it; nothing when the org doesn't support their plan."""
     from src.db.learner_support import LearnerSupport
     from src.services.epp import courses
     from src.services.school import roles
 
+    org_id = _plan_school(db, org_id, user_id, path)
     support = db.exec(select(LearnerSupport).where(LearnerSupport.org_id == org_id, LearnerSupport.user_id == user_id)).first()
     if not support or support.status != "active" or roles.org_role(db, org_id, user_id) != "learner":
         return {"education_plan": "This organization doesn't keep an education plan for the learner."}
@@ -155,7 +174,7 @@ PAGES: list[tuple[str, str, list[str], Reader | None]] = [
      lambda db, org, user, _: {"conversations": _conversations(db, user)}),
     (r"^/life(/.*)?$", "Life plan: phases, costs and where the learner is headed", ["Add a phase", "Compare options"], lambda db, org, user, _: {"goals": _goals(db, org, user)}),
     (r"^/epp(/.*)?$", "My Education Plan and Profile: the learner's courses by grade and their credits toward the diploma", ["Look at credits", "Plan courses", "Add a course"],
-     lambda db, org, user, _: _education_plan(db, org, user)),
+     None),
     (r"^/search(/.*)?$", "Search results for what the learner typed", ["Open a result", "Search again"], None),
     (r"^/organization/(?P<slug>[A-Za-z0-9_-]{1,120})(/.*)?$", "An organization's page", ["Ask to join", "Look at its plans"],
      lambda db, org, user, match: {"organization": _organization(db, match["slug"]), "member_of": _memberships(db, user)}),
@@ -181,6 +200,8 @@ def read_page(db: Session, org_id: int, user_id: int, path: str | None, title: s
             found = reader(db, org_id, user_id, match) if reader else {}
             if pattern.startswith(r"^/search"):
                 found = {"searched_for": _search_term(path)}
+            if pattern.startswith(r"^/epp"):
+                found = _education_plan(db, org_id, user_id, path)
             seen = {key: value for key, value in found.items() if value}
             return {"page": what, "title": _clip(title, 200), "path": bare, "can_do": actions, **seen}
     # A page with no reader of its own: Coach still gets its title and what the learner is working on.
