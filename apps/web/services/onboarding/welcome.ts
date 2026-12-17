@@ -1,6 +1,7 @@
 import { getAPIUrl } from '@services/config/config'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
-import type { CoachThreadView, ThreadAction } from '@services/coach/activityThread'
+import type { Dispatch } from 'react'
+import { streamedAct, type CoachThreadView, type ThreadAction, type ThreadEvent } from '@services/coach/activityThread'
 import type { CoachOnboardingResult, LifePhaseKey } from '@services/onboarding/coach'
 
 /** Welcome (GS-1): the sign-up chat with Coach as one coach activity thread, outside any plan (apps/api/src/services/coach/welcome.py). */
@@ -40,7 +41,8 @@ const url = (path = '') => `${getAPIUrl()}onboarding/welcome${path}`
 
 export const welcomeApi = {
   get: async (token: string): Promise<WelcomeView> => errorHandling(await fetch(url(), RequestBodyWithAuthHeader('GET', null, null, token))),
-  act: async (body: WelcomeAction, token: string): Promise<WelcomeView> => errorHandling(await fetch(url(), RequestBodyWithAuthHeader('POST', body, null, token))),
+  act: async (body: WelcomeAction, token: string, onEvent?: Dispatch<ThreadEvent>): Promise<WelcomeView> =>
+    streamedAct(url(), body, token, onEvent, async () => errorHandling(await fetch(url(), RequestBodyWithAuthHeader('POST', body, null, token)))),
   /** Make the phase and plan kept on the cards. Runs once. */
   finish: async (token: string): Promise<CoachOnboardingResult> => errorHandling(await fetch(url('/finish'), RequestBodyWithAuthHeader('POST', {}, null, token))),
 }

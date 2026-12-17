@@ -1,5 +1,6 @@
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
-import type { CoachThreadView, ThreadAction } from '@services/coach/activityThread'
+import type { Dispatch } from 'react'
+import { streamedAct, type CoachThreadView, type ThreadAction, type ThreadEvent } from '@services/coach/activityThread'
 import { goalsUrl, goalUrl } from './goals'
 
 /** The launch flow: a draft goal, the launch activity, and the learner's run of it. */
@@ -41,7 +42,8 @@ export type GoalSetupAction = ThreadAction | { action: 'pass' | 'wrap' }
 
 export const goalSetupApi = {
   get: (goalUuid: string, token?: string) => call<GoalSetupView>(goalUrl(goalUuid, '/setup'), token),
-  act: (goalUuid: string, body: GoalSetupAction, token?: string) => call<GoalSetupView>(goalUrl(goalUuid, '/setup'), token, 'POST', body),
+  act: (goalUuid: string, body: GoalSetupAction, token?: string, onEvent?: Dispatch<ThreadEvent>) =>
+    streamedAct(goalUrl(goalUuid, '/setup'), body, token || '', onEvent, () => call<GoalSetupView>(goalUrl(goalUuid, '/setup'), token, 'POST', body)),
   /** The goal goes live with what was answered. */
   finish: (goalUuid: string, token?: string) => call<{ goal_uuid: string; title: string; status: string }>(goalUrl(goalUuid, '/setup/finish'), token, 'POST', {}),
 }

@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 
 Sink = Callable[[dict], None]
 _sink: ContextVar[Sink | None] = ContextVar("coach_reply_sink", default=None)
+# What the model's raw text shows the learner: the chat's tagged words, or the `reply` field of an activity turn's JSON.
+_words: ContextVar[Callable[[], "TagFilter | ReplyField"] | None] = ContextVar("coach_reply_words", default=None)
 
 # R2: what Coach is doing, by the tool it starts.
 TOOL_STATUS = {
@@ -69,6 +71,24 @@ def tool_started(name: str) -> None:
     status(TOOL_STATUS.get(name, "Working on it…"))
 
 
+def new_line() -> None:
+    """DEV-380: a coach activity turn writes a line of its own; its words go into a new line in the thread."""
+    emit({"type": "line"})
+
+
+def json_reply() -> Token:
+    """DEV-380: this context's model answers in JSON; only its ``reply`` field is shown as it's written."""
+    return _words.set(ReplyField)
+
+
+def reset_words(token: Token) -> None:
+    _words.reset(token)
+
+
+def _filter() -> "TagFilter | ReplyField":
+    return (_words.get() or TagFilter)()
+
+
 class TagFilter:
     """R3: the reply's visible words so far, never a face or follow-up tag, as events to send."""
 
@@ -93,15 +113,58 @@ class TagFilter:
         last_line = body.rsplit("\n", 1)[-1]
         if last_line.lstrip().startswith("["):  # an unfinished line that may be a follow-up tag: hold it
             body = body[: len(body) - len(last_line)]
-        visible = _FOLLOW_UP_TAG.sub("", body).strip()
-        if self.sent is not None and visible.startswith(self.sent):
-            if len(visible) > len(self.sent):
-                events.append({"type": "delta", "text": visible[len(self.sent):]})
-                self.sent = visible
-        elif visible:
-            events.append({"type": "text", "text": visible})
-            self.sent = visible
-        return events
+        self.sent, words = _emit_words(self.sent, _FOLLOW_UP_TAG.sub("", body).strip())
+        return events + words
+
+
+def _emit_words(sent: str | None, visible: str) -> tuple[str | None, list[dict]]:
+    if sent is not None and visible.startswith(sent):
+        return (visible, [{"type": "delta", "text": visible[len(sent):]}]) if len(visible) > len(sent) else (sent, [])
+    return (visible, [{"type": "text", "text": visible}]) if visible else (sent, [])
+
+
+_REPLY_START = re.compile(r'"reply"\s*:\s*"')
+_FACE_FIELD = re.compile(r'"face"\s*:\s*"(\w+)"')
+
+
+class ReplyField:
+    """DEV-380 R1: the words of the JSON ``reply`` string written so far (escapes decoded, never a half escape), and
+    the face once its field is whole. Nothing else of the JSON is ever shown."""
+
+    def __init__(self) -> None:
+        self.sent: str | None = None
+        self.face_done = False
+
+    @staticmethod
+    def words(raw: str) -> str:
+        start = _REPLY_START.search(raw)
+        if not start:
+            return ""
+        index, end = start.end(), len(raw)
+        while index < end:
+            char = raw[index]
+            if char == '"':
+                break
+            if char == "\\":
+                size = 6 if raw[index + 1:index + 2] == "u" else 2
+                if index + size > end:
+                    break
+                index += size
+            else:
+                index += 1
+        try:
+            return json.loads(f'"{raw[start.end():index]}"').lstrip()
+        except ValueError:
+            return ""
+
+    def feed(self, raw: str) -> list[dict]:
+        events: list[dict] = []
+        if not self.face_done and (face := _FACE_FIELD.search(raw)):
+            self.face_done = True
+            if face.group(1) in REPLY_EMOTES:
+                events.append({"type": "face", "face": face.group(1)})
+        self.sent, words = _emit_words(self.sent, self.words(raw))
+        return events + words
 
 
 class _OpenAIStream:
@@ -177,7 +240,7 @@ async def _events(response: httpx.Response) -> AsyncIterator[dict]:
 
 async def _streamed(client: httpx.AsyncClient, url: str, headers: dict | None, payload: dict) -> httpx.Response:
     reader = _AnthropicStream() if "anthropic.com" in url else _OpenAIStream()
-    words = TagFilter()
+    words = _filter()
     async with client.stream("POST", url, headers=headers, json={**payload, "stream": True}) as response:
         kept = {key: value for key, value in response.headers.items() if key.lower() in _KEPT_HEADERS}
         if response.status_code >= 400:  # the providers read the error as they do today
@@ -218,7 +281,7 @@ async def replay(text: str, pause: float | None = None) -> None:
 
     if not streaming():
         return
-    words, raw = TagFilter(), ""
+    words, raw = TagFilter(), ""  # fixture text is the reply's words, never JSON
     await asyncio.sleep(pause * 5)  # a model takes a moment before its first words
     for piece in re.findall(r"\S+\s*|\s+", text):
         raw += piece

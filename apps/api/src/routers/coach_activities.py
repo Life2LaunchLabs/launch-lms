@@ -8,6 +8,7 @@ from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.services.coach import activity_builder, activity_runs
+from src.services.coach.turn_stream import streamed_turn
 
 router = APIRouter()
 
@@ -40,3 +41,10 @@ async def act_in_coach_activity_thread(goal_uuid: str, step_uuid: str, body: act
                                        db_session: Session = Depends(get_db_session), request: Request = None) -> dict:  # type: ignore[assignment]
     """One thing the learner does in the thread: start, move on, answer, Done, show a card again or say something."""
     return await activity_runs.act(db_session, current_user, goal_uuid, step_uuid, body, request)
+
+
+@router.post("/plans/{goal_uuid}/steps/{step_uuid}/thread/stream")
+async def stream_coach_activity_thread(goal_uuid: str, step_uuid: str, body: activity_runs.ThreadAction, current_user: PublicUser = Depends(get_current_user),
+                                       db_session: Session = Depends(get_db_session), request: Request = None):  # type: ignore[assignment]
+    """The same, with Coach's words as they're written (DEV-380): NDJSON ending in the thread view."""
+    return streamed_turn(lambda: activity_runs.act(db_session, current_user, goal_uuid, step_uuid, body, request))

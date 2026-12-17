@@ -124,13 +124,23 @@ def _parse(text: str) -> Turn:
 
 
 async def coach_turn(db: Session, user_id: int, context: dict) -> Turn:
-    """Coach's reply for this moment of the activity; AdvisorUnavailable when no model can answer."""
+    """Coach's reply for this moment of the activity; AdvisorUnavailable when no model can answer. On a streamed
+    turn (DEV-380) the reply's words go out as they're written, in a line of their own."""
+    from src.services.coach import reply_stream
+
+    reply_stream.new_line()
     if _fixture():
-        return _fixture_turn(context)
+        turn = _fixture_turn(context)
+        await reply_stream.replay(turn.reply)
+        return turn
     from src.services.hub_advisor import advisor_safety_identifier
 
     prompt = json.dumps(context, ensure_ascii=False)
-    result = await _provider(db).respond([AdvisorMessage(role="user", content=prompt)], advisor_safety_identifier(user_id))
+    shown = reply_stream.json_reply()
+    try:
+        result = await _provider(db).respond([AdvisorMessage(role="user", content=prompt)], advisor_safety_identifier(user_id))
+    finally:
+        reply_stream.reset_words(shown)
     return _parse(result.text)
 
 

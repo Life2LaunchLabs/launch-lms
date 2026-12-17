@@ -7,6 +7,7 @@ from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_authenticated_user, get_current_user
 from src.services.coach import welcome
+from src.services.coach.turn_stream import streamed_turn
 from src.services.goals import coach_onboarding
 from src.services.orgs import onboarding
 
@@ -73,6 +74,13 @@ def api_welcome(db: Session = Depends(get_db_session), user: PublicUser = Depend
 async def api_welcome_act(payload: welcome.WelcomeAction, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
     """One thing the learner does in their Welcome thread."""
     return await welcome.act(db, _learner(user), payload)
+
+
+@router.post("/welcome/stream")
+async def api_welcome_act_stream(payload: welcome.WelcomeAction, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_authenticated_user)):
+    """The same, with Coach's words as they're written (DEV-380)."""
+    learner = _learner(user)
+    return streamed_turn(lambda: welcome.act(db, learner, payload))
 
 
 @router.post("/welcome/finish")

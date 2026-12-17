@@ -8,6 +8,7 @@ from src.core.events.database import get_db_session
 from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.services.coach import goal_setup
+from src.services.coach.turn_stream import streamed_turn
 from src.services.goals import launch
 
 router = APIRouter()
@@ -44,6 +45,12 @@ def api_goal_setup(goal_uuid: str, db: Session = Depends(get_db_session), user: 
 @router.post("/{goal_uuid}/setup")
 async def api_goal_setup_act(goal_uuid: str, payload: goal_setup.SetupAction, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
     return await goal_setup.act(db, user, goal_uuid, payload)
+
+
+@router.post("/{goal_uuid}/setup/stream")
+async def api_goal_setup_act_stream(goal_uuid: str, payload: goal_setup.SetupAction, db: Session = Depends(get_db_session), user: PublicUser = Depends(get_current_user)):
+    """The same, with Coach's words as they're written (DEV-380)."""
+    return streamed_turn(lambda: goal_setup.act(db, user, goal_uuid, payload))
 
 
 @router.post("/{goal_uuid}/setup/finish")
