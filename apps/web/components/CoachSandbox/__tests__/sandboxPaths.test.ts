@@ -35,18 +35,16 @@ describe('CO10 R1 Try in sandbox opens the sandbox on the demo host', () => {
 })
 
 describe('CO10 R11 Finish lands the admin on the agent page, signed in', () => {
-  test('with host-only cookies the main site takes the sign-in back from the demo host on the way', () => {
+  test('R11 Finish with host-only cookies goes straight to the agent page, where the admin is still signed in', () => {
+    // UT-88: going back through the handoff landed on the Login form, since the demo host drops the admin's sign-in.
     configure('host-only')
-    const link = new URL(agentPageOnMainSite('default', 'coach_agent_1', 'demo.unstable.life2launch.app'))
-    expect(link.origin).toBe('https://unstable.life2launch.app')
-    expect(link.pathname).toBe('/api/auth/handoff/start')
-    expect(link.searchParams.get('source')).toBe('demo.unstable.life2launch.app')
-    expect(link.searchParams.get('return')).toBe('/orgs/default/admin/platform/coach/agents/coach_agent_1')
+    expect(agentPageOnMainSite('default', 'coach_agent_1'))
+      .toBe('https://unstable.life2launch.app/orgs/default/admin/platform/coach/agents/coach_agent_1')
   })
 
-  test('with a shared cookie domain it goes straight to the agent page', () => {
+  test('R11 Finish with a shared cookie domain goes straight to the agent page', () => {
     configure('shared-domain')
-    expect(agentPageOnMainSite('default', 'coach_agent_1', 'demo.unstable.life2launch.app'))
+    expect(agentPageOnMainSite('default', 'coach_agent_1'))
       .toBe('https://unstable.life2launch.app/orgs/default/admin/platform/coach/agents/coach_agent_1')
   })
 })
