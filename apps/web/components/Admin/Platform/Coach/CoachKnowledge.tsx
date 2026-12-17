@@ -8,6 +8,7 @@ import { Input } from '@components/ui/input'
 import { Switch } from '@components/ui/switch'
 import { coachAdminApi, type CoachPlaybook, type CoachPlaybookWrite, type CoachPolicy } from '@services/coach/admin'
 import MarkdownField from './MarkdownField'
+import CoachMatchingCard from './CoachMatchingCard'
 import { Panel, errorMessage, useCoachPolicy } from './CoachShell'
 
 const blank: CoachPlaybookWrite = { title: '', used_when: '', body: '', always: false, enabled: true }
@@ -32,7 +33,7 @@ export default function CoachKnowledge({ policy }: { policy: CoachPolicy }) {
   return (
     <Panel
       title="Knowledge"
-      description="Playbooks from the coaching team, your method among them. Coach always reads the ones marked Always, in this order, and the two whose title and “used when” best match the conversation."
+      description="Playbooks from the coaching team, your method among them. Coach always reads the ones marked Always, in this order, then the others whose “Use when” line is closest in meaning to what the learner just said. Coach can also look up a playbook mid-reply."
       actions={<Button type="button" variant="outline" onClick={() => { setAdding(true); setOpen(null) }} disabled={adding}><Plus size={15} />New playbook</Button>}
     >
       <ol className="space-y-3">
@@ -48,7 +49,7 @@ export default function CoachKnowledge({ policy }: { policy: CoachPolicy }) {
                     {book.always ? <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">Always</span> : null}
                     {!book.enabled ? <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600">Off</span> : null}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-gray-500">{book.always ? 'Read in every conversation' : book.used_when ? `Used when: ${book.used_when}` : 'No “used when” yet, so Coach only finds it by its title'}</span>
+                  <span className="mt-0.5 block truncate text-xs text-gray-500">{book.always ? 'Read in every conversation' : book.used_when ? `Use when: ${book.used_when}` : 'No “Use when” line yet, so Coach never picks it'}</span>
                 </span>
               </button>
               <Button type="button" variant="ghost" size="sm" onClick={() => void move(index, -1)} disabled={index === 0} aria-label={`Move ${book.title} up`}><ArrowUp size={15} /></Button>
@@ -59,6 +60,7 @@ export default function CoachKnowledge({ policy }: { policy: CoachPolicy }) {
         ))}
       </ol>
       {!books.length && !adding ? <p className="text-sm text-gray-500">No playbooks yet. Coach works from the built-in rules alone.</p> : null}
+      <CoachMatchingCard matching={policy.matching} />
     </Panel>
   )
 }
@@ -103,8 +105,8 @@ function PlaybookEditor({ uuid, initial, onDone }: { uuid?: string; initial: Coa
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block"><span className="text-sm font-bold text-gray-900">Title</span>
           <Input value={draft.title} maxLength={200} onChange={(event) => set({ title: event.target.value })} placeholder="Big career dreams" className="mt-2" /></label>
-        <label className="block"><span className="text-sm font-bold text-gray-900">Used when</span>
-          <Input value={draft.used_when} maxLength={2000} onChange={(event) => set({ used_when: event.target.value })} disabled={draft.always} placeholder="A learner wants a long-shot career like pro gaming or sports" className="mt-2" /></label>
+        <label className="block"><span className="text-sm font-bold text-gray-900">Use when</span>
+          <Input value={draft.used_when} maxLength={300} onChange={(event) => set({ used_when: event.target.value.replace(/\s+/g, ' ') })} disabled={draft.always} placeholder="A learner wants a long-shot career like pro gaming or sports" className="mt-2" /></label>
       </div>
       <div className="flex flex-wrap gap-6">
         <label className="flex items-center gap-3 text-sm"><Switch checked={draft.always} onCheckedChange={(always) => set({ always })} /><span><span className="font-bold text-gray-900">Always</span><span className="block text-xs text-gray-500">Read in every conversation and routine</span></span></label>

@@ -19,12 +19,13 @@ from src.services.oauth.config import frontend_url
 from src.services.oauth.server import AccessContext
 
 KNOWLEDGE_GUIDE = (
-    "Playbooks marked always (such as the coaching team's method) are added to every call; the others are matched by "
-    f"words they share (title and used_when) with the learner's message or the moment, at most {coach_policy.MATCHED_PLAYBOOKS} "
-    f"per call, and all knowledge together is capped at {coach_policy.MAX_KNOWLEDGE_CHARS} characters. Each trigger has "
+    "Playbooks marked always (such as the coaching team's method) are added to every call when On. The others are matched by "
+    "meaning: each has a one-line used_when, and Coach gets the On ones whose used_when is at least min_similarity "
+    "(default 0.55) to the learner's newest message, most similar first, until the next would pass max_chars (default 12,000). "
+    "An Off playbook never reaches Coach. Coach can also search the On playbooks itself (search_playbooks). Each trigger has "
     "one routine: instructions added when it happens, and the tier it runs on. Write playbooks as guidance to Coach, in the "
-    "coaching team's voice; give used_when "
-    "the words a learner would actually use. Changes go to the draft; learners get them only when a person releases the draft."
+    "coaching team's voice; write used_when as one line describing what the learner means, in the words a learner would use. "
+    "Changes go to the draft; learners get them only when a person releases the draft."
 )
 
 TEST_GUIDE = (
@@ -73,9 +74,12 @@ async def preview_coach_knowledge(request: Request, db: Session, ctx: AccessCont
     _require_platform_admin(ctx)
     message = str(args["message"])
     draft = coach_policy.draft_runtime(db)
-    chosen = draft.knowledge(message)
-    titles = [book["title"] for book in draft.playbooks if f'title="{book["title"]}"' in chosen]
-    return {"message": message, "playbooks": titles, "knowledge": chosen}
+    chosen = coach_policy.playbook_match.choose(draft.playbooks, message, draft.matching)
+    return {
+        "message": message, "matching": draft.matching,
+        "playbooks": [{"title": item["book"]["title"], "how": item["how"], "score": item["score"]} for item in chosen],
+        "knowledge": "\n\n".join(coach_policy.playbook_match.playbook_text(item["book"]) for item in chosen),
+    }
 
 
 async def save_coach_playbook(request: Request, db: Session, ctx: AccessContext, args: dict) -> dict:
@@ -179,5 +183,6 @@ def summary(name: str, result: dict) -> str | None:
         lines += [f"Draft missed a must in \"{item['test']}\" ({item['passed']}/{item['total']}): {item['line']}" for item in failed]
         return "\n".join(lines) + "\n\nEach response and the judge's evidence are in the structured result."
     if name == "preview_coach_knowledge":
-        return f"The draft gives Coach: {', '.join(result['playbooks']) or 'no playbooks'}.\n\n{result['knowledge']}"
+        shown = [item["title"] if item["how"] == "always" else f"{item['title']} ({item['score']:.2f})" for item in result["playbooks"]]
+        return f"The draft gives Coach: {', '.join(shown) or 'no playbooks'}.\n\n{result['knowledge']}"
     return None

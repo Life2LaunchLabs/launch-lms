@@ -26,9 +26,10 @@ def provider_for(model: CoachModel, **options) -> "AdvisorProvider":
 def configured_advisor_provider(db_session: Session, edit_scope: str | None = None, query: str = "") -> AdvisorProvider:
     """Coach for a chat turn: matching knowledge and the trigger's routine, on the routine's tier."""
     fixture = _ui_test_provider(edit_scope=edit_scope)
-    if fixture:
-        return fixture
     policy = coach_runtime(db_session)
+    if fixture:
+        policy.knowledge(query)  # the fixture writes no prompt, but the reply still records its playbooks (CO-11 R5)
+        return fixture
     if not policy.enabled:
         raise AdvisorUnavailable("Coach is not configured or enabled.")
     return chat_provider(policy, edit_scope, query)
@@ -43,7 +44,11 @@ def chat_provider(policy, edit_scope: str | None = None, query: str = "") -> Adv
     except RuntimeError as error:
         raise AdvisorUnavailable(str(error)) from None
     tools = frozenset(tool for tool, ability in TOOL_ABILITIES.items() if policy.can(ability))
-    return provider_for(model, instructions=policy.instructions(*triggers, query=query), edit_scope=edit_scope, tools=tools)
+    from src.services.coach.playbook_search_tool import PlaybookSearchClient
+
+    # search_playbooks (CO-11 R6) rides on the provider's requests; it's offered whenever other tools are.
+    return provider_for(model, instructions=policy.instructions(*triggers, query=query), edit_scope=edit_scope, tools=tools,
+                        client=PlaybookSearchClient(policy.search_playbooks))
 
 
 def configured_memory_provider(db_session: Session) -> AdvisorProvider:
