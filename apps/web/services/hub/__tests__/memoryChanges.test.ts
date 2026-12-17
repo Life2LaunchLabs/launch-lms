@@ -1,29 +1,27 @@
-import { afterEach, describe, expect, test } from 'bun:test'
-import { followMemoryChanges } from '../memoryChanges'
+import assert from 'node:assert/strict'
+import test from 'node:test'
 
-const realFetch = globalThis.fetch
-afterEach(() => { globalThis.fetch = realFetch })
+import { pollMemoryChanges } from '../memoryChangesPoll.ts'
 
-const memory = { memory_uuid: 'm1', category: 'background', content: 'Works weekends at Pizza Palace', version: 1, relationship: 'created', editable: true }
+const memory = { memory_uuid: 'm1', category: 'background', content: 'Works weekends at Pizza Palace' }
+const noWait = { wait: async () => {} }
 
-describe('C-10 memories saved after the reply reach the learner message', () => {
-  test('asks again while the extraction is pending, then shows what was saved', async () => {
-    const answers = [{ pending: true, memory_changes: [] }, { pending: false, memory_changes: [memory] }]
-    const asked: string[] = []
-    globalThis.fetch = (async (url: string) => { asked.push(String(url)); return new Response(JSON.stringify(answers.shift())) }) as any
-    const shown: unknown[] = []
-    await followMemoryChanges(7, 'm_user', 'token', (memories) => shown.push(memories), { wait: async () => {} })
-    expect(asked).toHaveLength(2)
-    expect(asked[0]).toContain('hub/messages/m_user/memory-changes?org_id=7')
-    expect(shown).toEqual([[memory]])
-  })
+test('C-10: asks again while the extraction is pending, then shows what was saved', async () => {
+  const answers = [{ pending: true, memory_changes: [] }, { pending: false, memory_changes: [memory] }]
+  let asked = 0
+  const shown: unknown[] = []
+  await pollMemoryChanges(async () => { asked += 1; return answers.shift() ?? null }, (memories) => shown.push(memories), noWait)
+  assert.equal(asked, 2)
+  assert.deepEqual(shown, [[memory]])
+})
 
-  test('stops quietly when nothing was saved, or after a few tries', async () => {
-    let calls = 0
-    globalThis.fetch = (async () => { calls += 1; return new Response(JSON.stringify({ pending: true, memory_changes: [] })) }) as any
-    const shown: unknown[] = []
-    await followMemoryChanges(7, 'm_user', 'token', (memories) => shown.push(memories), { tries: 3, wait: async () => {} })
-    expect(calls).toBe(3)
-    expect(shown).toEqual([])
-  })
+test('C-10: stops quietly when nothing was saved, after a few tries, or when the server refuses', async () => {
+  let calls = 0
+  const shown: unknown[] = []
+  await pollMemoryChanges(async () => { calls += 1; return { pending: true, memory_changes: [] } }, (memories) => shown.push(memories), { tries: 3, ...noWait })
+  assert.equal(calls, 3)
+  await pollMemoryChanges(async () => ({ pending: false, memory_changes: [] }), (memories) => shown.push(memories), noWait)
+  await pollMemoryChanges(async () => null, (memories) => shown.push(memories), noWait)
+  await pollMemoryChanges(async () => { throw new Error('offline') }, (memories) => shown.push(memories), noWait)
+  assert.deepEqual(shown, [])
 })
