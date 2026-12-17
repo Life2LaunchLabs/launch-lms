@@ -2,7 +2,7 @@ from datetime import datetime
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -12,13 +12,10 @@ from src.db.users import PublicUser
 from src.security.auth import get_current_user
 from src.services.hub_advisor import (
     AdvisorMessage,
-    AdvisorError,
     AdvisorProviderLimited,
     AdvisorUnavailable,
     ask_hub_advisor,
     advisor_resources_for_request,
-    advisor_safety_identifier,
-    extract_hub_memory_candidates,
 )
 from src.services.hub_conversations import (
     archive_conversation, advisor_history, conversation_detail, delete_conversation, list_conversations, record_advice, record_search, rename_conversation, save_state,
@@ -27,8 +24,6 @@ from src.services.hub_conversations import (
 from src.services.hub_coach_rooms import NewChatTags, starting_tags
 from src.services.resources import list_resources
 from src.services.hub_memory import (
-    active_memory_summaries,
-    apply_memory_candidates,
     clear_memories,
     delete_memory,
     list_memories,
@@ -39,6 +34,7 @@ from src.services.hub_memory import (
     update_memory,
 )
 from src.services.goals.coach_apply import CoachStageCreate, CoachStepCreate, add_stage_once, add_step_once, bind_created_goal
+from src.services.coach import memory_after_reply
 from src.services.coach.policy import runtime as coach_runtime
 from src.services.goals.coach_context import GoalSurfaceHint as HubSurfaceHint, page_context
 from src.services.goals.coach_sessions import GoalSessionStart, goal_suggestions, session_target, start_goal_session
@@ -95,7 +91,8 @@ class HubAdvisorResponse(BaseModel):
     user_message_created_at: datetime
     assistant_message_created_at: datetime
     memories_used: list[dict] = Field(default_factory=list)
-    memory_changes: list[dict] = Field(default_factory=list)
+    memory_changes: list[dict] = Field(default_factory=list)  # filled later: see memory_pending
+    memory_pending: bool = False  # C-10: ask GET /messages/{uuid}/memory-changes once the reply is shown
     suggested_actions: list[dict] = Field(default_factory=list)
     edit_operations: list[dict] = Field(default_factory=list)
     edit_run: dict | None = None
@@ -325,15 +322,11 @@ async def create_hub_advice(
     request: Request,
     org_id: int,
     body: HubAdvisorRequest,
+    background_tasks: BackgroundTasks,
     current_user: PublicUser = Depends(get_current_user),
     db_session: Session = Depends(get_db_session),
 ):
-    accessible_resources = await list_resources(
-        request,
-        org_id,
-        current_user,
-        db_session,
-    )
+    accessible_resources = await list_resources(request, org_id, current_user, db_session)
     user_content = body.messages[-1].content.strip()
     starter = body.starter if not body.conversation_uuid else None
     tags = starting_tags(db_session, org_id, current_user.id, body) if not body.conversation_uuid else []  # CN-71, CN-75
@@ -390,26 +383,8 @@ async def create_hub_advice(
     record_used_memories(db_session, persisted["assistant_message_uuid"], used_memories, org_id, current_user.id)
     questions = record_questions(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], questions=list(result.questions), edit_run=edit_run, target=target)
     goal_draft, (edit_operations, page_run) = (None, (edit_operations, None)) if edit_run else (record_goal_draft(db_session, org_id=org_id, user_id=current_user.id, message_uuid=persisted["assistant_message_uuid"], operations=result.goal_operations), propose_on_page_goal(db_session, org_id=org_id, user_id=current_user.id, target=target, conversation_uuid=persisted["conversation_uuid"], operations=result.goal_operations, resources=grounding_resources))
-    memory_changes: list[dict] = []
-    if policy.can("remember") and memory_settings(db_session, org_id, current_user.id)["enabled"]:
-        try:
-            candidates, extraction_model = await extract_hub_memory_candidates(
-                user_content,
-                active_memory_summaries(db_session, org_id, current_user.id),
-                advisor_safety_identifier(current_user.id),
-                db_session=db_session,
-            )
-        except AdvisorError:
-            logger.warning(
-                "hub_memory_extraction_failed org_id=%s user_id=%s",
-                org_id, current_user.id,
-            )
-        else:
-            memory_changes = apply_memory_candidates(
-                db_session, org_id=org_id, user_id=current_user.id,
-                message_uuid=persisted["user_message_uuid"], candidates=candidates,
-                extraction_model=extraction_model,
-            )
+    memory_pending = policy.can("remember") and memory_after_reply.schedule(  # C-10: extraction runs once the reply is sent
+        request, background_tasks, db_session, org_id=org_id, user_id=current_user.id, user_content=user_content, message_uuid=persisted["user_message_uuid"])
     return HubAdvisorResponse(
         page_context=context["receipt"],
         answer=result.text, emote=result.emote, follow_ups=list(result.follow_ups),
@@ -422,7 +397,7 @@ async def create_hub_advice(
         user_message_created_at=persisted["user_message_created_at"],
         assistant_message_created_at=persisted["assistant_message_created_at"],
         memories_used=used_memories,
-        memory_changes=memory_changes,
+        memory_pending=memory_pending,
         suggested_actions=suggested_actions,
         edit_operations=edit_operations,
         edit_run=active_edit_run(db_session, persisted["conversation_uuid"], org_id, current_user.id) if edit_run or page_run else None,
@@ -463,6 +438,11 @@ def get_active_hub_edit_run(
     db_session: Session = Depends(get_db_session),
 ):
     return {"edit_run": latest_edit_run(db_session, conversation_uuid, org_id, current_user.id)}
+
+
+@router.get("/messages/{message_uuid}/memory-changes")
+def get_hub_memory_changes(message_uuid: str, org_id: int, current_user: PublicUser = Depends(get_current_user), db_session: Session = Depends(get_db_session)):
+    return memory_after_reply.changes_for(db_session, org_id, current_user.id, message_uuid)
 
 
 @router.post("/edit-runs/{run_uuid}/reopen")
