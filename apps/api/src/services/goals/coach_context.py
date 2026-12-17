@@ -170,6 +170,18 @@ def group_facts(db: Session, assignment: GoalAssignment) -> tuple[dict, dict]:
     return facts, source
 
 
+def _read_page(db: Session, org_id: int, user_id: int, hint: GoalSurfaceHint, result: dict, location: dict) -> dict:
+    """CO-13: a page with no reader of its own is read from its path, within MAX_FACTS_CHARS."""
+    from src.services.coach import page_readers
+
+    receipt = result["receipt"]
+    facts, cut = page_readers.fit(page_readers.read_page(db, org_id, user_id, hint.page_path or "/plans", hint.page_title), MAX_FACTS_CHARS)
+    result["facts"].append(facts)
+    receipt["sources"].append({"source_type": "page", "title": (location.get("page_title") or facts["page"])[:200], "updated_at": receipt["captured_at"], **location})
+    receipt.update({"status": "ready", **({"truncated": True} if cut else {})})
+    return result
+
+
 def page_context(db: Session, org_id: int, user_id: int, hint: GoalSurfaceHint | None) -> dict:
     require_org_membership(user_id, org_id, db)
     receipt: dict = {"status": "off", "sources": [], "captured_at": datetime.now(timezone.utc).isoformat()}
@@ -185,11 +197,7 @@ def page_context(db: Session, org_id: int, user_id: int, hint: GoalSurfaceHint |
 
         match = page_readers.GOAL_PAGE.match(page_readers.learner_path(hint.page_path))
         if not match:
-            facts, cut = page_readers.fit(page_readers.read_page(db, org_id, user_id, hint.page_path, hint.page_title), MAX_FACTS_CHARS)
-            result["facts"].append(facts)
-            receipt["sources"].append({"source_type": "page", "title": (location.get("page_title") or facts["page"])[:200], "updated_at": receipt["captured_at"], **location})
-            receipt.update({"status": "ready", **({"truncated": True} if cut else {})})
-            return result
+            return _read_page(db, org_id, user_id, hint, result, location)
         hint = hint.model_copy(update={"surface": "goal", "entity_id": match["goal"], "selected_step_id": match["step"]})
     if hint.surface == "group_goal" and hint.entity_id:
         assignment = group_assignment(db, hint.entity_id, org_id, user_id)
@@ -210,6 +218,8 @@ def page_context(db: Session, org_id: int, user_id: int, hint: GoalSurfaceHint |
         result["facts"].append(built[0])
         receipt["sources"].append({**built[1], **location})
         receipt["status"] = "ready"
+    if hint.surface == "goals" and not result["facts"]:
+        return _read_page(db, org_id, user_id, hint, result, location)  # CO-13: an empty goal list is still a page Coach reads
     # Bound the whole prompt, not only each string.
     while len(json.dumps(result["facts"], default=str)) > MAX_FACTS_CHARS:
         facts = result["facts"][-1]

@@ -218,3 +218,10 @@ def test_co13_r4_every_page_in_the_sandbox_picker_can_be_read(db):
         for place in places:
             result = _read(db, f"/orgs/lincoln{place['path']}" if place["path"] != "/" else "/orgs/lincoln")
             assert result["receipt"]["status"] == "ready", place
+
+
+def test_co13_r4_an_empty_goal_list_is_still_read(db):
+    result = page_context(db, ORG, MAYA, GoalSurfaceHint(surface="goals", visible_ids=[], page_path="/orgs/lincoln/plans"))
+    assert result["receipt"]["status"] == "ready" and result["facts"][0]["page"].startswith("Goals")
+    forged = page_context(db, ORG, MAYA, GoalSurfaceHint(surface="goals", visible_ids=[LEO_GOAL], page_path="/orgs/lincoln/plans"))
+    assert forged["receipt"]["status"] == "ready" and LEO_SECRET not in json.dumps(forged, default=str)
