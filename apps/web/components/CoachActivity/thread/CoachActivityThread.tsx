@@ -2,13 +2,14 @@
 
 import { X } from '@phosphor-icons/react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type Dispatch } from 'react'
 import toast from 'react-hot-toast'
 import { useSWRConfig } from 'swr'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import { CoachFace, CoachFollowUpChip, CoachLine, CoachReplyBar, GalleryButton } from '@components/Hub/library'
+import { CoachWorking, useLiveLines } from './LiveLines'
 import type { AnswerValue, AskBeat } from '@services/coach/activityScript'
-import { actInCoachThread, type CoachThreadView, type ThreadAction } from '@services/coach/activityThread'
+import { actInCoachThread, type CoachThreadView, type ThreadAction, type ThreadEvent } from '@services/coach/activityThread'
 import { getUriWithOrg } from '@services/config/config'
 import { isGoalsKey } from '@services/goals/goals'
 import { uploadMediaAsset } from '@services/media/library'
@@ -35,7 +36,7 @@ const madeOn = (iso: string) => { const date = new Date(iso); return Number.isNa
  */
 /** Played outside a plan (Welcome, GS-1): who it talks to, and what happens on close, skip and finish. */
 export type ThreadHost = {
-  perform: (body: ThreadAction | { action: 'pass' }) => Promise<CoachThreadView> // eslint-disable-line no-unused-vars
+  perform: (body: ThreadAction | { action: 'pass' }, onEvent?: Dispatch<ThreadEvent>) => Promise<CoachThreadView> // eslint-disable-line no-unused-vars
   onClose: () => void
   onFinished: (view: CoachThreadView) => void // eslint-disable-line no-unused-vars
   closeLabel: string
@@ -55,6 +56,7 @@ function ActivityThread({ orgslug, initial, host }: { orgslug: string; initial: 
   const token: string | undefined = session.data?.tokens?.access_token
   const userId = Number(session.data?.user?.id)
   const [view, setView] = useState(initial)
+  const stream = useLiveLines()
   const [busy, setBusy] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [gallery, setGallery] = useState(false)
@@ -73,16 +75,22 @@ function ActivityThread({ orgslug, initial, host }: { orgslug: string; initial: 
   const act = async (body: ThreadAction | { action: 'pass' }) => {
     if (!token || busy) return null
     setBusy(true)
+    // DEV-380: what the learner said shows at once, and Coach's words as they're written.
+    const said = 'text' in body && body.text ? body.text : ''
+    stream.start(said)
+    if (said) setAnchor(stream.PENDING)
     try {
       const before = view.state?.thread.length || 0
-      const next = host ? await host.perform(body) : await actInCoachThread(view.goal.goal_uuid, view.step.step_uuid, body as ThreadAction, token)
+      const next = host ? await host.perform(body, stream.onEvent) : await actInCoachThread(view.goal.goal_uuid, view.step.step_uuid, body as ThreadAction, token, stream.onEvent)
       if ((next.state?.thread.length || 0) > before) setAnchor(anchorOf(next.state?.thread || [], before))
+      stream.stop()
       setView(next)
       if (host && next.state?.finished) host.onFinished(next)
       // What Coach put on the card wins over what was tapped but not kept.
       if (body.action === 'say') setDrafts({})
       return next
     } catch (error: any) {
+      stream.stop()
       toast.error(error?.message || tr('coach.activity.something_went_wrong', 'That didn’t go through. Try again.'))
       return null
     } finally { setBusy(false) }
@@ -90,7 +98,7 @@ function ActivityThread({ orgslug, initial, host }: { orgslug: string; initial: 
 
   // Opening the step starts the thread the first time.
   useEffect(() => { if (canPlay && !state && !result) void act({ action: 'start' }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const reveal = useThreadReveal(state?.thread || [])
+  const reveal = useThreadReveal(state?.thread || [], stream.lines, busy)
   const { box: scroller, end, room } = useTurnAnchor(anchor, reveal.shown, reveal.typing?.text.length || 0)
 
   const leave = host ? host.onClose : () => { void mutate((key) => isGoalsKey(key)); router.push(goalHref) }
@@ -167,7 +175,7 @@ function ActivityThread({ orgslug, initial, host }: { orgslug: string; initial: 
           className="text-[14px] font-semibold text-muted-foreground hover:text-foreground">{tr('coach_onboarding.skip', 'Skip')}</button> : null}
       </div>
       <p className="mt-3 truncate text-[12px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground" data-activity-eyebrow>{eyebrow}</p>
-      <div className="mt-2 flex items-center justify-between"><CoachFace emote={latestFace(state.thread)} size={56} />{galleryButton}</div>
+      <div className="mt-2 flex items-center justify-between"><CoachFace emote={stream.face || latestFace(state.thread)} size={56} />{galleryButton}</div>
     </header>
     {/* A quiet scroll bar; each new turn scrolls to the top, with room under it while Coach types (Henry, 2026-12-08). */}
     <div ref={scroller} className="relative min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 scrollbar-subtle md:px-6" aria-live="polite">
@@ -189,11 +197,13 @@ function ActivityThread({ orgslug, initial, host }: { orgslug: string; initial: 
           onAnswer={(value) => keep(owner.id, { value })} onComment={(text) => keep(owner.id, { comment: text })}
           onDone={() => void finishCard(owner.id, drafts[owner.id])} doneLabel={item.mark && owner.card.type !== 'own_words' ? tr('coach.activity.continue', 'Continue') : undefined} /></div>
       })}
+      {stream.pending && reveal.shown >= state.thread.length ? <p data-thread-item={stream.PENDING} className="ml-auto w-fit max-w-[80%] rounded-[18px] bg-brand px-3.5 py-2.5 text-[15px] leading-5 text-white [word-break:break-word]">{stream.pending}</p> : null}
+      {reveal.written.map((text, index) => <div key={`live-${index}`} data-thread-item={`live-${index}`}><CoachLine className="mr-10 w-fit max-w-[85%] text-[17px] leading-[23px]">{text}</CoachLine></div>)}
       {reveal.typing ? <div key={reveal.typing.id} data-thread-item={reveal.typing.id}><CoachLine className="mr-10 w-fit max-w-[85%] text-[17px] leading-[23px]">
         <span aria-hidden="true">{reveal.typing.text}</span><span className="sr-only">{reveal.typing.full}</span></CoachLine></div> : null}
       {canPlay && !reveal.revealing && last?.kind === 'coach' ? <LineActions failed={!!last.failed} more={!!last.more} busy={busy} onRetry={() => void act({ action: 'retry' })} onSkip={() => void act({ action: 'skip' })}
         onMore={() => void act({ action: 'say', text: tr('coach.activity.tell_me_more', 'Tell me more') })} onBack={() => void act({ action: 'back' })} /> : null}
-      {busy ? <p className="text-[13px] text-muted-foreground" role="status">{tr('coach.activity.coach_is_thinking', 'Coach is thinking…')}</p> : null}
+      {reveal.working ? <CoachWorking label={tr('coach.activity.coach_is_thinking', 'Coach is thinking…')} /> : null}
       <div ref={end} />
       <div ref={room} aria-hidden="true" />
     </div>

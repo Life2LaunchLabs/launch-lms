@@ -1,6 +1,7 @@
 'use client'
 
-import React from 'react'
+import React, { type Dispatch } from 'react'
+import type { ThreadEvent } from '@services/coach/activityThread'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { mutate as refresh } from 'swr'
 import { toast } from 'react-hot-toast'
@@ -60,8 +61,8 @@ export default function CoachOnboarding() {
     }).catch(() => toast.error(tr('coach_onboarding.load_failed', 'Coach couldn’t load. Try again in a moment.')))
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const act = async (body: WelcomeAction) => {
-    const changed = await welcomeApi.act(body, token || '')
+  const act = async (body: WelcomeAction, onEvent?: Dispatch<ThreadEvent>) => {
+    const changed = await welcomeApi.act(body, token || '', onEvent)
     setView(changed)
     return changed
   }
@@ -71,7 +72,7 @@ export default function CoachOnboarding() {
   }
   return <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
     <CoachActivityThread orgslug={org?.slug || ''} initial={view} host={{
-      perform: (body) => act(body),
+      perform: (body, onEvent) => act(body, onEvent),
       onFinished: () => void finish(),
       // Skip the rest: on to the phase and plan cards, which are always shown.
       onClose: () => { void act({ action: 'wrap' }).then((wrapped) => { if (wrapped.state?.finished) void finish() }).catch(() => toast.error(tr('coach.activity.something_went_wrong', 'That didn’t go through. Try again.'))) },

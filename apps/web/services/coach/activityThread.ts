@@ -1,4 +1,6 @@
 import { getAPIUrl } from '@services/config/config'
+import type { Dispatch } from 'react'
+import { streamedReply, type HubReplyEvent } from '@services/hub/advisorStream'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
 import type { AnswerValue, CoachScript, MomentFace, ResultCardSpec } from '@services/coach/activityScript'
 
@@ -73,9 +75,23 @@ export async function getCoachThread(goalUuid: string, stepUuid: string, accessT
   return response.json()
 }
 
+/** Coach's words as they're written (DEV-380): `line` starts a line, `text` and `delta` write it, `face` and `status` too. */
+export type ThreadEvent = HubReplyEvent
+
+/**
+ * DEV-380: the actions where Coach may write a line of its own (answering the chat, reacting to a card) go to the
+ * act route's `/stream` twin when the thread listens; the rest, and any stream that can't be reached, answer whole.
+ */
+export async function streamedAct<T>(url: string, body: { action: string }, accessToken: string, onEvent: Dispatch<ThreadEvent> | undefined, whole: () => Promise<T>): Promise<T> {
+  if (!onEvent || !['say', 'retry', 'done'].includes(body.action)) return whole()
+  return streamedReply<T>(`${url}/stream`, RequestBodyWithAuthHeader('POST', body, null, accessToken), onEvent, whole)
+}
+
 /** One thing the learner does in the thread; the answer is the whole thread as it now stands. */
-export async function actInCoachThread(goalUuid: string, stepUuid: string, body: ThreadAction, accessToken: string): Promise<CoachThreadView> {
-  const response = await fetch(threadUrl(goalUuid, stepUuid), RequestBodyWithAuthHeader('POST', body, null, accessToken))
-  if (!response.ok) return errorHandling(response)
-  return response.json()
+export async function actInCoachThread(goalUuid: string, stepUuid: string, body: ThreadAction, accessToken: string, onEvent?: Dispatch<ThreadEvent>): Promise<CoachThreadView> {
+  return streamedAct(threadUrl(goalUuid, stepUuid), body, accessToken, onEvent, async () => {
+    const response = await fetch(threadUrl(goalUuid, stepUuid), RequestBodyWithAuthHeader('POST', body, null, accessToken))
+    if (!response.ok) return errorHandling(response)
+    return response.json()
+  })
 }

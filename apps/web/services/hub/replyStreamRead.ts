@@ -8,6 +8,7 @@ import type { Dispatch } from 'react'
  */
 export type HubReplyEvent =
   | { type: 'status'; text: string }
+  | { type: 'line' }  // a coach activity turn starts a line of its own (DEV-380)
   | { type: 'face'; face: string }
   | { type: 'text'; text: string }
   | { type: 'delta'; text: string }

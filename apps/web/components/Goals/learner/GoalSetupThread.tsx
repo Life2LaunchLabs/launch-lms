@@ -1,6 +1,7 @@
 'use client'
 
-import React from 'react'
+import React, { type Dispatch } from 'react'
+import type { ThreadEvent } from '@services/coach/activityThread'
 import { useRouter } from 'next/navigation'
 import { useSWRConfig } from 'swr'
 import { toast } from 'react-hot-toast'
@@ -77,8 +78,8 @@ export default function GoalSetupThread({ orgslug, initial }: { orgslug: string;
     }
   }
 
-  const act = async (body: GoalSetupAction) => {
-    const changed = await goalSetupApi.act(goalUuid, body, token)
+  const act = async (body: GoalSetupAction, onEvent?: Dispatch<ThreadEvent>) => {
+    const changed = await goalSetupApi.act(goalUuid, body, token, onEvent)
     setView(changed)
     return changed
   }
@@ -86,7 +87,7 @@ export default function GoalSetupThread({ orgslug, initial }: { orgslug: string;
   if (finishing) return <div className="fixed inset-0 z-50 grid place-items-center bg-background" aria-busy="true"><CoachFace emote="cheer" size={88} /></div>
   return <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
     <CoachActivityThread orgslug={orgslug} initial={initial} host={{
-      perform: (body) => act(body),
+      perform: (body, onEvent) => act(body, onEvent),
       onFinished: () => void finish(),
       onClose: () => { void act({ action: 'wrap' }).then(() => finish()).catch(() => toast.error(tr('coach.activity.something_went_wrong', 'That didn’t go through. Try again.'))) },
       closeLabel: tr('goals.setup.skip_to_goal', 'Skip to my goal'),
