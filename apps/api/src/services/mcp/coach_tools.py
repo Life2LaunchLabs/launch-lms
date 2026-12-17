@@ -79,8 +79,9 @@ COACH_TOOLS = [
                 "moment": {"type": "string", "enum": ["learner_message", "goal_created", "conversation"]},
                 "learner": {
                     "type": "object",
-                    "description": "The learner's portfolio and goals, as Coach sees a real learner's.",
+                    "description": "The learner's portfolio and goals, as Coach sees a real learner's. Or set only cast to a handle from list_demo_cast, and each run uses that person's profile and goals as they stand.",
                     "properties": {
+                        "cast": {"type": "string", "description": "A handle from list_demo_cast. Leave the other fields empty."},
                         "headline": {"type": "string"}, "bio": {"type": "string"}, "location": {"type": "string"},
                         "strengths": {"type": "array", "items": {"type": "string"}}, "values": {"type": "array", "items": {"type": "string"}},
                         "now": {"type": "array", "items": {"type": "string"}, "description": "What they do now, e.g. a job or a class."},

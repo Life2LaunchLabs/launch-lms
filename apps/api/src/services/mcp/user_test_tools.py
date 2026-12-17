@@ -39,6 +39,7 @@ def _tool(name: str, title: str, description: str, properties: dict, required: l
 
 USER_TEST_TOOLS = [
     _tool("list_test_cohorts", "List user test cohorts", "Test runs with their status and persona counts, and how a run works.", {}, [], tests_mcp.list_test_cohorts),
+    _tool("list_demo_cast", "List the demo cast", "The one cast of made-up learners used by demo sessions, the Coach sandbox, Coach tests and personas: each person's handle, name, who they are, their goal count and what Coach knows about them. One is a brand-new learner with no profile yet (handle new-learner), for testing onboarding. Pass a handle as cast to add_test_personas to start a persona as that person.", {}, [], tests_mcp.list_demo_cast),
     _tool("get_test_cohort", "Read a test cohort", "A run's personas (user_id, handle, brief, email), its stages and the run board.", _COHORT, ["cohort_uuid"], tests_mcp.get_test_cohort),
     _tool("create_test_cohort", "Create a test cohort", "Start a test run. It closes on its own after `days`.", {
         "name": {"type": "string", "maxLength": 120}, "days": {"type": "integer", "minimum": 1, "maximum": 30}, "notes": {"type": "string", "maxLength": 2000},
@@ -46,10 +47,11 @@ USER_TEST_TOOLS = [
     _tool("add_test_personas", "Add test personas", "Make fresh persona accounts in a run. Each joins the main organization; org_owner also makes an organization it owns.", {
         **_COHORT,
         "personas": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "object", "properties": {
-            "first_name": {"type": "string", "maxLength": 60}, "last_name": {"type": "string", "maxLength": 60},
+            "cast": {"type": "string", "maxLength": 40, "description": "A handle from list_demo_cast: the persona starts as that person, with their name, profile, goals and history copied in (has_account or platform_admin only). Its login is still the persona's own."},
+            "first_name": {"type": "string", "maxLength": 60, "description": "Needed unless cast is given."}, "last_name": {"type": "string", "maxLength": 60},
             "brief": {"type": "string", "maxLength": 4000, "description": "Who they are and how they use technology. Only the console and the tester see it."},
             "start_state": {"type": "string", "enum": ["has_account", "new_signup", "org_creator", "org_owner", "invitee", "platform_admin"], "description": "has_account: an existing learner. new_signup: just signed up from the front page, so their first link lands where a real sign-up does (their first phase). org_creator: just signed up to set up an organization, so their first link opens org set-up (/start). org_owner: already runs an org. invitee: not signed up yet, only a reserved address (returned as email, with an invitee_id) for a persona to invite; read its mail with read_test_mail and open a signed-out browser for it with open_as_test_persona (invitee_id), where signing up makes it a persona of the run. platform_admin: a learner who is also a platform admin on this test site only, to test Platform pages such as Platform › Coach and the Coach sandbox (never anywhere user tests are off)."}, "org_name": {"type": "string", "maxLength": 100},
-        }, "required": ["first_name"]}},
+        }}},
     }, ["cohort_uuid", "personas"], tests_mcp.add_test_personas, write=True),
     _tool("replay_test_cohort", "Run a test story again", "Start a new cohort with fresh personas like this one's (names, briefs, starting state, test orgs) and the same stages, for example to retest after a fix. Nothing the first run did is copied.", {
         **_COHORT, "days": {"type": "integer", "minimum": 1, "maximum": 30},

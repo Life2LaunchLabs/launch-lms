@@ -279,8 +279,13 @@ class CoachTestLearnerGoal(BaseModel):
 
 
 class CoachTestLearner(BaseModel):
-    """Written like a real portfolio, in the shape Coach sees for a real learner."""
+    """Written like a real portfolio, in the shape Coach sees for a real learner.
 
+    Or someone from the demo cast (C-11): ``cast`` holds their handle, and each run reads their
+    profile and goals as they stand then (services/demo/cast.resolved_learner).
+    """
+
+    cast: str = PydanticField(default="", max_length=40)
     headline: str = PydanticField(default="", max_length=200)
     bio: str = PydanticField(default="", max_length=800)
     location: str = PydanticField(default="", max_length=80)

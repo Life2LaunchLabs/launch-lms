@@ -66,6 +66,8 @@ export type CoachReleases = CoachDraftSummary & { releases: CoachRelease[]; draf
 export type CoachTestMoment = 'learner_message' | 'goal_created' | 'conversation'
 export type CoachRubricLine = { id: string; kind: 'must' | 'should'; text: string }
 export type CoachTestLearner = {
+  // A handle from the demo cast (C-11): each run reads that person's profile and goals as they stand.
+  cast?: string
   headline: string
   bio: string
   location: string
@@ -169,6 +171,22 @@ export const coachAgentsApi = {
   remove: (agent: string, token?: string) => call<void>(`/agents/${encodeURIComponent(agent)}`, token, 'DELETE'),
 }
 
+// One person in the demo cast (C-11): the fake learners demos, the sandbox, user tests and Coach tests share.
+export type CoachCastPerson = {
+  handle: string
+  user_id: number
+  first_name: string
+  last_name: string
+  role_line: string
+  description: string
+  avatar_image: string
+  in_public_demo: boolean
+  new_learner: boolean
+  goal_count: number
+  knows: Record<string, unknown>
+  knows_chars: number
+}
+
 export const coachAdminApi = {
   ...coachAgentApi(),
 
@@ -181,6 +199,7 @@ export const coachAdminApi = {
   updateTest: (uuid: string, payload: CoachTestWrite, token?: string) => call<CoachTest>(`/tests/${uuid}`, token, 'PUT', payload),
   deleteTest: (uuid: string, token?: string) => call<void>(`/tests/${uuid}`, token, 'DELETE'),
   reports: (token?: string) => call<CoachReport[]>('/reports', token),
+  cast: (token?: string) => call<{ cast: CoachCastPerson[] }>('/cast', token),
   reviewReport: (uuid: string, token?: string) => call<unknown>(`/reports/${uuid}/review`, token, 'POST'),
 
   launchCards: (audience: LaunchCardAudience, token?: string) => call<HubLaunchCardsSettings>(`/launch-cards?audience=${audience}`, token),

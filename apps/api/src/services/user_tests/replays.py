@@ -46,6 +46,7 @@ async def replay(db: Session, cohort_uuid: str, actor_id: int, days: int = 7) ->
             personas.CreatePersona(
                 first_name=user.first_name or persona.handle, last_name=user.last_name or "", brief=persona.brief,
                 start_state=persona.start_state,  # type: ignore[arg-type]
+                cast=str((user.details or {}).get("cast") or ""),
                 org_name=org_names.get(user.id, "") if persona.start_state == "org_owner" else "",
             )
             for persona, user in rows
