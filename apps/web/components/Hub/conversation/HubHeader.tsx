@@ -44,6 +44,7 @@ export default function HubHeader({
   onRename,
   onArchive,
   face = 'idle',
+  note,
   onOpenMemories,
   editRun,
   onStopEditing,
@@ -69,6 +70,8 @@ export default function HubHeader({
   onArchive: () => Promise<void>
   /** Coach's face right now (CH-52): thinking while replying, oops on a failed reply, else the face of the latest reply. */
   face?: CoachEmote
+  /** What Coach is doing while it replies (CO-12 R2), shown under its face until the words arrive. */
+  note?: string
   /** Opens Coach memories, where the learner can see and delete what Coach remembers. */
   onOpenMemories?: () => void
   editRun?: HubEditRun | null
@@ -87,7 +90,7 @@ export default function HubHeader({
   const full = Boolean(hub?.fullScreen)
   const setFull = hub?.setFullScreen
   const looking = lookingAt(usePageTitle()?.title)
-  const status = face === 'thinking' ? tr('coach.hub_conversation.thinking', 'Thinking…') : looking ? tr('coach.hub_header.looking_at', 'Looking at: {{page}}', { page: looking }) : ''
+  const status = face === 'thinking' ? note || tr('coach.hub_conversation.thinking', 'Thinking…') : looking ? tr('coach.hub_header.looking_at', 'Looking at: {{page}}', { page: looking }) : ''
   const sessionModeLabel = editRun?.scope.kind === 'new_goal' ? tr('lit.hub_header.creating_a_goal', 'Creating a goal') : tr('lit.hub_header.planning', 'Planning')
   const [panel, setPanel] = useState<Panel>(null)
   const [renaming, setRenaming] = useState(false)

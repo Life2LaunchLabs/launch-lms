@@ -4,6 +4,8 @@ import type { ResourceType } from '@services/resources/resources'
 import type { StepConfigs, StepTypeKey } from '@services/goals/types'
 import { RequestBodyWithAuthHeader, errorHandling } from '@services/utils/ts/requests'
 import type { HubQuestion } from './questions'
+import type { Dispatch } from 'react'
+import { streamedReply, type HubReplyEvent } from './advisorStream'
 
 export type HubSurfaceHint = {
   surface: 'goal' | 'goals' | 'group_goal' | 'unsupported'
@@ -258,6 +260,8 @@ export async function askHubAdvisor(
   starter?: HubChatStarter,
   contexts: string[] = [],
   startedFrom?: string,
+  /** CO-12: hands on Coach's words as they're written; the reply then comes from the streaming route. */
+  onStream?: Dispatch<HubReplyEvent>,
 ): Promise<{
   answer: string
   emote?: string | null
@@ -279,9 +283,8 @@ export async function askHubAdvisor(
   // The API reconstructs established threads from its owned transcript. Sending only
   // the new turn prevents stale or oversized rendered history from poisoning a retry.
   const requestMessages = conversationUuid ? messages.slice(-1) : messages
-  const response = await fetch(
-    `${getAPIUrl()}hub/advisor?org_id=${encodeURIComponent(orgId)}`,
-    {
+  const url = `${getAPIUrl()}hub/advisor?org_id=${encodeURIComponent(orgId)}`
+  const init: RequestInit = {
       ...RequestBodyWithAuthHeader(
         'POST',
         {
@@ -301,8 +304,8 @@ export async function askHubAdvisor(
       ),
       signal,
     }
-  )
-  return errorHandling(response)
+  const whole = async () => errorHandling(await fetch(url, init))
+  return onStream ? streamedReply(url.replace('hub/advisor?', 'hub/advisor/stream?'), init, onStream, whole) : whole()
 }
 
 export function resolveHubSuggestedAction(

@@ -23,6 +23,7 @@ from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
 from src.services.coach.goal_drafts import answer_budget, fallback_reply, forced_tool
 from src.services.coach.output_limits import bound_advisor_text, finish_reply, output_budget
 from src.services.coach.policy import DEFAULT_METHOD, runtime as coach_runtime
+from src.services.coach.reply_stream import provider_post
 from src.services.demo.providers import reserve_ai as _reserve_demo_ai
 from src.services.security.rate_limiting import check_rate_limit, get_client_ip
 
@@ -312,11 +313,7 @@ class OpenAIResponsesProvider:
         owned_client = self.client is None
         client = self.client or httpx.AsyncClient(timeout=30)
         try:
-            response = await client.post(
-                "https://api.openai.com/v1/responses",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                json=payload,
-            )
+            response = await provider_post(client, "https://api.openai.com/v1/responses", headers={"Authorization": f"Bearer {self.api_key}"}, json=payload)
             if response.status_code >= 400:
                 logger.warning(
                     "Coach advisor provider failure provider=openai status=%s code=%s request_id=%s",
@@ -436,14 +433,7 @@ class AnthropicMessagesProvider:
         owned_client = self.client is None
         client = self.client or httpx.AsyncClient(timeout=30)
         try:
-            response = await client.post(
-                "https://api.anthropic.com/v1/messages",
-                headers={
-                    "x-api-key": self.api_key,
-                    "anthropic-version": "2023-06-01",
-                },
-                json=payload,
-            )
+            response = await provider_post(client, "https://api.anthropic.com/v1/messages", headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}, json=payload)
             if response.status_code >= 400:
                 logger.warning(
                     "Coach advisor provider failure provider=anthropic status=%s code=%s request_id=%s",

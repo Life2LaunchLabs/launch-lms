@@ -28,7 +28,7 @@ import { buildHubRunTimeline, mergePendingHubEditOperations, placeHubRunTimeline
 import EndSessionDialog from './EndSessionDialog'; import { advisorErrorMessage, failedReplyContent } from './advisorError'; import HubReplyError from './HubReplyError'
 import useHubMemory from './useHubMemory'; import useHubEditRun from './useHubEditRun'
 import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
-import useCoachRoom from '../coach/useCoachRoom'; import { planContext } from '@services/hub/coachRooms'
+import useCoachRoom from '../coach/useCoachRoom'; import { planContext } from '@services/hub/coachRooms'; import LiveReply, { useLiveReply } from './LiveReply'
 
 import { tr } from '@/lib/tr'; import { coachFace } from '../library/coachFaces'
 type HubConversationProps = {
@@ -66,7 +66,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   // What shows while Coach works: the person hears back at once, before a long think (FEED-115).
-  const [sendingNote, setSendingNote] = useState('')
+  const [sendingNote, setSendingNote] = useState(''), live = useLiveReply(setSendingNote)  // CO-12: the reply as it's written
   const [error, setError] = useState('')
   const [contextResources, setContextResources] = useState<HubAdvisorResource[]>([])
   const [pendingResources, setPendingResources] = useState<HubAdvisorResource[]>([])
@@ -334,7 +334,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
         ])
         setConversationUuid(persisted.conversation_uuid); setConversationTitle(persisted.title); rememberConversation(persisted.conversation_uuid); sentTo = persisted.conversation_uuid
       } else {
-        const response = await askHubAdvisor(org.id, [...history, { role: 'user', content }], accessToken, contextResources.map((resource) => resource.resource_uuid), conversationUuid || undefined, submittedResources.map((resource) => resource.resource_uuid), pageSurface(), controller.signal, starter || undefined, newChatContexts, startedFrom)
+        const response = await askHubAdvisor(org.id, [...history, { role: 'user', content }], accessToken, contextResources.map((resource) => resource.resource_uuid), conversationUuid || undefined, submittedResources.map((resource) => resource.resource_uuid), pageSurface(), controller.signal, starter || undefined, newChatContexts, startedFrom, live.onEvent)
         if (!alive.current) return
         if (starter && starterRef.current === starter) starterRef.current = null
         const transcriptResources = newHubTranscriptResources(introducedResourceUuidsRef.current, response.resources)
@@ -363,7 +363,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       if (requestError?.name !== 'AbortError') setError(inferHubResponseKind(content) === 'search' ? requestError?.message || tr('lit.hub_conversation.the_search_could_not_be', 'The search could not be saved. Your message has been restored.') : advisorErrorMessage(requestError, content))
     } finally {
       advisorAbortRef.current = null
-      setSending(false)
+      setSending(false); live.reset()
     }
   }
 
@@ -451,7 +451,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
       loading={historyLoading} disabled={busy} onHistoryOpen={refreshHistory} onNew={() => endingSession(resetChat)} onSelect={openConversation}
       onOpenResources={(uuid) => void openConversation(uuid, true)}
       onRename={(title) => conversationUuid ? renameConversation(conversationUuid, title) : Promise.resolve()}
-      onArchive={archiveConversation} face={coachFace(sending, error, messages)} editRun={hub?.editRun}
+      onArchive={archiveConversation} face={live.faceOr(coachFace(sending, error, messages))} note={sendingNote} editRun={hub?.editRun}
       onOpenMemories={() => {
         // Settings scrolls itself to the memory section; Next's scroll-to-top undid that on a phone.
         router.push(getUriWithOrg(orgslug, routePaths.owner.account.memory()), { scroll: false })
@@ -479,7 +479,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
             onOpenResource={openTrayAt} onInspectSearchResource={inspectSearchResource} onActivateAction={activateSuggestedAction} onAnswer={answerQuestions}
             onPoint={editing.pointTo} onFinish={() => void editing.finish()} onRestore={() => void editing.restore()} onFollowUp={(content) => { pendingSubmissionRef.current = { content, preserveDraft: true }; composerRef.current?.submit() }}
           />
-          {sending ? <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><span className="inline-flex gap-1" aria-hidden="true"><span className="size-1.5 animate-pulse rounded-full bg-current" /><span className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:150ms]" /><span className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:300ms]" /></span>{sendingNote || tr('coach.hub_conversation.thinking', 'Thinking…')}</div> : null}
+          <LiveReply sending={sending} note={sendingNote || tr('coach.hub_conversation.thinking', 'Thinking…')} text={live.text} />
           {conversationStarted ? memoryNotice : null}
           {conversationStarted && !conversationLoading ? notes : null}
           {error ? <HubReplyError message={error} onRetry={() => { if (!draft.trim()) pendingSubmissionRef.current = { content: failedReplyContent(), preserveDraft: true }; composerRef.current?.submit() }} /> : null}
