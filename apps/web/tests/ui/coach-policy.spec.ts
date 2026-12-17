@@ -6,7 +6,7 @@ const environment = loadUiTestEnvironment({ requireCredentials: false })
 // Platform pages sit beside Plans: /orgs/<slug>/admin/platform/coach, or /admin/platform/coach on an org host.
 const coachPath = environment.plansPath.replace(/plans(\?.*)?$/, 'admin/platform/coach')
 
-test('platform.coach-policy: the coaching team edits knowledge, routines and abilities, tests the draft and releases it', async ({ page }, testInfo) => {
+test('platform.coach-policy: the coaching team edits the live agent's playbooks, routines and tools, tests it and saves versions', async ({ page }, testInfo) => {
   const browserErrors: string[] = []
   page.on('console', (message) => { if (message.type() === 'error') browserErrors.push(message.text()) })
   page.on('pageerror', (error) => browserErrors.push(error.message))
@@ -16,10 +16,16 @@ test('platform.coach-policy: the coaching team edits knowledge, routines and abi
 
   await page.goto(coachPath)
   await assertActualApp(page)
-  // Tabs are links; the steps below go to them by URL because save toasts can sit over the tab row for a moment.
-  await expect(page.getByRole('navigation', { name: 'Coach policy' }).getByRole('link')).toHaveCount(7)
+  // CO-9: Coach is a set of agents. Tabs are Agents, Routines and Tests; the live agent's card comes first.
+  await expect(page.getByRole('navigation', { name: 'Coach' }).getByRole('link')).toHaveCount(3)
+  await page.getByRole('link', { name: 'Open' }).first().click()
+  await expect(page).toHaveURL(/\/coach\/agents\/[^/]+$/)
+  const agentPath = new URL(page.url()).pathname
+  await expect(page.getByText('Live', { exact: true }).first()).toBeVisible()
+  await capture('coach-agent')
 
-  // Knowledge: the method and Safety are always-on playbooks like any other; a new one is matched by "used when".
+  // Playbooks: the method and Safety are always-on playbooks like any other; a new one is matched by "used when".
+  await page.goto(`${agentPath}/playbooks`)
   await expect(page.getByRole('button', { name: /^Method\s*Always/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Safety\s*Always/ })).toBeVisible()
   const title = `Big dreams ${Date.now().toString(36)}`
@@ -30,14 +36,14 @@ test('platform.coach-policy: the coaching team edits knowledge, routines and abi
   await page.getByRole('button', { name: 'Save playbook' }).click()
   const playbook = page.getByRole('button', { name: new RegExp(`^${title}`) })
   await expect(playbook).toBeVisible()
-  await capture('coach-knowledge')
+  await capture('coach-playbooks')
   // Leave the shared test platform as it was.
   await playbook.click()
   page.once('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(playbook).toHaveCount(0)
 
-  // Routines: one per moment, with its instructions and a tier.
+  // Routines: the background jobs, each with its instructions and a tier.
   await page.goto(`${coachPath}/routines`)
   const checkIn = page.locator('section').filter({ has: page.getByRole('heading', { name: 'When the learner comes back and a check-in is due' }) })
   const instructions = checkIn.getByRole('textbox', { name: 'Instructions' })
@@ -46,30 +52,29 @@ test('platform.coach-policy: the coaching team edits knowledge, routines and abi
   const original = await instructions.inputValue()
   await instructions.fill(`${original} Mention one win ${Date.now().toString(36)}.`)
   await checkIn.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Routine saved.')).toBeVisible()
+  await expect(page.getByText(/^Routine saved\./)).toBeVisible()
   await capture('coach-routines')
 
-  // Releases: the routine edit waits in the draft until it is released; rolling back makes the earlier release live again.
-  await expect(page.getByRole('status').filter({ hasText: '1 change in the draft' })).toBeVisible()
-  await page.goto(`${coachPath}/releases`)
+  // Versions: the routine edit waits as an unsaved change on the live agent until a version is saved;
+  // rolling back makes the earlier version current again.
+  await page.goto(agentPath)
   await expect(page.getByText('Edited the routine for “The learner comes back and a check-in is due”', { exact: true }).first()).toBeVisible()
-  await page.getByRole('textbox', { name: 'Release note' }).fill('Mention one win')
-  await page.getByRole('button', { name: 'Release to learners' }).click()
-  await expect(page.getByText(/^Release \d+ is live\.$/)).toBeVisible()
-  await expect(page.getByText(/The draft is the same as release \d+\./)).toBeVisible()
-  await capture('coach-releases')
+  await page.getByPlaceholder('What this version is for (optional)').fill('Mention one win')
+  await page.getByRole('button', { name: 'Save as version' }).click()
+  await expect(page.getByText(/^Version \d+ saved\./)).toBeVisible()
+  await expect(page.getByText('No unsaved changes', { exact: true })).toBeVisible()
+  await capture('coach-versions')
   page.once('dialog', (dialog) => void dialog.accept())
-  await page.getByRole('button', { name: 'Roll back to this' }).first().click()
-  await expect(page.getByText(/^Release \d+ is live again\.$/)).toBeVisible()
-  await expect(page.getByText(/^Rolled back to release \d+$/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Roll back' }).first().click()
+  await expect(page.getByText(/^Version \d+ is current\.$/)).toBeVisible()
 
   await page.goto(`${coachPath}/routines`)
   await instructions.fill(original)
   await checkIn.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Routine saved.').first()).toBeVisible()
+  await expect(page.getByText(/^Routine saved\./).first()).toBeVisible()
 
-  // Abilities: plain switches in three groups, with the fixed rules shown read-only.
-  await page.goto(`${coachPath}/abilities`)
+  // Tools: plain switches in three groups, with the fixed rules shown read-only.
+  await page.goto(`${agentPath}/tools`)
   await expect(page.getByRole('heading', { name: 'What Coach reads' })).toBeVisible()
   const askQuestions = page.getByRole('switch', { name: 'Ask quick questions' })
   await expect(askQuestions).toBeChecked()
@@ -81,7 +86,7 @@ test('platform.coach-policy: the coaching team edits knowledge, routines and abi
   await capture('coach-abilities')
 
   // Model: keys and tiers; Coach can't be turned on before Standard has a key and a model.
-  await page.goto(`${coachPath}/model`)
+  await page.goto(`${agentPath}/model`)
   await expect(page.getByRole('heading', { name: 'Model tiers' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Standard', exact: true })).toBeVisible()
   await capture('coach-model')

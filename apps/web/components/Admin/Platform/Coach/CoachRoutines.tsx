@@ -36,7 +36,7 @@ function RoutineEditor({ trigger, saved }: { trigger: CoachTrigger; saved: Coach
     setBusy(true)
     try {
       await mutate(await coachAdminApi.update({ routines: { [trigger.key]: draft } }, token), { revalidate: false })
-      toast.success('Routine saved. Release the draft to give it to learners.')
+      toast.success('Routine saved. Save a version of the live agent to give it to learners.')
     } catch (error) {
       toast.error(errorMessage(error, 'Could not save the routine.'))
     } finally {
