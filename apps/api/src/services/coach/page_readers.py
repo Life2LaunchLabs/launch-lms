@@ -78,6 +78,60 @@ def _badges(db: Session, user_id: int) -> list[dict]:
     return [{"title": _clip(template.title if template else "Badge", 200), "status": str(getattr(award.status, "value", award.status))} for award, template in rows]
 
 
+def _education_plan(db: Session, org_id: int, user_id: int) -> dict:
+    """The learner's own course plan and credit tally, as My Education Plan shows it; nothing when the org doesn't support their plan."""
+    from src.db.learner_support import LearnerSupport
+    from src.services.epp import courses
+    from src.services.school import roles
+
+    support = db.exec(select(LearnerSupport).where(LearnerSupport.org_id == org_id, LearnerSupport.user_id == user_id)).first()
+    if not support or support.status != "active" or roles.org_role(db, org_id, user_id) != "learner":
+        return {"education_plan": "This organization doesn't keep an education plan for the learner."}
+    found = courses.rows(db, org_id, user_id)
+    tally = courses.tally(found)
+    return {
+        "credits": {key: tally[key] for key in ("required", "completed", "in_progress", "planned", "left")},
+        "areas": [{"area": area["label"], "required": area["required"], "completed": area["completed"], "in_progress": area["in_progress"], "planned": area["planned"], "left": area["left"]}
+                  for area in tally["areas"] if area["required"] or area["completed"] or area["in_progress"] or area["planned"]],
+        "courses": [{"grade": row.grade, "title": _clip(row.title, 120), "subject": row.subject, "credits": row.credits, "status": row.status} for row in found],
+    }
+
+
+def _memberships(db: Session, user_id: int) -> list[dict]:
+    from src.db.organizations import Organization
+    from src.db.user_organizations import UserOrganization
+
+    rows = db.exec(select(Organization).join(UserOrganization, UserOrganization.org_id == Organization.id).where(UserOrganization.user_id == user_id).limit(12)).all()
+    return [{"name": _clip(row.name, 120)} for row in rows]
+
+
+def _organization(db: Session, slug: str) -> dict | None:
+    """An organization's public page: its name and description, as anyone can see them."""
+    from src.db.organizations import Organization
+
+    row = db.exec(select(Organization).where(Organization.slug == slug)).first()
+    return {"name": _clip(row.name, 120), "description": _clip(row.description, 600)} if row else None
+
+
+def _offers(db: Session, org_id: int, offer: str | None = None) -> list[dict]:
+    """The organization's publicly listed offers, as its Store lists them."""
+    from src.db.payments.payments_offers import PaymentsOffer
+
+    query = select(PaymentsOffer).where(PaymentsOffer.org_id == org_id, PaymentsOffer.is_publicly_listed == True)  # noqa: E712
+    if offer:
+        query = query.where((PaymentsOffer.offer_uuid == offer) | (PaymentsOffer.id == (int(offer) if offer.isdigit() else -1)))
+    rows = db.exec(query.limit(12)).all()
+    return [{"name": _clip(row.name, 120), "description": _clip(row.description, 400), "price": f"{row.amount:g} {row.currency}",
+             "kind": str(getattr(row.offer_type, "value", row.offer_type))} for row in rows]
+
+
+def _search_term(path: str | None) -> str:
+    from urllib.parse import parse_qs, urlsplit
+
+    query = parse_qs(urlsplit(path or "").query)
+    return _clip((query.get("q") or query.get("query") or [""])[0], 200)
+
+
 Reader = Callable[[Session, int, int, re.Match], dict]
 
 # Order matters: the first matching path wins. Each entry: pattern, what the page is, what the learner can do, reader.
@@ -91,6 +145,8 @@ PAGES: list[tuple[str, str, list[str], Reader | None]] = [
      lambda db, org, user, match: {"resource": _resource(db, org, user, match["uuid"])}),
     (r"^/discover(/.*)?$", "Discover: plans, resources, careers and schools to explore", ["Search", "Browse a channel", "Start a plan"],
      lambda db, org, user, _: {"saved_resources": _saved_resources(db, user)}),
+    (r"^/resource/(?P<uuid>" + UUIDISH + r")$", "A resource", ["Open the resource", "Save it", "Add a note"],
+     lambda db, org, user, match: {"resource": _resource(db, org, user, match["uuid"])}),
     (r"^/resources?(/.*)?$", "Saved resources", ["Open a resource", "Add a note"], lambda db, org, user, _: {"saved_resources": _saved_resources(db, user)}),
     (r"^/(portfolio/badges|badges)(/.*)?$", "Badges the learner holds", ["Open a badge", "Share a badge"], lambda db, org, user, _: {"badges": _badges(db, user)}),
     (r"^/(portfolio|account)(/.*)?$", "The learner's own portfolio and profile", ["Edit the profile", "Add a project", "Add to the timeline"],
@@ -98,10 +154,18 @@ PAGES: list[tuple[str, str, list[str], Reader | None]] = [
     (r"^/connect(/.*)?$", "Connect: the learner's conversations with staff and groups", ["Open a conversation", "Send a message"],
      lambda db, org, user, _: {"conversations": _conversations(db, user)}),
     (r"^/life(/.*)?$", "Life plan: phases, costs and where the learner is headed", ["Add a phase", "Compare options"], lambda db, org, user, _: {"goals": _goals(db, org, user)}),
-    (r"^/(epp)(/.*)?$", "Education plan and profile", ["Look at credits", "Plan courses"], None),
-    (r"^/(search)(/.*)?$", "Search results", ["Open a result"], None),
-    (r"^/(organization|organizations)(/.*)?$", "Organizations the learner can join", ["Open an organization", "Ask to join"], None),
-    (r"^/coach$", "Coach in full screen", ["Keep talking with Coach"], None),
+    (r"^/epp(/.*)?$", "My Education Plan and Profile: the learner's courses by grade and their credits toward the diploma", ["Look at credits", "Plan courses", "Add a course"],
+     lambda db, org, user, _: _education_plan(db, org, user)),
+    (r"^/search(/.*)?$", "Search results for what the learner typed", ["Open a result", "Search again"], None),
+    (r"^/organization/(?P<slug>[A-Za-z0-9_-]{1,120})(/.*)?$", "An organization's page", ["Ask to join", "Look at its plans"],
+     lambda db, org, user, match: {"organization": _organization(db, match["slug"]), "member_of": _memberships(db, user)}),
+    (r"^/organizations(/.*)?$", "Organizations: the ones the learner belongs to and others they can join", ["Open an organization", "Ask to join"],
+     lambda db, org, user, _: {"member_of": _memberships(db, user)}),
+    (r"^/coach$", "Coach in full screen: the learner's chat with Coach", ["Keep talking with Coach", "Start a new chat"],
+     lambda db, org, user, _: {"goals": _goals(db, org, user)}),
+    (r"^/store/offers/(?P<offer>[A-Za-z0-9_-]{1,120})$", "An offer in the organization's Store", ["Buy it", "Back to the Store"],
+     lambda db, org, user, match: {"offer": next(iter(_offers(db, org, match["offer"])), None)}),
+    (r"^/store(/.*)?$", "Store: what the organization offers", ["Open an offer", "Buy an offer"], lambda db, org, user, _: {"offers": _offers(db, org)}),
 ]
 
 # Plan pages go to the goal reader with the goal (and step) from the path.
@@ -114,9 +178,14 @@ def read_page(db: Session, org_id: int, user_id: int, path: str | None, title: s
     for pattern, what, actions, reader in PAGES:
         match = re.match(pattern, bare)
         if match:
-            seen = {key: value for key, value in (reader(db, org_id, user_id, match) if reader else {}).items() if value}
+            found = reader(db, org_id, user_id, match) if reader else {}
+            if pattern.startswith(r"^/search"):
+                found = {"searched_for": _search_term(path)}
+            seen = {key: value for key, value in found.items() if value}
             return {"page": what, "title": _clip(title, 200), "path": bare, "can_do": actions, **seen}
-    return {"page": "A page in the learner app", "title": _clip(title, 200), "path": bare, "can_do": []}
+    # A page with no reader of its own: Coach still gets its title and what the learner is working on.
+    return {"page": "A page in the learner app", "title": _clip(title, 200), "path": bare, "can_do": ["Ask Coach about this page"],
+            **{key: value for key, value in {"goals": _goals(db, org_id, user_id)}.items() if value}}
 
 
 def _longest_list(value) -> list | None:

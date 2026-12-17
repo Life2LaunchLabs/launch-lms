@@ -133,6 +133,60 @@ def test_co13_r1_a_page_includes_what_the_learner_sees_there(db):
     assert _read(db, "/orgs/lincoln/plans")["facts"][0]["can_do"]
 
 
+def _education_plans(db) -> None:
+    from src.db.epp_courses import EppCourse
+    from src.db.learner_support import LearnerSupport
+
+    db.add(LearnerSupport(support_uuid="support_maya", org_id=ORG, user_id=MAYA, status="active", request_uuid="r1"))
+    db.add(LearnerSupport(support_uuid="support_leo", org_id=ORG, user_id=LEO, status="active", request_uuid="r2"))
+    db.add(EppCourse(course_uuid="course_maya", org_id=ORG, user_id=MAYA, grade=9, subject="english", title="English 9", credits=1, status="completed"))
+    db.add(EppCourse(course_uuid="course_maya_2", org_id=ORG, user_id=MAYA, grade=10, subject="math", title="Geometry", credits=1, status="planned"))
+    db.add(EppCourse(course_uuid="course_leo", org_id=ORG, user_id=LEO, grade=11, subject="science", title=f"{LEO_SECRET} lab", credits=1, status="in_progress"))
+    db.commit()
+
+
+def test_co13_r1_my_education_plan_includes_the_learners_courses_and_credits(db):
+    """UT-87: My Education Plan sent only its name and two actions."""
+    _education_plans(db)
+    fact = _read(db, "/orgs/lincoln/epp?org=lincoln", title="My Education Plan")["facts"][0]
+    assert [course["title"] for course in fact["courses"]] == ["English 9", "Geometry"]
+    assert fact["credits"]["completed"] == 1 and fact["credits"]["planned"] == 1 and fact["credits"]["required"] == 24
+    assert any(area["completed"] == 1 for area in fact["areas"])
+    assert "Add a course" in fact["can_do"]
+
+
+def test_co13_r1_search_organizations_coach_store_and_other_pages_include_what_the_learner_sees(db):
+    from src.db.payments.payments_offers import PaymentsOffer
+
+    db.add(PaymentsOffer(org_id=ORG, payments_config_id=1, name="Summer workshop", description="Two weeks", amount=40, offer_uuid="offer_1"))
+    db.add(PaymentsOffer(org_id=ORG, payments_config_id=1, name="Staff only", amount=1, offer_uuid="offer_2", is_publicly_listed=False))
+    db.commit()
+    assert _read(db, "/orgs/lincoln/search?q=art+school")["facts"][0]["searched_for"] == "art school"
+    assert _read(db, "/orgs/lincoln/organizations")["facts"][0]["member_of"] == [{"name": "Lincoln High"}]
+    assert _read(db, "/orgs/lincoln/organization/lincoln")["facts"][0]["organization"]["name"] == "Lincoln High"
+    assert _read(db, "/orgs/lincoln/coach")["facts"][0]["goals"]["goals"][0]["title"] == "Senior portfolio"
+    assert [offer["name"] for offer in _read(db, "/orgs/lincoln/store")["facts"][0]["offers"]] == ["Summer workshop"]
+    assert _read(db, "/orgs/lincoln/store/offers/offer_1")["facts"][0]["offer"]["name"] == "Summer workshop"
+    assert "offer" not in _read(db, "/orgs/lincoln/store/offers/offer_2")["facts"][0]
+    assert _read(db, "/orgs/lincoln/resource/resource_maya")["facts"][0]["resource"]["title"] == "Portfolio checklist"
+    other = _read(db, "/orgs/lincoln/somewhere/new", title="Somewhere")["facts"][0]
+    assert other["title"] == "Somewhere" and other["can_do"] and other["goals"]["goals"][0]["title"] == "Senior portfolio"
+
+
+def test_co13_r3_my_education_plan_never_shows_another_learners_courses(db):
+    """⚠ Maya's Education Plan page carries none of Leo's courses; a learner the org doesn't support gets no plan."""
+    _education_plans(db)
+    assert LEO_SECRET not in json.dumps(_read(db, "/orgs/lincoln/epp"), default=str)
+    assert LEO_SECRET in json.dumps(_read(db, "/orgs/lincoln/epp", user_id=LEO), default=str)
+    from sqlmodel import delete
+    from src.db.learner_support import LearnerSupport
+
+    db.exec(delete(LearnerSupport))
+    db.commit()
+    fact = _read(db, "/orgs/lincoln/epp")["facts"][0]
+    assert "courses" not in fact and "English 9" not in json.dumps(fact)
+
+
 def test_co13_r1_a_plan_page_goes_to_the_goal_reader(db):
     with patch("src.services.goals.coach_context.require_org_membership"):
         result = _read(db, f"/orgs/lincoln/plans/{MAYA_GOAL}")
@@ -176,7 +230,9 @@ def test_co13_r2_fit_keeps_the_page_when_nothing_else_fits():
 
 def test_co13_r3_reading_pages_never_returns_another_learners_records(db):
     paths = ["/orgs/lincoln", "/orgs/lincoln/plans", "/orgs/lincoln/resources", "/orgs/lincoln/discover", "/orgs/lincoln/connect",
-             "/orgs/lincoln/portfolio/badges", "/orgs/lincoln/life", "/orgs/lincoln/discover/resources/resource_leo"]
+             "/orgs/lincoln/portfolio/badges", "/orgs/lincoln/life", "/orgs/lincoln/discover/resources/resource_leo",
+             "/orgs/lincoln/coach", "/orgs/lincoln/organizations", "/orgs/lincoln/store", "/orgs/lincoln/somewhere/new",
+             "/orgs/lincoln/resource/resource_leo"]
     for path in paths:
         assert LEO_SECRET not in json.dumps(_read(db, path), default=str), path
     assert "resource" not in _read(db, "/orgs/lincoln/discover/resources/resource_leo")["facts"][0]
