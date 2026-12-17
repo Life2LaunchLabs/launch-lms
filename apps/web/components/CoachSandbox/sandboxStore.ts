@@ -44,7 +44,7 @@ export function setSandboxDetails(on: boolean) {
 
 /** Called by the learner app's frame whenever the page Coach can read changes. */
 export function publishSandboxSurface(surface: HubSurfaceHint | null) {
-  if (state.surface === surface) return
+  if (JSON.stringify(state.surface) === JSON.stringify(surface)) return
   emit({ surface })
 }
 

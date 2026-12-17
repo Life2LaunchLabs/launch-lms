@@ -180,7 +180,17 @@ def page_context(db: Session, org_id: int, user_id: int, hint: GoalSurfaceHint |
     receipt.update(location)
     receipt["status"] = "unavailable"
     if hint.surface == "unsupported":
-        return result
+        # CO-13: every other learner page is read from its path; plan pages go to the goal reader below.
+        from src.services.coach import page_readers
+
+        match = page_readers.GOAL_PAGE.match(page_readers.learner_path(hint.page_path))
+        if not match:
+            facts, cut = page_readers.fit(page_readers.read_page(db, org_id, user_id, hint.page_path, hint.page_title), MAX_FACTS_CHARS)
+            result["facts"].append(facts)
+            receipt["sources"].append({"source_type": "page", "title": (location.get("page_title") or facts["page"])[:200], "updated_at": receipt["captured_at"], **location})
+            receipt.update({"status": "ready", **({"truncated": True} if cut else {})})
+            return result
+        hint = hint.model_copy(update={"surface": "goal", "entity_id": match["goal"], "selected_step_id": match["step"]})
     if hint.surface == "group_goal" and hint.entity_id:
         assignment = group_assignment(db, hint.entity_id, org_id, user_id)
         if assignment:
@@ -220,6 +230,9 @@ def visible_receipt(db: Session, receipt: dict | None, org_id: int, user_id: int
         return None
     sources = []
     for source in receipt.get("sources", []):
+        if source.get("source_type") == "page":
+            sources.append(source)  # names the page only; the facts were never stored
+            continue
         if source.get("source_type") in {"group_goal", "group_plan"}:
             if group_assignment(db, source.get("assignment_id", ""), org_id, user_id):
                 sources.append(source)
