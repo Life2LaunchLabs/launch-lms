@@ -21,6 +21,8 @@ export type CoachKey = { key_uuid: string; provider: CoachProvider; label: strin
 export type CoachAbility = { key: string; group: string; label: string; detail: string; enabled: boolean }
 export type CoachTrigger = { key: string; label: string; detail: string; tier: CoachTier }
 export type CoachPlaybook = { playbook_uuid: string; title: string; used_when: string; body: string; always: boolean; enabled: boolean; updated_at: string }
+// CO-11: how close a playbook's "Use when" must be to the conversation, and the most playbook text Coach reads.
+export type CoachMatching = { min_similarity: number; max_chars: number }
 // One per trigger: what Coach gets when it happens, and the tier it runs on.
 export type CoachRoutine = { instructions: string; tier: CoachTier }
 
@@ -34,6 +36,7 @@ export type CoachPolicy = {
   triggers: CoachTrigger[]
   routines: Record<string, CoachRoutine>
   playbooks: CoachPlaybook[]
+  matching: CoachMatching
   built_in_rules: { title: string; text: string }[]
   release: CoachDraftSummary
   updated_at: string | null
@@ -99,6 +102,7 @@ export type CoachPolicyUpdate = {
   abilities?: Record<string, boolean>
   tiers?: Partial<Record<CoachTier, { key_uuid: string; model: string; settings: CoachModelSettings }>>
   routines?: Record<string, CoachRoutine>
+  matching?: CoachMatching
 }
 
 export type CoachModelOption = { id: string; name: string; description: string; available: boolean | null }

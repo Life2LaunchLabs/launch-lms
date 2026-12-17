@@ -30,6 +30,8 @@ class CoachPolicy(SQLModel, table=True):
     routines: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
     # Conversation-starter cards on Coach home: {"learner": [...], "staff": [...]} (or a bare learner list, as first stored); NULL means the code defaults.
     launch_cards: list | dict | None = Field(default=None, sa_column=Column(JSON, nullable=True))
+    # Playbook matching (CO-11): {"min_similarity": 0.55, "max_chars": 12000}; missing keys use the defaults.
+    matching: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
     # The release learners get. Edits on the tabs change the draft; NULL (no release yet) means Coach runs the draft.
     live_release_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("coach_release.id", ondelete="SET NULL"), nullable=True))
     updated_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
@@ -68,6 +70,17 @@ class CoachPlaybook(SQLModel, table=True):
     updated_by_user_id: int | None = Field(default=None, sa_column=Column(Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True))
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class CoachEmbedding(SQLModel, table=True):
+    """A playbook's Use when line as a vector (CO-11), by the wording's hash: made once per wording and model."""
+
+    __tablename__ = "coach_embedding"
+
+    text_hash: str = Field(sa_column=Column(String(64), primary_key=True))
+    model: str = Field(sa_column=Column(String(100), primary_key=True))
+    vector: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class CoachRelease(SQLModel, table=True):
@@ -181,6 +194,13 @@ class CoachRoutineWrite(BaseModel):
     tier: Tier = "standard"
 
 
+class CoachMatchingWrite(BaseModel):
+    """Playbook matching (CO-11): how close a Use when must be, and how much playbook text Coach gets."""
+
+    min_similarity: float = PydanticField(default=0.55, ge=0.0, le=1.0)
+    max_chars: int = PydanticField(default=12_000, ge=500, le=60_000)
+
+
 class CoachPolicyUpdate(BaseModel):
     """Any field left out stays as it is."""
 
@@ -189,6 +209,7 @@ class CoachPolicyUpdate(BaseModel):
     tiers: dict[Tier, CoachTierUpdate] | None = None
     # Routines to replace, by trigger; triggers left out stay as they are.
     routines: dict[str, CoachRoutineWrite] | None = None
+    matching: CoachMatchingWrite | None = None
 
 
 class CoachReleaseCreate(BaseModel):
@@ -256,7 +277,7 @@ class CoachKeyUpdate(BaseModel):
 
 class CoachPlaybookWrite(BaseModel):
     title: str = PydanticField(min_length=1, max_length=200)
-    used_when: str = PydanticField(default="", max_length=2_000)
+    used_when: str = PydanticField(default="", max_length=2_000)  # saved as one line, matched by meaning (CO-11)
     body: str = PydanticField(default="", max_length=60_000)
     always: bool = False
     enabled: bool = True

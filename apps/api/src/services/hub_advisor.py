@@ -641,7 +641,7 @@ async def ask_hub_advisor(
             "\n</hub_recent_editing_scope>"
         )
     provider_messages = [*provider_messages[:-1], AdvisorMessage(role="user", content=provider_messages[-1].content + capability_context)]
-    query = " ".join([messages[-1].content, *(str(item.get("title") or "") for item in ((page_context or {}).get("receipt") or {}).get("sources", []))])
+    query = messages[-1].content  # playbooks match the learner's newest message by meaning (CO-11 R3)
     from src.services.coach.providers import configured_advisor_provider
     result = await (provider or configured_advisor_provider(db_session, edit_run["scope"]["kind"] if edit_run else (goal_drafting or {}).get("scope"), query=query)).respond(provider_messages, safety_identifier)
     result = with_reply_emote(result, bound_advisor_text)

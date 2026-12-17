@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine
 
 from src.db.coach import (
+    CoachEmbedding,
     CoachKeyCreate,
     CoachKeyUpdate,
     CoachModelSettings,
@@ -24,7 +25,7 @@ from src.services.coach.policy import DEFAULT_METHOD, CoachRuntime
 def _db() -> Session:
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine, tables=[
-        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__,
+        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, CoachEmbedding.__table__,
     ])
     return Session(engine)
 
@@ -126,24 +127,10 @@ def _book(title, used_when="", body="Body", always=False):
     return {"title": title, "used_when": used_when, "body": body, "always": always}
 
 
-def test_knowledge_includes_always_playbooks_and_the_best_two_matches():
-    runtime = _runtime(playbooks=(
-        _book("Safety", body="Be safe.", always=True),
-        _book("Career dreams", "Learner wants a career in gaming or sports", body="Shape big dreams."),
-        _book("Exam stress", "Learner is anxious about exams", body="Calm first."),
-        _book("Money", "Learner asks about budgeting", body="Budget."),
-        _book("Gaming careers", "gaming esports streaming career", body="Esports paths."),
-    ))
-    knowledge = runtime.knowledge("I want a career in gaming")
-    assert "Be safe." in knowledge and "Shape big dreams." in knowledge and "Esports paths." in knowledge
-    assert "Calm first." not in knowledge and "Budget." not in knowledge
-    assert runtime.knowledge("") == '<coach_playbook title="Safety">\nBe safe.\n</coach_playbook>'
-
-
-def test_knowledge_stays_within_its_budget():
+def test_CO11_always_on_playbooks_go_in_whatever_their_size():
     runtime = _runtime(playbooks=(_book("Huge", body="x" * 13_000, always=True), _book("Small", body="ok", always=True)))
     knowledge = runtime.knowledge()
-    assert "x" * 100 not in knowledge and "ok" in knowledge
+    assert "x" * 100 in knowledge and "ok" in knowledge
 
 
 def test_instructions_layer_knowledge_the_routine_and_contract():

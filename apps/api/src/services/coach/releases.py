@@ -69,6 +69,11 @@ def changes(old: dict | None, new: dict) -> list[str]:
         if was != now:
             model = (now.get("model") or "").strip()
             found.append(f"{tier.capitalize()} now runs {model}" if model and model != was.get("model") else f"Changed the {tier.capitalize()} model settings")
+    match_was, match_now = coach_policy.playbook_match.matching_settings(old.get("matching")), coach_policy.playbook_match.matching_settings(new.get("matching"))
+    if match_was["min_similarity"] != match_now["min_similarity"]:
+        found.append(f"Playbooks now need a similarity of {match_now['min_similarity']:.2f}")
+    if match_was["max_chars"] != match_now["max_chars"]:
+        found.append(f"Playbooks can now add up to {match_now['max_chars']:,} characters")
     return found
 
 
@@ -147,6 +152,7 @@ def discard_draft(db: Session, current_user: PublicUser) -> None:
     assert policy is not None
     policy.abilities, policy.tiers = dict(snapshot.get("abilities") or {}), dict(snapshot.get("tiers") or {})
     policy.routines = coach_policy.routines_of(snapshot.get("routines") or {})
+    policy.matching = coach_policy.playbook_match.matching_settings(snapshot.get("matching"))
     policy.updated_by_user_id, policy.updated_at = current_user.id, now
     db.add(policy)
     items = snapshot.get("playbooks") or []

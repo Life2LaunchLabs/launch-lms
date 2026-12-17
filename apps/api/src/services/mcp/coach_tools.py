@@ -19,7 +19,7 @@ COACH_TOOLS = [
     Tool(
         "preview_coach_knowledge",
         "Preview Coach's knowledge for a message",
-        "Platform admins only. Which playbooks the draft would give Coach for a learner message, and the knowledge text Coach would read. Use it to check a playbook's used_when matches the messages it is meant for.",
+        "Platform admins only. Which playbooks the draft would give Coach for a learner message, each with how it got in (always or matched) and its similarity score, and the knowledge text Coach would read. Use it to check a playbook's used_when matches the messages it is meant for.",
         {"properties": {"message": {"type": "string", "description": "A learner message, in a learner's own words."}}, "required": ["message"]},
         coach_mcp.preview_coach_knowledge,
         scope="coach:read",
@@ -34,7 +34,7 @@ COACH_TOOLS = [
             "properties": {
                 "playbook_uuid": {"type": "string", "description": "Omit to add a new playbook."},
                 "title": {"type": "string", "maxLength": 200},
-                "used_when": {"type": "string", "maxLength": 2000, "description": "When Coach should read it, in the words learners use; matched against their message."},
+                "used_when": {"type": "string", "maxLength": 2000, "description": "One line: what the learner means when Coach should read it, in the words learners use. Matched by meaning against their newest message."},
                 "body": {"type": "string", "maxLength": 60000, "description": "Markdown guidance to Coach."},
                 "always": {"type": "boolean", "description": "Read on every call, like Safety. Use sparingly."},
                 "enabled": {"type": "boolean"},

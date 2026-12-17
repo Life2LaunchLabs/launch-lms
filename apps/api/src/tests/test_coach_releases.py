@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from src.db.coach import (
+    CoachEmbedding,
     CoachKeyCreate, CoachPlaybook, CoachPlaybookWrite, CoachPolicy, CoachPolicyUpdate, CoachProviderKey, CoachRelease,
     CoachRoutineWrite, CoachTest, CoachTestRun, CoachTierUpdate,
 )
@@ -15,7 +16,7 @@ from src.services.coach import keys, policy, releases
 def _db() -> Session:
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     SQLModel.metadata.create_all(engine, tables=[
-        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__,
+        User.__table__, CoachRelease.__table__, CoachPolicy.__table__, CoachProviderKey.__table__, CoachPlaybook.__table__, CoachEmbedding.__table__,
         CoachTest.__table__, CoachTestRun.__table__,
     ])
     db = Session(engine)
@@ -42,7 +43,7 @@ def test_a_new_platform_starts_on_release_one_and_edits_wait_for_the_next_releas
 
         releases.release(db, _admin(), note="Shorter replies")
         live = policy.runtime(db)
-        assert "Be brief" in live.knowledge() and not live.can("remember") and "Career changes" in live.knowledge("switching careers")
+        assert "Be brief" in live.knowledge() and not live.can("remember") and "Career changes" in live.knowledge("switching careers")  # the word-hash test embedder: same words, similarity 1
         view = releases.releases_view(db)
         assert view["live_number"] == 2 and view["draft_changes"] == []
         assert [(item["number"], item["live"], item["released_by"]) for item in view["releases"]] == [(2, True, "Pat Admin"), (1, False, "")]

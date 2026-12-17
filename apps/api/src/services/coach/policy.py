@@ -8,7 +8,6 @@ rule) aren't editable, but ``built_in_rules()`` shows them so nothing that shape
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import uuid4
@@ -21,6 +20,7 @@ from src.db.coach import (
     CoachModelSettings,
 )
 from src.db.users import PublicUser
+from src.services.coach import playbook_match
 from src.services.coach.keys import decrypt_api_key, key_dict, list_keys
 
 POLICY_ID = 1
@@ -86,14 +86,8 @@ TRIGGERS = {
 TIER_ORDER = {tier: index for index, tier in enumerate(TIERS)}
 TIER_USES = {"fast": "Remembering what the learner shares"}
 
-MAX_KNOWLEDGE_CHARS = 12_000
-MATCHED_PLAYBOOKS = 2
-_WORDS = re.compile(r"[a-z0-9]+")
-_STOP = {"about", "after", "also", "been", "from", "have", "into", "just", "like", "more", "much", "that", "their", "them", "then", "they", "this", "what", "when", "where", "which", "while", "with", "would", "your", "want", "need", "help"}
-
-
-def _terms(text: str) -> set[str]:
-    return {word for word in _WORDS.findall(text.casefold()) if len(word) >= 4 and word not in _STOP}
+# Playbook matching by meaning (CO-11): services/coach/playbook_match.py. Tags and the top-2 rule are gone.
+MAX_KNOWLEDGE_CHARS = playbook_match.DEFAULT_MAX_CHARS
 
 
 @dataclass(frozen=True)
@@ -115,6 +109,8 @@ class CoachRuntime:
     playbooks: tuple[dict, ...] = ()
     # {trigger: {"instructions", "tier"}} for every trigger.
     routines: dict[str, dict] = field(default_factory=dict)
+    # {"min_similarity", "max_chars"} (CO-11).
+    matching: dict = field(default_factory=lambda: playbook_match.matching_settings(None))
 
     def can(self, ability: str) -> bool:
         return bool(self.abilities.get(ability, True))
@@ -134,22 +130,16 @@ class CoachRuntime:
         return (self.routines.get(trigger) or {}).get("tier") or TRIGGERS[trigger]["tier"]
 
     def knowledge(self, query: str = "") -> str:
-        """Playbooks marked always, then up to two whose title or "used when" share the most words with the query."""
-        terms = _terms(query)
-        chosen = [book for book in self.playbooks if book["always"]]
-        scored = sorted(
-            ((len(terms & _terms(f"{book['title']} {book['used_when']}")), index, book) for index, book in enumerate(self.playbooks) if not book["always"]),
-            key=lambda item: (-item[0], item[1]),
-        )
-        chosen += [book for score, _, book in scored[:MATCHED_PLAYBOOKS] if score > 0]
-        parts, total = [], 0
-        for book in chosen:
-            text = f"<coach_playbook title=\"{book['title']}\">\n{book['body'].strip()}\n</coach_playbook>"
-            if total + len(text) > MAX_KNOWLEDGE_CHARS:
-                continue
-            parts.append(text)
-            total += len(text)
-        return "\n\n".join(parts)
+        """Always-on playbooks, then the ones whose Use when is closest in meaning to the query (CO-11). Records the reply's trace."""
+        chosen = playbook_match.choose(self.playbooks, query, self.matching)
+        playbook_match.start_trace(chosen)
+        return "\n\n".join(playbook_match.playbook_text(item["book"]) for item in chosen)
+
+    def search_playbooks(self, query: str) -> list[dict]:
+        """search_playbooks (CO-11 R6): the On playbooks closest in meaning, recorded on the reply's trace."""
+        results = playbook_match.search(self.playbooks, query)
+        playbook_match.note_search(query, results)
+        return results
 
     def instructions(self, *triggers: str, query: str = "", contract: str = "") -> str:
         """Coach's system instructions: matching knowledge, the triggers' routines, then any fixed output contract."""
@@ -174,6 +164,7 @@ def draft_snapshot(db: Session, policy: CoachPolicy | None = None) -> dict:
         "tiers": dict((policy.tiers if policy else None) or {}),
         "playbooks": [{key: value for key, value in _playbook_dict(book).items() if key != "updated_at"} for book in _playbooks(db)],
         "routines": routines_of((policy.routines if policy else None) or {}),
+        "matching": playbook_match.matching_settings(policy.matching if policy else None),
     }
 
 
@@ -196,16 +187,20 @@ def live_snapshot(db: Session, policy: CoachPolicy | None = None) -> dict:
 
 def runtime_from(db: Session, snapshot: dict, enabled: bool) -> CoachRuntime:
     saved = snapshot.get("abilities") or {}
+    books = [book for book in snapshot.get("playbooks") or [] if book.get("enabled", True)]  # an Off playbook never reaches Coach
+    vectors = playbook_match.stored_vectors(db, [book["used_when"] for book in books if not book.get("always") and book.get("used_when")])
     return CoachRuntime(
         enabled=enabled,
         abilities={key: bool(saved.get(key, True)) for key in ABILITY_KEYS},
         tiers=dict(snapshot.get("tiers") or {}),
         keys={key.key_uuid: (key.provider, key.ciphertext) for key in db.exec(select(CoachProviderKey)).all()},
         playbooks=tuple(
-            {"title": book["title"], "used_when": book["used_when"], "body": book["body"], "always": book["always"]}
-            for book in snapshot.get("playbooks") or [] if book.get("enabled", True)
+            {"playbook_uuid": book.get("playbook_uuid", ""), "title": book["title"], "used_when": book["used_when"], "body": book["body"],
+             "always": book["always"], "enabled": True, "vector": vectors.get(book.get("used_when") or "")}
+            for book in books
         ),
         routines=routines_of(snapshot.get("routines") or {}),
+        matching=playbook_match.matching_settings(snapshot.get("matching")),
     )
 
 
@@ -306,6 +301,7 @@ def policy_view(db: Session) -> dict:
         "triggers": [{"key": key, **value} for key, value in TRIGGERS.items()],
         "routines": routines_of(policy.routines or {}),
         "playbooks": [_playbook_dict(item) for item in _playbooks(db)],
+        "matching": playbook_match.matching_settings(policy.matching),
         "built_in_rules": built_in_rules(),
         "release": releases.summary(db),
         "updated_at": policy.updated_at,
@@ -345,6 +341,8 @@ def update_policy(db: Session, current_user: PublicUser, payload: CoachPolicyUpd
                 raise HTTPException(status_code=422, detail=f"Choose a model for {tier.capitalize()}.")
             tiers[tier] = {"key_uuid": value.key_uuid, "model": value.model.strip(), "settings": value.settings.model_dump()}
         policy.tiers = tiers
+    if payload.matching is not None:
+        policy.matching = playbook_match.matching_settings(payload.matching.model_dump())
     if payload.enabled is not None:
         policy.enabled = payload.enabled
     if policy.enabled:
@@ -376,12 +374,14 @@ def save_playbook(db: Session, current_user: PublicUser, payload: CoachPlaybookW
         book = _find(db, CoachPlaybook, CoachPlaybook.playbook_uuid, playbook_uuid, "Playbook")
     else:
         book = CoachPlaybook(playbook_uuid=f"coach_playbook_{uuid4().hex}", title="", position=len(_playbooks(db)))
-    book.title, book.used_when, book.body = payload.title.strip(), payload.used_when.strip(), payload.body.strip()
+    book.title, book.used_when, book.body = payload.title.strip(), " ".join(payload.used_when.split()), payload.body.strip()
     book.always, book.enabled = payload.always, payload.enabled
     book.updated_by_user_id, book.updated_at = current_user.id, datetime.utcnow()
     db.add(book)
     db.commit()
     db.refresh(book)
+    if not book.always and book.used_when:
+        playbook_match.stored_vectors(db, [book.used_when])  # a changed Use when gets its embedding now (CO-11 R1)
     return _playbook_dict(book)
 
 
