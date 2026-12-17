@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sqlmodel import Session
 
+from src.services.coach import reply_stream
 from src.services.coach.policy import CoachModel, runtime as coach_runtime
 from src.services.hub_advisor import (
     MEMORY_EXTRACTOR_INSTRUCTIONS,
@@ -27,9 +28,10 @@ def configured_advisor_provider(db_session: Session, edit_scope: str | None = No
     """Coach for a chat turn: matching knowledge and the trigger's routine, on the routine's tier."""
     fixture = _ui_test_provider(edit_scope=edit_scope)
     policy = coach_runtime(db_session)
+    reply_stream.status("Checking playbooks…")  # CO-12 R2
     if fixture:
         policy.knowledge(query)  # the fixture writes no prompt, but the reply still records its playbooks (CO-11 R5)
-        return fixture
+        return _Replayed(fixture) if reply_stream.streaming() else fixture
     if not policy.enabled:
         raise AdvisorUnavailable("Coach is not configured or enabled.")
     return chat_provider(policy, edit_scope, query)
@@ -49,6 +51,19 @@ def chat_provider(policy, edit_scope: str | None = None, query: str = "") -> Adv
     # search_playbooks (CO-11 R6) rides on the provider's requests; it's offered whenever other tools are.
     return provider_for(model, instructions=policy.instructions(*triggers, query=query), edit_scope=edit_scope, tools=tools,
                         client=PlaybookSearchClient(policy.search_playbooks))
+
+
+class _Replayed:
+    """A fixture reply streamed a few words at a time (local checks of CO-12 only)."""
+
+    def __init__(self, fixture):
+        self.fixture = fixture
+
+    async def respond(self, messages, safety_identifier):
+        reply_stream.status("Thinking…")
+        result = await self.fixture.respond(messages, safety_identifier)
+        await reply_stream.replay(result.text)
+        return result
 
 
 def configured_memory_provider(db_session: Session) -> AdvisorProvider:

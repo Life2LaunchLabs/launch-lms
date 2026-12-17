@@ -15,6 +15,8 @@ from typing import Callable
 
 import httpx
 
+from src.services.coach.reply_stream import provider_post
+
 TOOL_NAME = "search_playbooks"
 MAX_SEARCHES = 2
 DESCRIPTION = (
@@ -62,7 +64,7 @@ class PlaybookSearchClient:
             usage_in = usage_out = 0
             kept: list[dict] = []  # other tool calls from earlier rounds
             for round_number in range(MAX_SEARCHES + 1):
-                response = await client.post(url, headers=headers, json=payload)
+                response = await provider_post(client, url, headers=headers, json=payload)  # streamed while a reply streams (CO-12)
                 if response.status_code >= 400 or not offered:
                     return response
                 data = response.json()
