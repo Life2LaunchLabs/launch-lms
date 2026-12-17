@@ -493,3 +493,10 @@ def test_purge_removes_badge_awards_before_the_plans_they_were_earned_from(db):
     assert awards_at_org_delete == [0]
     assert db.get(User, maya["user_id"]) is None and db.get(Organization, test_org) is None
     assert [award.award_uuid for award in db.exec(select(BadgeAward)).all()] == ["ba_real"]
+
+
+def test_C12_a_persona_cant_make_itself_a_platform_admin(db):
+    maya = _persona(db, _cohort(db))
+    user = db.get(User, maya["user_id"])
+    user.is_superadmin = True
+    assert _refused(db, user).detail["fields"] == ["is_superadmin"]
