@@ -204,8 +204,8 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     return () => document.removeEventListener('keydown', shortcut)
   }, [toggle])
 
-  // The Coach sandbox's "What Coach sees" follows the page (CO-10 R5).
-  useEffect(() => publishSandboxSurface(currentSurface?.hint ?? null), [currentSurface])
+  // The Coach sandbox's "What Coach sees" follows the page (CO-10 R5); a page with no surface of its own is read by its path (CO-13).
+  useEffect(() => publishSandboxSurface({ ...(currentSurface?.hint ?? { surface: 'unsupported' }), page_path: pathname }), [currentSurface, pathname])
 
   useEffect(() => {
     if (!currentSurface) return
