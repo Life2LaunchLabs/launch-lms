@@ -242,3 +242,50 @@ def test_CO10_R11_the_sandbox_tag_never_leaves_the_sandbox_pickable_by_demo_visi
     assert not sandbox.is_sandbox_tag("oct-fair") and not sandbox.is_sandbox_tag("sandbox:nobody")
     with pytest.raises(HTTPException):
         sandbox._platform_admin(None, None)  # type: ignore[arg-type]
+
+
+def _allowance(store: Session, tokens: int) -> None:
+    from src.services.demo.configuration import configuration
+
+    config = configuration(store, lock=True)
+    config.ai_tokens_per_visitor = tokens
+    config.ai_tokens_per_day = tokens
+    store.add(config)
+    store.commit()
+
+
+def _reserve_as(engine, session: DemoSession, tokens: int, times: int) -> None:
+    from src.services.demo.budgets import reserve
+
+    token = current_demo.set(DemoContext(session.id, session.namespace, session.visitor_id))
+    try:
+        for _ in range(times):
+            reserve(engine, tokens)
+    finally:
+        current_demo.reset(token)
+
+
+def test_CO10_R9_the_sandbox_is_not_stopped_by_the_public_demo_ai_allowance(box):
+    """R9 needs replies from more than one agent; the visitor allowance stopped it after 4 (UT-87)."""
+    store, _agent, session = box
+    _allowance(store, 2000)
+    _reserve_as(store.get_bind(), session, 1500, 8)  # 12,000 tokens, six times the visitor and daily allowance
+
+
+def test_CO10_R9_a_public_demo_visitor_is_still_held_to_the_ai_allowance(box):
+    store, _agent, _session_row = box
+    _allowance(store, 2000)
+    visitor = _session(store, None)
+    visitor.visitor_id = "public-visitor"
+    store.add(visitor)
+    store.commit()
+    with pytest.raises(HTTPException) as error:
+        _reserve_as(store.get_bind(), visitor, 1500, 2)
+    assert error.value.status_code == 429
+
+
+def test_CO10_R9_the_sandbox_keeps_the_per_minute_request_limit(box):
+    store, _agent, session = box
+    with pytest.raises(HTTPException) as error:
+        _reserve_as(store.get_bind(), session, 10, 61)
+    assert error.value.status_code == 429

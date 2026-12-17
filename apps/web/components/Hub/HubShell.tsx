@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { Sparkle } from '@phosphor-icons/react'
 import useSWR from 'swr'
 import { usePageTitle } from '@components/Contexts/PageTitleContext'
+import { formatAppPageTitle, resolveAppPageTitle } from '@services/routing/pageTitles'
 import { useLHSession } from '@components/Contexts/LHSessionContext'
 import type { HubEditOperation, HubEditRun } from '@services/hub/advisor'
 import type { Resource } from '@services/resources/resources'
@@ -205,7 +206,9 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   }, [toggle])
 
   // The Coach sandbox's "What Coach sees" follows the page (CO-10 R5); a page with no surface of its own is read by its path (CO-13).
-  useEffect(() => publishSandboxSurface({ ...(currentSurface?.hint ?? { surface: 'unsupported' }), page_path: pathname }), [currentSurface, pathname])
+  // It carries the page's title too, so the place card and Coach's facts name the page, as a real chat does (UT-87).
+  const shownTitle = pageTitle?.title
+  useEffect(() => publishSandboxSurface({ ...(currentSurface?.hint ?? { surface: 'unsupported' }), page_path: pathname, page_title: shownTitle || formatAppPageTitle(resolveAppPageTitle(pathname)) }), [currentSurface, pathname, shownTitle])
 
   useEffect(() => {
     if (!currentSurface) return
