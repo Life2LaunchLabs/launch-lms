@@ -136,3 +136,23 @@ def test_C10_another_learner_cant_read_what_coach_saved_from_my_message(db, cach
         memory_after_reply.changes_for(db, ORG, OTHER, "m_user")
     assert refused.value.status_code == 404
     assert memory_after_reply._load("m_user", OTHER) is None  # the kept copy is the learner's alone too
+
+
+def test_C10_what_was_saved_is_kept_for_the_chat_even_with_dates_in_it(monkeypatch):
+    class FakeRedis:
+        def __init__(self):
+            self.values = {}
+
+        def set(self, key, value, ex=None):
+            self.values[key] = value
+
+        def get(self, key):
+            return self.values.get(key)
+
+    fake = FakeRedis()
+    monkeypatch.setattr(memory_after_reply, "_redis", lambda: fake)
+    change = {"memory_uuid": "m1", "content": "Works weekends", "created_at": datetime(2026, 12, 17, 1, 0), "relationship": "created"}
+    memory_after_reply._store("m_user", LEARNER, [change])
+    kept = memory_after_reply._load("m_user", LEARNER)
+    assert kept[0]["content"] == "Works weekends" and kept[0]["created_at"].startswith("2026-12-17T01:00")
+    assert memory_after_reply._load("m_user", OTHER) is None

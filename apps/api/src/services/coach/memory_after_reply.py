@@ -16,6 +16,7 @@ import logging
 import os
 
 from fastapi import BackgroundTasks, Request
+from fastapi.encoders import jsonable_encoder
 from sqlmodel import Session
 
 from src.services.hub_memory import _message, active_memory_summaries, apply_memory_candidates, memory_settings, message_memory_receipts
@@ -48,9 +49,9 @@ def _store(message_uuid: str, user_id: int, value) -> None:
     try:
         client = _redis()
         if client is not None:
-            client.set(_key(message_uuid), json.dumps({"user_id": int(user_id), "value": value}), ex=KEEP_SECONDS)
+            client.set(_key(message_uuid), json.dumps(jsonable_encoder({"user_id": int(user_id), "value": value})), ex=KEEP_SECONDS)
     except Exception:  # noqa: BLE001  Redis is a convenience here, never a reason to fail
-        logger.info("hub_memory_changes_cache_unavailable")
+        logger.warning("hub_memory_changes_cache_unavailable", exc_info=True)
 
 
 def _load(message_uuid: str, user_id: int):
