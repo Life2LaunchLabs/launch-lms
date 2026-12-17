@@ -268,6 +268,8 @@ export async function askHubAdvisor(
   resources: HubAdvisorResource[]
   memories_used: HubMemory[]
   memory_changes: HubMemory[]
+  /** C-10: memories are saved after the reply; followMemoryChanges reads them. */
+  memory_pending?: boolean
   suggested_actions: HubSuggestedAction[]
   edit_operations: HubEditOperation[]
   edit_run?: HubEditRun | null

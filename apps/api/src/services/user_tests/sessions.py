@@ -24,9 +24,13 @@ current_test_operator: ContextVar[int | None] = ContextVar("current_test_operato
 
 
 def is_platform_admin(user_id: int | None, db: Session) -> bool:
+    """May run user tests: a real platform admin. A persona never runs them, platform_admin or not."""
     from src.security.superadmin import is_user_owner_org_admin, is_user_superadmin
 
     if not user_id:
+        return False
+    user = db.get(User, int(user_id))
+    if user is None or is_test_address(user.email):
         return False
     return is_user_superadmin(user_id, db) or is_user_owner_org_admin(user_id, db)
 

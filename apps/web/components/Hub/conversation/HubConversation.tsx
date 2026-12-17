@@ -14,7 +14,7 @@ import {
 } from '@services/hub/advisor'
 import { getResource, Resource } from '@services/resources/resources'
 import { getUriWithOrg, routePaths } from '@services/config/config'
-import { answerHubQuestions, type HubQuestionAnswer } from '@services/hub/questions'
+import { answerHubQuestions, type HubQuestionAnswer } from '@services/hub/questions'; import { followMemoryChanges } from '@services/hub/memoryChanges'
 import HubHeader from './HubHeader'
 import HubMemoryNotice from './HubMemoryNotice'
 import HubComposer, { COMPOSER_MIN_HEIGHT, type HubComposerHandle } from './HubComposer'
@@ -26,8 +26,7 @@ import { asAdvisorResource } from '../resources/HubResourceContext'
 import { addHubContextResource, addHubContextResources, hubAdvisorHistory, inferHubResponseKind, newHubTranscriptResources, removeHubContextResource, restoreSubmittedDraft } from '@services/hub/interaction'
 import { buildHubRunTimeline, mergePendingHubEditOperations, placeHubRunTimeline, recoverHubEditOperations, unreviewedSuggestions } from './editRunTimeline'
 import EndSessionDialog from './EndSessionDialog'; import { advisorErrorMessage, failedReplyContent } from './advisorError'; import HubReplyError from './HubReplyError'
-import useHubMemory from './useHubMemory'
-import useHubEditRun from './useHubEditRun'
+import useHubMemory from './useHubMemory'; import useHubEditRun from './useHubEditRun'
 import CoachRoom, { CoachRoomBar } from '../coach/CoachRoom'; import ChatTags from '../coach/ChatTags'
 import useCoachRoom from '../coach/useCoachRoom'; import { planContext } from '@services/hub/coachRooms'
 
@@ -345,6 +344,7 @@ export default function HubConversation({ orgslug, active, intent, onIntentConsu
           { id: response.assistant_message_uuid, role: 'assistant', content: response.answer, resources: transcriptResources, resourceLabel: transcriptResources.length ? 'Suggested' : undefined, createdAt: response.assistant_message_created_at, memories: response.memories_used, page_context: response.page_context, suggestedActions: response.suggested_actions, questions: response.questions, goal_draft: response.goal_draft, emote: response.emote, followUps: response.follow_ups },
         ])
         setContextResources((current) => addHubContextResources(current, response.resources))
+        if (response.memory_pending && accessToken) followMemoryChanges(org.id, response.user_message_uuid, accessToken, (memories) => alive.current && setMessages((current) => current.map((item) => item.id === response.user_message_uuid ? { ...item, memories } : item)))
         hub?.setEditOperations((current) => mergePendingHubEditOperations(current, response.edit_operations || [], response.edit_run || hub.editRun))
         if (response.edit_run) hub?.setEditRun(response.edit_run)
         setConversationUuid(response.conversation_uuid); setConversationTitle(response.title); rememberConversation(response.conversation_uuid); sentTo = response.conversation_uuid

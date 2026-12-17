@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from fastapi import BackgroundTasks
 from fastapi import HTTPException, Request
 
 from src.db.resources import ResourceAccessModeEnum, ResourceTypeEnum
@@ -516,7 +517,7 @@ async def test_advisor_route_returns_edit_operations_without_changing_conversati
     monkeypatch.setattr(hub_router, "record_goal_proposals", lambda *_args: [operation])
     monkeypatch.setattr(hub_router, "record_advice", persist)
     monkeypatch.setattr(hub_router, "record_used_memories", lambda *_args: None)
-    monkeypatch.setattr(hub_router, "memory_settings", lambda *_args: {"enabled": False})
+    monkeypatch.setattr(hub_router.memory_after_reply, "memory_settings", lambda *_args: {"enabled": False})
 
     response = await hub_router.create_hub_advice(
         Request({"type": "http", "headers": [], "client": ("127.0.0.1", 1234)}),
@@ -525,6 +526,7 @@ async def test_advisor_route_returns_edit_operations_without_changing_conversati
             conversation_uuid="conversation_test",
             messages=[hub_router.HubAdvisorMessage(role="user", content="Prepare it")],
         ),
+        BackgroundTasks(),
         SimpleNamespace(id=11),
         object(),
     )
