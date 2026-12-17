@@ -1,0 +1,3 @@
+module.exports=[36084,a=>{"use strict";var b=a.i(187924),c=a.i(50944),d=a.i(155946),e=a.i(257947);a.i(720765);var f=a.i(46799);a.s(["default",0,function(){let{agent:a}=(0,c.useParams)(),g=(0,d.useCoachHref)();return(0,b.jsx)(d.CoachAgentShell,{agent:a,back:{label:"Agents",href:g(f.routePaths.owner.platform.coach())},children:()=>(0,b.jsx)(e.default,{agentUuid:a})})}])}];
+
+//# sourceMappingURL=app_orgs_%5Borgslug%5D_admin_platform_coach_agents_%5Bagent%5D_page_tsx_0d960gf._.js.map

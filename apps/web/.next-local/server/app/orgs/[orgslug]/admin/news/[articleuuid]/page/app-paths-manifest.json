@@ -1,0 +1,3 @@
+{
+  "/orgs/[orgslug]/admin/news/[articleuuid]/page": "app/orgs/[orgslug]/admin/news/[articleuuid]/page.js"
+}

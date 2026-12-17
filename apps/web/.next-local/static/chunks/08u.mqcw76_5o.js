@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,727791,t=>{"use strict";var e=t.i(103660),i=t.i(210144);t.s(["CONNECT_COLOR",()=>e.CONNECT_COLOR,"chatTime",()=>i.chatTime,"default",()=>e.default])}]);

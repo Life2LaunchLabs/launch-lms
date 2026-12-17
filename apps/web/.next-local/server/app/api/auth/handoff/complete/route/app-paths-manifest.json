@@ -1,0 +1,3 @@
+{
+  "/api/auth/handoff/complete/route": "app/api/auth/handoff/complete/route.js"
+}

@@ -59,12 +59,12 @@ export function isSandboxTag(tag: string | null | undefined): boolean {
 }
 
 /**
- * Done (R11) goes back to the agent page on the main site, not the demo host. With host-only cookies
- * the main site takes the admin's sign-in back from the demo host (`fromHost`) on the way.
+ * Done (R11) goes back to the agent page on the main site, not the demo host. The main site's sign-in is
+ * never touched by the sandbox (Try in sandbox takes a copy through the handoff and the demo host drops it
+ * once the sandbox starts), so it goes straight there. Going back through the handoff instead sent the
+ * admin to the Login form: the demo host no longer holds their sign-in to hand back (UT-88).
  */
-export function agentPageOnMainSite(orgSlug: string, agent: string, fromHost?: string): string {
+export function agentPageOnMainSite(orgSlug: string, agent: string): string {
   const domain = getConfig('NEXT_PUBLIC_LAUNCHLMS_DOMAIN', 'life2launch.app')
-  const origin = `${protocol()}://${domain}`
-  const path = `/orgs/${encodeURIComponent(orgSlug)}/admin/platform/coach/agents/${encodeURIComponent(agent)}`
-  return fromHost && hostOnlyCookies() ? handoffLink(origin, fromHost, path) : `${origin}${path}`
+  return `${protocol()}://${domain}/orgs/${encodeURIComponent(orgSlug)}/admin/platform/coach/agents/${encodeURIComponent(agent)}`
 }

@@ -1,0 +1,3 @@
+{
+  "/orgs/[orgslug]/(guest)/preview/activity/[token]/page": "app/orgs/[orgslug]/(guest)/preview/activity/[token]/page.js"
+}

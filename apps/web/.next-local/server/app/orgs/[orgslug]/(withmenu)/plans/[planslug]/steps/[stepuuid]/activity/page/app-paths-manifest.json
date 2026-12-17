@@ -1,0 +1,3 @@
+{
+  "/orgs/[orgslug]/(withmenu)/plans/[planslug]/steps/[stepuuid]/activity/page": "app/orgs/[orgslug]/(withmenu)/plans/[planslug]/steps/[stepuuid]/activity/page.js"
+}

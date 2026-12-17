@@ -1,0 +1,3 @@
+{
+  "/orgs/[orgslug]/(withmenu)/plans/[planslug]/page": "app/orgs/[orgslug]/(withmenu)/plans/[planslug]/page.js"
+}

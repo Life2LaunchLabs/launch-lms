@@ -1,0 +1,3 @@
+{
+  "/orgs/[orgslug]/(withmenu)/resource/[resourceuuid]/page": "app/orgs/[orgslug]/(withmenu)/resource/[resourceuuid]/page.js"
+}
