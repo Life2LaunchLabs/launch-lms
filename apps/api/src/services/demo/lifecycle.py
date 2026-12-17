@@ -203,8 +203,13 @@ def admit(
     pilot_user_id: int | None = None,
     replacing: tuple[str, ...] = (),
     tag: str | None = None,
+    pickable: bool = True,
 ) -> DemoSession:
-    """Admit a visitor; sessions in `replacing` end only if admission succeeds."""
+    """Admit a visitor; sessions in `replacing` end only if admission succeeds.
+
+    ``pickable=False`` lets a platform admin's Coach sandbox (CO-10) play any published cast member,
+    not only those on the public picker.
+    """
     config = configuration(db, lock=True)
     if not config.enabled or not config.checkpoint_id:
         raise HTTPException(
@@ -217,7 +222,7 @@ def admit(
         raise HTTPException(503, "The demo checkpoint is unavailable.")
     from src.services.demo.cohort import pilot
 
-    account = pilot(db, checkpoint, pilot_user_id)
+    account = pilot(db, checkpoint, pilot_user_id, pickable=pickable)
     if checkpoint.schema_signature != schema_signature():
         raise HTTPException(
             503,

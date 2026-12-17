@@ -53,6 +53,11 @@ def visitor_credentials(db: Session, identifier: str) -> dict:
         "demo_session": identifier,
         "demo_user": account["user_id"],
     }
+    from src.services.coach.sandbox import operator_of
+
+    if operator_of(session.tag):
+        # A Coach sandbox (CO-10): the platform admin who opened it, checked again on every sandbox call.
+        payload["demo_operator"] = operator_of(session.tag)
     # Session expiry/revocation is authoritative; extensions need no cookie changes.
     return {
         "access_token": create_access_token(payload, timedelta(days=30)),

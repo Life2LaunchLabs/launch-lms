@@ -44,8 +44,10 @@ from src.services.demo.users import (
     update_demo_user,
 )
 from src.services.security.rate_limiting import check_rate_limit, get_client_ip
+from src.services.coach.sandbox import is_sandbox_tag
 
 router = APIRouter()
+
 
 
 def control_db():
@@ -437,6 +439,7 @@ def reset_session(request: Request, db: Session = Depends(control_db)):
         session.pilot_user_id,
         replacing=(session.id,),
         tag=session.tag,
+        pickable=not is_sandbox_tag(session.tag),
     )
     return pending_ticket(replacement)
 

@@ -214,6 +214,12 @@ def runtime_from(db: Session, snapshot: dict, enabled: bool) -> CoachRuntime:
 
 
 def _load(db: Session) -> CoachRuntime:
+    from src.services.coach.sandbox import runtime_agent
+
+    agent = runtime_agent(db)
+    if agent is not None:
+        # The Coach sandbox (CO-10): the agent being tried, unsaved changes included, on even while Coach is off for learners.
+        return runtime_from(db, draft_snapshot(db, agent), True)
     policy = db.get(CoachPolicy, POLICY_ID)
     return runtime_from(db, live_snapshot(db), bool(policy and policy.enabled))
 
