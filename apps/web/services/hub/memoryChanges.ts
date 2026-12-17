@@ -1,5 +1,6 @@
 import { getAPIUrl } from '@services/config/config'
 import { RequestBodyWithAuthHeader } from '@services/utils/ts/requests'
+import type { Dispatch } from 'react'
 import type { HubMemory } from '@services/hub/advisor'
 
 /**
@@ -7,7 +8,7 @@ import type { HubMemory } from '@services/hub/advisor'
  * learner's message once the reply is on screen. It asks a few times, then stops quietly.
  */
 export async function followMemoryChanges(
-  orgId: number, messageUuid: string, accessToken: string, onChanges: (memories: HubMemory[]) => void,
+  orgId: number, messageUuid: string, accessToken: string, onChanges: Dispatch<HubMemory[]>,
   { tries = 6, waitMs = 1500, wait = (ms: number) => new Promise((done) => setTimeout(done, ms)) } = {},
 ): Promise<void> {
   for (let attempt = 0; attempt < tries; attempt += 1) {
