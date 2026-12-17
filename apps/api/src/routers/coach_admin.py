@@ -23,6 +23,14 @@ def named_agent(agent: str | None = None, db_session: Session = Depends(get_db_s
 # Agents (CO-9) --------------------------------------------------------------
 
 
+@router.get("/cast")
+def list_demo_cast(db_session: Session = Depends(get_db_session)):
+    """The demo cast (C-11): who Coach tests and the sandbox can play, with what Coach knows about each."""
+    from src.services.demo.cast import cast
+
+    return {"cast": cast(db_session)}
+
+
 @router.get("/agents")
 def list_coach_agents(db_session: Session = Depends(get_db_session)):
     return agents.list_agents(db_session)

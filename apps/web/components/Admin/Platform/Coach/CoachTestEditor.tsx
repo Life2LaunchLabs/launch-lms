@@ -9,6 +9,7 @@ import { Switch } from '@components/ui/switch'
 import { Textarea } from '@components/ui/textarea'
 import { coachAdminApi, type CoachTest, type CoachTestWrite } from '@services/coach/admin'
 import { errorMessage } from './CoachShell'
+import CoachTestCast from './CoachTestCast'
 
 export const blankTest: CoachTestWrite = {
   title: '', moment: 'learner_message', message: '', persona: '', turns: 3, enabled: true,
@@ -69,7 +70,9 @@ export default function CoachTestEditor({ uuid, initial, token, onSaved, onDone 
 
       <fieldset>
         <legend className="text-sm font-bold text-gray-900">The learner</legend>
-        <p className="mt-1 text-xs text-gray-500">Write them the way real learners fill in their portfolio. Coach sees this exactly as it sees a real learner, as far as its abilities allow.</p>
+        <p className="mt-1 text-xs text-gray-500">Pick someone from the demo cast, or write them the way real learners fill in their portfolio. Coach sees them exactly as it sees a real learner, as far as its abilities allow.</p>
+        <div className="mt-3"><CoachTestCast value={draft.learner.cast || ''} token={token} onPick={(cast) => setLearner({ cast })} /></div>
+        {draft.learner.cast ? null : <>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Input aria-label="Headline" value={draft.learner.headline} maxLength={200} onChange={(event) => setLearner({ headline: event.target.value })} placeholder="Headline: Line cook, saving for culinary school" />
           <Input aria-label="Location" value={draft.learner.location} maxLength={80} onChange={(event) => setLearner({ location: event.target.value })} placeholder="Location" />
@@ -91,6 +94,7 @@ export default function CoachTestEditor({ uuid, initial, token, onSaved, onDone 
           ))}
           {goals.length < 8 ? <Button type="button" variant="outline" size="sm" onClick={() => setLearner({ goals: [...goals, { title: '', why: '', next_steps: [] }] })}><Plus size={14} />Add a goal they already have</Button> : null}
         </div>
+        </>}
       </fieldset>
 
       <fieldset>

@@ -77,6 +77,13 @@ async def create_test_cohort(request: Request, db: Session, ctx: AccessContext, 
     return {**cohort, "console_url": _console_url(db, ctx, cohort["cohort_uuid"])}
 
 
+async def list_demo_cast(request: Request, db: Session, ctx: AccessContext, args: dict) -> dict:
+    _require_operator(db, ctx)
+    from src.services.demo.cast import cast
+
+    return {"cast": cast(db)}
+
+
 async def add_test_personas(request: Request, db: Session, ctx: AccessContext, args: dict) -> dict:
     _require_operator(db, ctx)
     made = await personas.create_personas(db, str(args["cohort_uuid"]), personas.CreatePersonas(personas=args["personas"]))

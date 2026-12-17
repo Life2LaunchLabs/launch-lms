@@ -34,14 +34,19 @@ StartState = Literal["has_account", "new_signup", "org_creator", "org_owner", "i
 JUST_SIGNED_UP = ("new_signup", "org_creator")
 
 
+# A persona from the demo cast (C-11) starts as that person: their profile, goals and history are copied in.
+FROM_CAST = ("has_account", "platform_admin")
+
+
 class CreatePersona(BaseModel):
-    first_name: str = Field(min_length=1, max_length=60)
+    first_name: str = Field(default="", max_length=60)
     last_name: str = Field(default="", max_length=60)
     brief: str = Field(default="", max_length=4000)
     start_state: StartState = "has_account"
     org_name: str = Field(default="", max_length=100)
+    cast: str = Field(default="", max_length=40)
 
-    @field_validator("first_name", "last_name", "brief", "org_name")
+    @field_validator("first_name", "last_name", "brief", "org_name", "cast")
     @classmethod
     def trimmed(cls, value: str) -> str:
         return value.strip()
@@ -157,6 +162,10 @@ async def create_personas(db: Session, cohort_uuid: str, body: CreatePersonas) -
     if existing + len(body.personas) > MAX_PERSONAS:
         raise HTTPException(422, f"A cohort holds at most {MAX_PERSONAS} personas.")
     main_org = require_owner_org(db)
+    from src.services.user_tests import cast_personas
+
+    for item in body.personas:
+        cast_personas.fill_from_cast(db, item)
     created = []
     for item in body.personas:
         if item.start_state == "invitee":
@@ -167,6 +176,8 @@ async def create_personas(db: Session, cohort_uuid: str, body: CreatePersonas) -
             created.append(invitees.row(db, invitee))
             continue
         user, persona = _create_user(db, cohort, item, int(main_org.id))
+        if item.cast:
+            cast_personas.copy_into(db, item.cast, user, int(main_org.id))
         if item.start_state == "org_owner":
             await _create_owned_org(db, cohort, user, persona, item.org_name)
         created.append(persona_row(db, persona, user))

@@ -98,6 +98,13 @@ def _test_dict(test: CoachTest) -> dict:
     }
 
 
+def _with_cast(db: Session, test: dict) -> dict:
+    """A test whose learner is from the demo cast runs on that person's profile and goals as they stand now."""
+    from src.services.demo.cast import resolved_learner
+
+    return {**test, "learner": resolved_learner(db, test["learner"])}
+
+
 def _tests(db: Session) -> list[CoachTest]:
     return list(db.exec(select(CoachTest).order_by(CoachTest.position, CoachTest.id)).all())
 
@@ -116,6 +123,13 @@ def save_test(db: Session, current_user: PublicUser, payload: CoachTestWrite, te
         raise HTTPException(status_code=422, detail="Say how the learner acts in the conversation.")
     if payload.moment == "goal_created" and not payload.goal.title.strip():
         raise HTTPException(status_code=422, detail="Give the learner's new goal a title.")
+    if payload.learner.cast:
+        from src.services.demo.cast import find as find_cast
+
+        try:
+            find_cast(db, payload.learner.cast)
+        except HTTPException:
+            raise HTTPException(status_code=422, detail="Pick someone from the demo cast, or write the learner.") from None
     test = _find(db, test_uuid) if test_uuid else CoachTest(test_uuid=f"coach_test_{uuid4().hex}", title="", moment=payload.moment, position=len(_tests(db)))
     rubric, seen = [], set()
     for index, line in enumerate(payload.rubric, start=1):
@@ -408,7 +422,7 @@ def begin(db: Session, current_user: PublicUser, agent=None) -> tuple[CoachTestR
 
     arguments = {
         "bind": db.get_bind(), "run_uuid": run.run_uuid, "sides": _sides(db, agent),
-        "tests": [_test_dict(test) for test in _tests(db) if test.enabled],
+        "tests": [_with_cast(db, _test_dict(test)) for test in _tests(db) if test.enabled],
         "safety_identifier": advisor_safety_identifier(int(current_user.id)),
     }
     return run, arguments
