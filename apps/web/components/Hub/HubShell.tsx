@@ -136,12 +136,28 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
   // On a phone, moving to another page (the tab bar, a link) puts Coach back so the page shows.
   // This runs before the URL hand-off below, so a link that asks for Coach still opens it.
   const lastPath = useRef<string | null>(null)
+  // A link that asked for Coach (?coach=open) keeps it open through the redirects the page then makes by
+  // itself; those replace the history entry, while the tab bar, links and Back add or move between entries.
+  const openedByLink = useRef(false)
+  const historyLength = useRef<number | null>(null)
+  const poppedHistory = useRef(false)
+  useEffect(() => {
+    const onPop = () => { poppedHistory.current = true }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   useEffect(() => {
     const from = lastPath.current
     lastPath.current = pathname
+    const length = window.history.length
+    const replaced = historyLength.current !== null && length === historyLength.current && !poppedHistory.current
+    historyLength.current = length
+    poppedHistory.current = false
+    const redirect = openedByLink.current && replaced
+    if (from !== null && from !== pathname && !redirect) openedByLink.current = false
     // The route is the external change here: Coach steps aside for the page that was opened.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (tuckOnNavigation({ phone, state, from, to: pathname })) tuck()
+    if (tuckOnNavigation({ phone, state, from, to: pathname, redirect })) tuck()
     // A new page starts where it scrolls itself (top, or a section it was linked to), not where the
     // last page was frozen: putting the old spot back sent Settings away from Coach memory (DEV-144).
     if (from !== null && from !== pathname) setFrozenY(null)
@@ -152,6 +168,7 @@ export default function HubShell({ children, orgslug, orgId, focused = false, th
     const names = search.get(HUB_INTENT_PARAMS.open) === 'open' ? HUB_INTENT_PARAMS : search.get(LEGACY_INTENT_PARAMS.open) === 'open' ? LEGACY_INTENT_PARAMS : null
     if (!names) return
     // The URL is the external source here: a link asked for Coach, so bring it out once.
+    openedByLink.current = true
     // eslint-disable-next-line react-hooks/set-state-in-effect
     open({ conversation: search.get(names.conversation) || undefined, prompt: search.get(names.prompt) || undefined, resource: search.get(names.resource) || undefined, room: search.get(names.room) || undefined })
     const next = new URLSearchParams(search.toString())

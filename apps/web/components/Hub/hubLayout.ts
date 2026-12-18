@@ -14,7 +14,12 @@ export function navCompactBesideCoach(state: HubCoachState | undefined, paneWidt
   return paneWidth <= PANE_TABLET_MAX
 }
 
-/** On a phone Coach covers the page, so going somewhere else from the tab bar puts it back to show where you went. */
-export function tuckOnNavigation({ phone, state, from, to }: { phone: boolean; state: HubCoachState; from: string | null; to: string | null }): boolean {
-  return phone && state === 'open' && from !== null && from !== to
+/**
+ * On a phone Coach covers the page, so going somewhere else from the tab bar puts it back to show where you went.
+ * `redirect`: the page moved on by itself (it replaced the history entry, as /plans does on its way to the phase
+ * page) right after a link asked for Coach. The learner didn't go anywhere, so Coach stays open (DEV-381: the
+ * sandbox lands with Coach full screen on a phone).
+ */
+export function tuckOnNavigation({ phone, state, from, to, redirect = false }: { phone: boolean; state: HubCoachState; from: string | null; to: string | null; redirect?: boolean }): boolean {
+  return phone && state === 'open' && from !== null && from !== to && !redirect
 }

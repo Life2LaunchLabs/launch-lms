@@ -31,6 +31,15 @@ describe('Coach on a phone when the page changes (FEED-36)', () => {
   })
 })
 
+describe('the sandbox opens with Coach full screen on a phone (DEV-381 R1)', () => {
+  test('a page redirecting by itself after a link opened Coach keeps Coach open', () => {
+    expect(tuckOnNavigation({ phone: true, state: 'open', from: '/plans', to: '/plans/phase/p1', redirect: true })).toBe(false)
+  })
+  test('going somewhere from the tab bar still puts Coach back', () => {
+    expect(tuckOnNavigation({ phone: true, state: 'open', from: '/plans/phase/p1', to: '/discover', redirect: false })).toBe(true)
+  })
+})
+
 describe('nav active item (FEED-35)', () => {
   const classes = NAV_ACTIVE_CLASS.split(/\s+/)
   test('uses neutral tones, not the org accent', () => {
