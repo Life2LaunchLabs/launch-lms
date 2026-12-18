@@ -2,31 +2,36 @@
 
 import useSWR from 'swr'
 import { sandboxApi, sandboxKeys, type SandboxReply } from '@services/coach/sandbox'
-import { card, cardTitle } from './SandboxScenario'
+import { cn } from '@/lib/utils'
+import { card, quiet, showLink } from './parts'
 
 export function useSandboxLog(on = true) {
   return useSWR(on ? sandboxKeys.log : null, sandboxApi.log, { refreshInterval: 5000 })
 }
 
-type Use = { name: string; replies: { reply: SandboxReply; what: string; score?: number | null }[] }
+export type UsageSection = 'tools' | 'playbooks' | 'face' | 'model'
+type Use = { reply: SandboxReply; what: string }
 
-const time = (at: string) => new Date(at.endsWith('Z') ? at : `${at}Z`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+export const replyTime = (at: string) => new Date(at.endsWith('Z') ? at : `${at}Z`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const short = (value: unknown) => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? {})
+  return text.length > 90 ? `${text.slice(0, 89)}…` : text
+}
 
-/** What each tool, playbook or face did in this session, per reply (CO-10 R7). */
-export function sessionUses(section: string, replies: SandboxReply[]): Use[] {
-  const uses = new Map<string, Use>()
-  const add = (name: string, reply: SandboxReply, what: string, score?: number | null) => {
-    const use = uses.get(name) || { name, replies: [] }
-    use.replies.push({ reply, what, score })
-    uses.set(name, use)
-  }
+/** `name` for every face at once (the Face panel's In this session). */
+export const ANY = '*'
+
+/** What one tool, playbook or face did in this session, reply by reply (CO-10 R7). `name` is its key, title or emote. */
+export function usesOf(section: UsageSection, name: string, replies: SandboxReply[]): Use[] {
+  const uses: Use[] = []
   for (const reply of replies) {
-    if (section === 'tools') reply.tools.forEach((tool) => add(tool.name, reply, JSON.stringify(tool.call || {}).slice(0, 80)))
-    else if (section === 'playbooks') reply.playbooks.forEach((book) => add(book.title, reply, book.how === 'always' ? 'Always on' : 'Matched', book.score))
-    else if (section === 'face') add(reply.face.emote || 'default', reply, reply.face.why || '')
-    else if (section === 'model') add(reply.model || 'Unknown model', reply, `${reply.input_tokens + reply.output_tokens} tokens`)
+    if (section === 'tools') reply.tools.filter((tool) => tool.name === name).forEach((tool) => uses.push({ reply, what: `${short(tool.call)}${tool.result !== undefined ? ` → ${short(tool.result)}` : ''}` }))
+    else if (section === 'playbooks') reply.playbooks.filter((book) => book.title === name || book.playbook_uuid === name).forEach((book) => uses.push({
+      reply, what: book.how === 'always' ? 'Always on' : `Similarity ${typeof book.score === 'number' ? book.score.toFixed(2) : '–'}${reply.asked ? ` to “${short(reply.asked)}”` : ''}`,
+    }))
+    else if (section === 'face' && (name === ANY || (reply.face.emote || 'idle') === name)) uses.push({ reply, what: `${name === ANY ? `${reply.face.emote || 'idle'} · ` : ''}${reply.face.why || 'Coach picked it'}` })
   }
-  return [...uses.values()]
+  return uses
 }
 
 /** Show (R7): scrolls the chat to that reply, whose details carry its id. */
@@ -34,24 +39,28 @@ export function showReply(messageUuid: string) {
   document.querySelector(`[data-sandbox-reply="${CSS.escape(messageUuid)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
-export default function SandboxUsage({ section }: { section: string }) {
+/** R4/In this session: on the one tool, playbook or face that is open (DEV-381). */
+export default function InThisSession({ section, name, verb = 'Used' }: { section: UsageSection; name: string; verb?: string }) {
   const log = useSandboxLog()
   const replies = log.data?.replies || []
-  const uses = sessionUses(section, replies)
-  return <section className={card} aria-label="In this session">
-    <h3 className={cardTitle}>In this session</h3>
-    {!replies.length ? <p className="mt-2 text-xs text-muted-foreground">Nothing yet. Chat with Coach as the learner to see what it uses.</p>
-      : !uses.length ? <p className="mt-2 text-xs text-muted-foreground">Not used in any of {replies.length} {replies.length === 1 ? 'reply' : 'replies'}.</p>
-        : <ul className="mt-2 space-y-3">{uses.map((use) => <li key={use.name}>
-          <p className="text-sm font-semibold">{use.name} <span className="font-normal text-muted-foreground">· Used in {use.replies.length} of {replies.length} {replies.length === 1 ? 'reply' : 'replies'}</span></p>
-          <ul className="mt-1 divide-y rounded-lg border">
-            {use.replies.map(({ reply, what, score }, index) => <li key={`${reply.message_uuid}:${index}`} className="flex items-center gap-2 px-2 py-1.5 text-xs">
-              <span className="w-6 shrink-0 font-semibold tabular-nums">#{reply.number}</span>
-              <span className="shrink-0 text-muted-foreground">{time(reply.at)}</span>
-              <span className="min-w-0 flex-1 truncate">{what}{typeof score === 'number' ? ` · ${score.toFixed(2)}` : ''}</span>
-              <button type="button" className="shrink-0 font-semibold text-indigo-700 hover:underline dark:text-indigo-300" onClick={() => showReply(reply.message_uuid)}>Show</button>
-            </li>)}
-          </ul>
-        </li>)}</ul>}
+  const uses = usesOf(section, name, replies)
+  const replied = new Set(uses.map((use) => use.reply.message_uuid)).size
+  return <section aria-label="In this session" className="mt-5">
+    <div className="mb-2 flex items-baseline justify-between gap-2">
+      <h3 className="text-[15px] font-bold text-foreground">In this session</h3>
+      {replies.length ? <span className={quiet}>{name === ANY ? `${uses.length} ${uses.length === 1 ? 'face' : 'faces'} in ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}` : `${verb} in ${replied} of ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`}</span> : null}
+    </div>
+    {!replies.length ? <p className={quiet}>Nothing yet. Chat with Coach as the learner to see what it uses.</p>
+      : !uses.length ? <p className={quiet}>Not used yet.</p>
+        : <UsageRows uses={uses} />}
   </section>
+}
+
+export function UsageRows({ uses }: { uses: Use[] }) {
+  return <ul className={cn(card, 'divide-y divide-border overflow-hidden')}>
+    {uses.map(({ reply, what }, index) => <li key={`${reply.message_uuid}:${index}`} className="flex items-start gap-3 px-4 py-2.5">
+      <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold text-foreground">Reply {reply.number} · {replyTime(reply.at)}</span><span className="block text-xs leading-4 text-muted-foreground">{what}</span></span>
+      <button type="button" className={showLink} onClick={() => showReply(reply.message_uuid)}>Show</button>
+    </li>)}
+  </ul>
 }

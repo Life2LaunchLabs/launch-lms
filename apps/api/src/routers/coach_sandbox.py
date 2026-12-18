@@ -7,6 +7,7 @@ same Coach admin endpoints as Platform › Coach, as that admin (``/sandbox/coac
 
 from contextvars import ContextVar
 from datetime import timedelta
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
@@ -78,6 +79,12 @@ def switch_sandbox_agent(request: Request, body: sandbox.SandboxAgent, db: Sessi
 @router.post("/sandbox/scenario")
 def sandbox_scenario(request: Request, body: Scenario, db: Session = Depends(control_db)):
     return sandbox_views.scenario(sandbox.current(request, db).session, body.surface)
+
+
+@router.post("/sandbox/places/{action}")
+def sandbox_place(request: Request, action: Literal["welcome", "start_goal"], db: Session = Depends(control_db)):
+    """DEV-381: the Context picker's Welcome (played again) and Start a goal, in the sandbox's copy of the learner."""
+    return sandbox_views.open_place(sandbox.current(request, db).session, action)
 
 
 @router.get("/sandbox/log")

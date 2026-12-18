@@ -84,8 +84,8 @@ export default function GoalSetupThread({ orgslug, initial }: { orgslug: string;
     return changed
   }
 
-  if (finishing) return <div className="fixed inset-0 z-50 grid place-items-center bg-background" aria-busy="true"><CoachFace emote="cheer" size={88} /></div>
-  return <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+  if (finishing) return <div data-coach-fullscreen className="fixed inset-0 z-50 grid place-items-center bg-background" aria-busy="true"><CoachFace emote="cheer" size={88} /></div>
+  return <div data-coach-fullscreen className="fixed inset-0 z-50 overflow-y-auto bg-background">
     <CoachActivityThread orgslug={orgslug} initial={initial} host={{
       perform: (body, onEvent) => act(body, onEvent),
       onFinished: () => void finish(),

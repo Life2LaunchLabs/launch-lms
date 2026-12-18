@@ -6,7 +6,7 @@ import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, getCookieDomain } from '@ser
 const BACKEND = (process.env.LAUNCHLMS_INTERNAL_BACKEND_URL || getConfig('NEXT_PUBLIC_LAUNCHLMS_BACKEND_URL') || 'http://localhost:1338').replace(/\/+$/, '')
 const PATHS = new Set(['status', 'ready', 'settings', 'users', 'users/existing', 'preflight', 'checkpoints', 'admin/enter', 'admin/exit', 'start', 'reset', 'end', 'extend', 'guide', 'guide/shared', 'announcements', 'feedback',
   // The Coach sandbox (CO-10); Done signs the platform admin back in, so it sits under admin/ like setup mode.
-  'sandbox', 'sandbox/start', 'sandbox/agent', 'sandbox/scenario', 'sandbox/log', 'sandbox/session', 'sandbox/pages', 'sandbox/done', 'admin/sandbox/done'])
+  'sandbox', 'sandbox/start', 'sandbox/agent', 'sandbox/scenario', 'sandbox/log', 'sandbox/session', 'sandbox/pages', 'sandbox/places/welcome', 'sandbox/places/start_goal', 'sandbox/done', 'admin/sandbox/done'])
 const DYNAMIC = [/^users\/\d+$/, /^checkpoints\/[0-9a-f]{32}\/restore$/]
 
 const PORTRAIT = /^portraits\/[0-9a-f]{32}\/\d+$/

@@ -7,6 +7,7 @@ that learner, so the sandbox never reads a real learner's data (R12).
 import json
 from datetime import datetime
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from src.db.demo import DemoSession
@@ -56,24 +57,10 @@ def _readable(context: dict) -> str:
     return "\n".join(lines)
 
 
-def _activities(db: Session, user_id: int, org_slug: str) -> list[dict]:
-    """The learner's coach activities, for the context picker (R5). Each opens full screen."""
-    from src.db.goals import Goal, GoalStatus, GoalStep
-
-    goals = db.exec(select(Goal).where(Goal.subject_user_id == user_id, Goal.status == GoalStatus.ACTIVE)).all()
-    places = []
-    for goal in goals:
-        steps = db.exec(select(GoalStep).where(GoalStep.goal_id == goal.id, GoalStep.type == "activity").order_by(GoalStep.position)).all()  # type: ignore[arg-type]
-        for step in steps:
-            if (step.config or {}).get("coach"):
-                places.append({"kind": "activity", "title": step.title, "detail": goal.title,
-                               "path": f"/orgs/{org_slug}/plans/{goal.goal_uuid}/steps/{step.step_uuid}/activity"})
-    return places[:20]
-
-
 def scenario(session: DemoSession, hint) -> dict:
     """R5: the learner, what Coach knows about them, the place and what Coach sees there."""
     from src.db.users import User
+    from src.services.coach import sandbox_places
     from src.services.coach.learner import learner_context
     from src.services.goals.coach_context import page_context
     from src.services.orgs.owner import owner_org
@@ -82,25 +69,25 @@ def scenario(session: DemoSession, hint) -> dict:
         user = db.get(User, session.pilot_user_id)
         org = owner_org(db)
         org_id = int(org.id) if org and org.id else None
-        knows = _readable(learner_context(db, org_id, user.id)) if user and org_id else ""
+        known = learner_context(db, org_id, user.id) if user and org_id else {}
+        knows = _readable(known)
         seen = page_context(db, org_id, user.id, hint) if user and org_id and hint is not None else {"receipt": {"status": "off"}, "facts": []}
         facts = json.dumps(seen["facts"], ensure_ascii=False, indent=1, default=str) if seen["facts"] else ""
         return {
             "learner": {
                 "user_id": user.id if user else None, "first_name": user.first_name if user else "", "last_name": user.last_name if user else "",
                 "avatar_image": (user.avatar_image or "") if user else "",
+                "checkpoint_id": session.checkpoint_id,
                 "knows": knows[:KNOWS_LIMIT], "knows_chars": len(knows), "knows_limit": KNOWS_LIMIT,
+                "knows_lines": sandbox_places.knows_lines(known),
             },
             "context": {
                 "status": "ready" if seen["receipt"].get("status") == "ready" else "not_set_up",
                 "page_path": getattr(hint, "page_path", None), "page_title": getattr(hint, "page_title", None),
-                "facts": facts, "facts_chars": len(facts),
+                "facts": facts, "facts_chars": len(facts), "facts_lines": sandbox_places.fact_lines(seen["facts"]),
             },
-            "places": [
-                {"kind": "page", "title": "Home", "detail": "Where the learner starts", "path": "/"},
-                {"kind": "page", "title": "Plans", "detail": "The learner's goals", "path": "/plans"},
-                *(_activities(db, user.id, org.slug) if user and org else []),
-            ],
+            # DEV-381: app pages, then Welcome and Start a goal (always) and the Coach activities on their plans.
+            "places": [*sandbox_places.pages(), *(sandbox_places.activities(db, user.id, org.slug) if user and org else [])],
         }
 
 
@@ -110,20 +97,43 @@ def _replies(db: Session, user_id: int) -> list[dict]:
     rows = db.exec(
         select(HubConversationMessage, HubConversation)
         .join(HubConversation, HubConversation.id == HubConversationMessage.conversation_id)
-        .where(HubConversation.user_id == user_id, HubConversationMessage.role == "assistant")
+        .where(HubConversation.user_id == user_id, HubConversationMessage.role.in_(("assistant", "user")))  # type: ignore[attr-defined]
         .order_by(HubConversationMessage.created_at, HubConversationMessage.id)  # type: ignore[arg-type]
     ).all()
-    replies = []
-    for number, (message, conversation) in enumerate(((m, c) for m, c in rows if m.coach_trace), start=1):
+    replies, asked = [], {}
+    for message, conversation in rows:
+        if message.role == "user":
+            asked[conversation.id] = (message.content or "")[:200]
+            continue
+        if not message.coach_trace:
+            continue
         trace = message.coach_trace or {}
         replies.append({
-            "number": number, "message_uuid": message.message_uuid, "conversation_uuid": conversation.conversation_uuid,
+            "number": len(replies) + 1, "asked": asked.pop(conversation.id, ""),
+            "message_uuid": message.message_uuid, "conversation_uuid": conversation.conversation_uuid,
             "conversation_title": conversation.title, "at": message.created_at, "text": (message.content or "")[:280],
             "agent": trace.get("agent"), "playbooks": trace.get("playbooks") or [], "tools": trace.get("tools") or [],
             "face": trace.get("face") or {"emote": message.emote}, "model": message.model,
             "input_tokens": message.input_tokens or 0, "output_tokens": message.output_tokens or 0, "ms": trace.get("ms"),
         })
     return replies
+
+
+def open_place(session: DemoSession, action: str) -> dict:
+    """DEV-381: Welcome played again, or a new goal's setup chat, in the sandbox's copy of the learner."""
+    from src.db.users import User
+    from src.services.coach import sandbox_places
+    from src.services.orgs.owner import owner_org
+
+    with copy_session(session) as db:
+        user = db.get(User, session.pilot_user_id)
+        org = owner_org(db)
+        if user is None or org is None:
+            raise HTTPException(404, "The demo learner is gone. Reset the session.")
+        if action == "welcome":
+            sandbox_places.replay_welcome(db, int(user.id))
+            return {"path": f"/orgs/{org.slug}/first-phase"}
+        return {"path": f"/orgs/{org.slug}{sandbox_places.start_goal(db, user, int(org.id) if org.id else None)}"}
 
 
 def log(session: DemoSession) -> dict:

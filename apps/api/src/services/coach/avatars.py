@@ -79,10 +79,13 @@ def list_sets(db: Session, agent_uuid: str | None = None) -> dict:
 
 
 def active_set(db: Session) -> dict | None:
-    """The set learners see: the live agent's face, or None for the default pack. A set that lost a required image is never served."""
-    from src.services.coach.policy import live_snapshot
+    """The set learners see: the live agent's face, or None for the default pack. A set that lost a required image is never served.
+    In the Coach sandbox it is the face of the agent being tried, unsaved changes included (FEED-790)."""
+    from src.services.coach.policy import draft_snapshot, live_snapshot
+    from src.services.coach.sandbox import runtime_agent
 
-    snapshot = live_snapshot(db)
+    trying = runtime_agent(db)
+    snapshot = draft_snapshot(db, trying) if trying is not None else live_snapshot(db)
     if "face" in snapshot:
         face = snapshot.get("face")
         row = db.exec(select(CoachAvatarSet).where(CoachAvatarSet.set_uuid == face)).first() if face else None

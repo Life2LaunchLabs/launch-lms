@@ -21,7 +21,7 @@ from src.db.coach import (
 )
 from src.db.users import PublicUser
 from src.db.coach import CoachAgent
-from src.services.coach import agent_store, playbook_match
+from src.services.coach import agent_store, emotes, playbook_match
 from src.services.coach.agent_store import POLICY_ID
 from src.services.coach.keys import decrypt_api_key, key_dict, list_keys
 
@@ -111,6 +111,9 @@ class CoachRuntime:
     routines: dict[str, dict] = field(default_factory=dict)
     # {"min_similarity", "max_chars"} (CO-11).
     matching: dict = field(default_factory=lambda: playbook_match.matching_settings(None))
+    # DEV-381: what Coach is told about each tool, and when it picks each reply face.
+    tool_instructions: dict[str, str] = field(default_factory=dict)
+    face_rules: dict[str, str] = field(default_factory=dict)
 
     def can(self, ability: str) -> bool:
         return bool(self.abilities.get(ability, True))
@@ -157,6 +160,9 @@ class CoachRuntime:
             instructions = ((self.routines.get(trigger) or {}).get("instructions") or "").strip()
             if instructions:
                 parts.append(f"<coach_routine when=\"{TRIGGERS[trigger]['label']}\">\n{instructions}\n</coach_routine>")
+        tools = [f"<tool name=\"{key}\">\n{text}\n</tool>" for key, text in self.tool_instructions.items() if text and self.can(key)]
+        if tools:
+            parts.append("<coach_tools>\nHow to use your tools.\n\n" + "\n".join(tools) + "\n</coach_tools>")
         if contract.strip():
             parts.append(contract.strip())
         return "\n\n".join(parts)
@@ -173,7 +179,19 @@ def draft_snapshot(db: Session, agent: CoachAgent | None = None) -> dict:
         "routines": routines_of(settings.get("routines") or {}),
         "matching": playbook_match.matching_settings(settings.get("matching")),
         "face": settings.get("face"),
+        "tool_instructions": tool_instructions_of(settings),
+        "face_rules": face_rules_of(settings),
     }
+
+
+def tool_instructions_of(settings: dict | None) -> dict[str, str]:
+    saved = (settings or {}).get("tool_instructions") or {}
+    return {key: text.strip() for key, text in saved.items() if key in ABILITY_KEYS and isinstance(text, str) and text.strip()}
+
+
+def face_rules_of(settings: dict | None) -> dict[str, str]:
+    saved = (settings or {}).get("face_rules") or {}
+    return {face: " ".join(text.split()) for face, text in saved.items() if face in emotes.FACE_RULES and isinstance(text, str) and text.strip()}
 
 
 def routines_of(saved: dict) -> dict[str, dict]:
@@ -210,6 +228,8 @@ def runtime_from(db: Session, snapshot: dict, enabled: bool) -> CoachRuntime:
         ),
         routines=routines_of(snapshot.get("routines") or {}),
         matching=playbook_match.matching_settings(snapshot.get("matching")),
+        tool_instructions=tool_instructions_of(snapshot),
+        face_rules=emotes.face_rules(face_rules_of(snapshot)),
     )
 
 
@@ -312,23 +332,33 @@ def policy_view(db: Session, agent: CoachAgent | None = None) -> dict:
     agent = agent or agent_store.live_agent(db)
     settings = agent.settings or {}
     abilities = _abilities(settings)
+    tools = tool_instructions_of(settings)
     return {
         "agent": agents.agent_card(db, agent),
         "enabled": policy.enabled,
         "ability_groups": [{"key": key, "label": label} for key, label in ABILITY_GROUPS],
-        "abilities": [{"key": key, "group": group, "label": label, "detail": detail, "enabled": abilities[key]} for key, group, label, detail in ABILITIES],
+        "abilities": [{"key": key, "group": group, "label": label, "detail": detail, "enabled": abilities[key], "instructions": tools.get(key, "")} for key, group, label, detail in ABILITIES],
+        "face_rules": emotes.face_rules(face_rules_of(settings)),
         "tiers": _tiers_view(db, settings.get("tiers") or {}),
         "tier_uses": _tier_uses(db, agent),
         "keys": [key_dict(key) for key in list_keys(db)],
         "triggers": [{"key": key, **value} for key, value in TRIGGERS.items()],
         "routines": routines_of(settings.get("routines") or {}),
-        "playbooks": [_playbook_dict(item) for item in agent_store.playbooks_of(db, agent)],
+        "playbooks": _with_changed(db, agent, [_playbook_dict(item) for item in agent_store.playbooks_of(db, agent)]),
         "matching": playbook_match.matching_settings(settings.get("matching")),
         "face": settings.get("face"),
         "built_in_rules": built_in_rules(),
         "release": releases.summary(db, agent),
         "updated_at": agent.updated_at,
     }
+
+
+def _with_changed(db: Session, agent: CoachAgent, books: list[dict]) -> list[dict]:
+    """Each playbook marked when it differs from the agent's current version (DEV-381: the changed dot)."""
+    current = agent_store.current_version(db, agent) if agent.id else None
+    saved = {book.get("playbook_uuid"): book for book in agent_store.normalized(current.snapshot).get("playbooks") or []} if current else {}
+    fields = ("title", "used_when", "body", "always", "enabled")
+    return [{**book, "changed": bool(current) and (book["playbook_uuid"] not in saved or any(saved[book["playbook_uuid"]].get(key) != book[key] for key in fields))} for book in books]
 
 
 def _tier_uses(db: Session, agent: CoachAgent) -> dict[str, list[str]]:
@@ -357,6 +387,18 @@ def update_policy(db: Session, current_user: PublicUser, payload: CoachPolicyUpd
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown abilities: {', '.join(sorted(unknown))}.")
         settings["abilities"] = {**(settings.get("abilities") or {}), **payload.abilities}
+    if payload.tool_instructions is not None:
+        unknown = set(payload.tool_instructions) - ABILITY_KEYS
+        if unknown:
+            raise HTTPException(status_code=422, detail=f"Unknown tools: {', '.join(sorted(unknown))}.")
+        settings["tool_instructions"] = tool_instructions_of({"tool_instructions": {**(settings.get("tool_instructions") or {}), **payload.tool_instructions}})
+    if payload.face_rules is not None:
+        unknown = set(payload.face_rules) - set(emotes.FACE_RULES)
+        if unknown:
+            raise HTTPException(status_code=422, detail=f"Unknown faces: {', '.join(sorted(unknown))}.")
+        merged = {**(settings.get("face_rules") or {}), **payload.face_rules}
+        # A rule worded as the default is no change.
+        settings["face_rules"] = {face: text for face, text in face_rules_of({"face_rules": merged}).items() if text != emotes.FACE_RULES[face]}
     if payload.tiers is not None:
         keys = {key.key_uuid for key in list_keys(db)}
         tiers = dict(settings.get("tiers") or {})

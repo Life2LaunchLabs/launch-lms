@@ -10,11 +10,31 @@ from dataclasses import replace
 
 REPLY_EMOTES = ("idle", "talk", "curious", "cheer")
 MAX_FOLLOW_UPS = 3
-EMOTE_RULES = ("Begin every reply with the face that fits it, as [face:talk], [face:curious] (you are asking the learner something), "
-               "[face:cheer] (the learner did something or shared good news) or [face:idle]. The tag is hidden from the learner. "
-               "Answer in a few short sentences about what the learner is looking at. Then add up to three follow-ups the learner "
-               "might want to say next, each on its own line as [follow-up: Show me an example], in the learner's voice, under "
-               "40 characters, and only ones that fit. They show as buttons, not text.")
+# When Coach picks each reply face; an agent can reword them (DEV-381, the sandbox's Face section).
+FACE_RULES = {
+    "idle": "Most replies. The resting face.",
+    "talk": "Explaining or giving an example.",
+    "curious": "You are asking the learner something.",
+    "cheer": "The learner did something or shared good news.",
+}
+
+
+def face_rules(saved: dict | None) -> dict[str, str]:
+    """Each reply face's rule: the agent's own wording where it has one, else the default."""
+    saved = saved or {}
+    return {face: " ".join(str(saved.get(face) or "").split()) or text for face, text in FACE_RULES.items()}
+
+
+def emote_rules(saved: dict | None = None) -> str:
+    """The reply rules about faces and follow-ups, with the agent's face rules."""
+    faces = "; ".join(f"[face:{face}] when: {text}" for face, text in face_rules(saved).items())
+    return ("Begin every reply with the one face that fits it: " + faces + " The tag is hidden from the learner. "
+            "Answer in a few short sentences about what the learner is looking at. Then add up to three follow-ups the learner "
+            "might want to say next, each on its own line as [follow-up: Show me an example], in the learner's voice, under "
+            "40 characters, and only ones that fit. They show as buttons, not text.")
+
+
+EMOTE_RULES = emote_rules()
 _FACE_TAG = re.compile(r"^\s*\[face:\s*([a-z]+)\s*\]\s*", re.IGNORECASE)
 _FOLLOW_UP_TAG = re.compile(r"^[ \t]*\[follow-?up:\s*([^\]\n]{1,120})\][ \t]*$", re.IGNORECASE | re.MULTILINE)
 

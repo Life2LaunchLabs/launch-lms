@@ -18,7 +18,7 @@ from src.services.coach import agent_store, releases
 from src.services.coach import policy as coach_policy
 
 # The sections of an agent page and the snapshot keys each one covers.
-SECTIONS = {"model": ("tiers",), "playbooks": ("playbooks", "matching"), "face": ("face",), "tools": ("abilities",)}
+SECTIONS = {"model": ("tiers",), "playbooks": ("playbooks", "matching"), "face": ("face", "face_rules"), "tools": ("abilities", "tool_instructions")}
 
 
 def status(agent: CoachAgent) -> str:

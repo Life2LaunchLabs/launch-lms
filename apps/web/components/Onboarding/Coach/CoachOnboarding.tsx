@@ -68,9 +68,9 @@ export default function CoachOnboarding() {
   }
 
   if (!view || !token || finishing) {
-    return <div className="fixed inset-0 z-50 grid place-items-center bg-background" aria-busy="true"><CoachFace emote={finishing ? 'cheer' : 'idle'} size={88} /></div>
+    return <div data-coach-fullscreen className="fixed inset-0 z-50 grid place-items-center bg-background" aria-busy="true"><CoachFace emote={finishing ? 'cheer' : 'idle'} size={88} /></div>
   }
-  return <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+  return <div data-coach-fullscreen className="fixed inset-0 z-50 overflow-y-auto bg-background">
     <CoachActivityThread orgslug={org?.slug || ''} initial={view} host={{
       perform: (body, onEvent) => act(body, onEvent),
       onFinished: () => void finish(),
