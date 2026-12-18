@@ -19,7 +19,7 @@ from sqlmodel import Session
 from src.security.org_auth import require_org_membership
 from src.services.coach import resource_fit
 from src.services.coach.app_notes import app_notes_for
-from src.services.coach.emotes import EMOTE_RULES, with_reply_emote
+from src.services.coach.emotes import emote_rules, with_reply_emote
 from src.services.coach.goal_drafts import answer_budget, fallback_reply, forced_tool
 from src.services.coach.output_limits import bound_advisor_text, finish_reply, output_budget
 from src.services.coach.policy import DEFAULT_METHOD, runtime as coach_runtime
@@ -610,7 +610,7 @@ async def ask_hub_advisor(
         capability_context += question_context(db_session, org_id, user_id, edit_run, session_target)
     capability_context += goal_drafting["context"] if goal_drafting and not edit_run and policy.can("plan_goals") else ""
     from src.services.coach.career_facts import career_card_notes
-    capability_context += app_notes_for(messages[-1].content) + career_card_notes(db_session, " ".join(item.content for item in messages[-5:] if item.role == "user"), grounding_resources) + "\n\n" + REPLY_RULES + " " + EMOTE_RULES
+    capability_context += app_notes_for(messages[-1].content) + career_card_notes(db_session, " ".join(item.content for item in messages[-5:] if item.role == "user"), grounding_resources) + "\n\n" + REPLY_RULES + " " + emote_rules(getattr(policy, "face_rules", None))
     if edit_run:
         from src.services.goals.coach_sessions import session_prompt
         waiting, outline = session_prompt(db_session, edit_run, user_id)

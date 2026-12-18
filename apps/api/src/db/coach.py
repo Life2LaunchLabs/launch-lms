@@ -5,7 +5,7 @@ it on every conversation and routine.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field as PydanticField
 from sqlalchemy import JSON, Boolean, Column, ForeignKey, Integer, String, Text, UniqueConstraint
@@ -237,6 +237,10 @@ class CoachPolicyUpdate(BaseModel):
     # Routines to replace, by trigger; triggers left out stay as they are.
     routines: dict[str, CoachRoutineWrite] | None = None
     matching: CoachMatchingWrite | None = None
+    # DEV-381: what Coach is told about each tool it may use, by ability key; an empty text drops it.
+    tool_instructions: dict[str, Annotated[str, PydanticField(max_length=4_000)]] | None = None
+    # DEV-381: when Coach picks each of its reply faces (idle, talk, curious, cheer); an empty text uses the default.
+    face_rules: dict[str, Annotated[str, PydanticField(max_length=400)]] | None = None
 
 
 class CoachReleaseCreate(BaseModel):

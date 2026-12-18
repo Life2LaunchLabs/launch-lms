@@ -76,6 +76,14 @@ def changes(old: dict | None, new: dict) -> list[str]:
         found.append(f"Playbooks now need a similarity of {match_now['min_similarity']:.2f}")
     if match_was["max_chars"] != match_now["max_chars"]:
         found.append(f"Playbooks can now add up to {match_now['max_chars']:,} characters")
+    was_tools, now_tools = old.get("tool_instructions") or {}, new.get("tool_instructions") or {}
+    for key, label in ABILITY_LABELS.items():
+        if was_tools.get(key, "") != now_tools.get(key, ""):
+            found.append(f"Edited the instructions for “{label}”")
+    was_faces, now_faces = old.get("face_rules") or {}, new.get("face_rules") or {}
+    for face in sorted(set(was_faces) | set(now_faces)):
+        if was_faces.get(face) != now_faces.get(face):
+            found.append(f"Edited when Coach looks {face}")
     if "face" in new and old.get("face") != new.get("face"):
         found.append("Changed the face" if new.get("face") else "Went back to the default face")
     return found
@@ -177,7 +185,8 @@ def restore(db: Session, agent: CoachAgent, snapshot: dict, user_id: int | None,
     now = datetime.utcnow()
     agent_store.save_settings(db, agent, user_id, abilities=dict(snapshot.get("abilities") or {}), tiers=dict(snapshot.get("tiers") or {}),
                               routines=coach_policy.routines_of(snapshot.get("routines") or {}),
-                              matching=coach_policy.playbook_match.matching_settings(snapshot.get("matching")), face=snapshot.get("face"))
+                              matching=coach_policy.playbook_match.matching_settings(snapshot.get("matching")), face=snapshot.get("face"),
+                              tool_instructions=dict(snapshot.get("tool_instructions") or {}), face_rules=dict(snapshot.get("face_rules") or {}))
     items = snapshot.get("playbooks") or []
     rows = {row.playbook_uuid: row for row in agent_store.playbooks_of(db, agent)}
     wanted = set() if fresh_uuids else {item["playbook_uuid"] for item in items}

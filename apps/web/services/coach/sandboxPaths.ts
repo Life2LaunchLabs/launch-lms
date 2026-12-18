@@ -68,3 +68,8 @@ export function agentPageOnMainSite(orgSlug: string, agent: string): string {
   const domain = getConfig('NEXT_PUBLIC_LAUNCHLMS_DOMAIN', 'life2launch.app')
   return `${protocol()}://${domain}/orgs/${encodeURIComponent(orgSlug)}/admin/platform/coach/agents/${encodeURIComponent(agent)}`
 }
+
+/** DEV-381: the sandbox opens with Coach ready (beside the app on desktop, full screen on a phone). */
+export function withCoachOpen(path: string): string {
+  return `${path}${path.includes('?') ? '&' : '?'}coach=open`
+}

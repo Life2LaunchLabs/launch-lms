@@ -5,7 +5,7 @@ import { FlaskConical, Loader2 } from 'lucide-react'
 import { Button } from '@components/ui/button'
 import { demoStartPath, waitForDemo, type DemoTokens } from '@services/demo/demo'
 import { sandboxApi } from '@services/coach/sandbox'
-import { mainHost, trySandboxLink } from '@services/coach/sandboxPaths'
+import { mainHost, trySandboxLink, withCoachOpen } from '@services/coach/sandboxPaths'
 
 // Starting signs the admin's own login out on the demo host, and the page can mount again while the
 // session reloads; one start per page load keeps a second start from running without that login.
@@ -34,14 +34,14 @@ export default function SandboxEntry() {
     let alive = true
     const opened = failed ? Promise.reject(new Error(failed)) : open(params.get('agent') || '', params.get('learner'))
     opened
-      .then((tokens) => { if (alive) window.location.assign(demoStartPath(tokens)) })
+      .then((tokens) => { if (alive) window.location.assign(withCoachOpen(demoStartPath(tokens))) })
       .catch((failure) => { if (alive) setError((failure as Error).message) })
     return () => { alive = false }
   }, [attempt])
 
   return <div className="flex min-h-dvh items-center justify-center bg-background px-4">
     <div className="w-full max-w-sm space-y-4 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><FlaskConical aria-hidden className="h-6 w-6" /></span>
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-foreground"><FlaskConical aria-hidden className="h-6 w-6" /></span>
       <h1 className="text-xl font-bold">Coach sandbox</h1>
       {error ? <>
         <p role="alert" className="text-sm text-muted-foreground">{error}</p>

@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 from src.db.coach import CoachAgent, CoachPlaybook, CoachRelease
 
 POLICY_ID = 1
-SETTING_KEYS = ("abilities", "tiers", "routines", "matching", "face")
+SETTING_KEYS = ("abilities", "tiers", "routines", "matching", "face", "tool_instructions", "face_rules")
 # Chat jobs that were routines become playbooks on the agent (CO-9 R8); each is added exactly when its moment runs.
 CHAT_MOMENTS = {"learner_message": "Every chat reply", "planning_session": "Planning a goal with the learner"}
 

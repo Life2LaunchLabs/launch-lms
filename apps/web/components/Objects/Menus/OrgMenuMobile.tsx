@@ -39,6 +39,7 @@ export default function OrgMenuMobile({ items, orgslug, hidden }: { items: OrgMe
   const { t } = useTranslation()
   const coach = items.find((item) => item.action === 'hub')
   return <nav
+    data-mobile-tab-bar
     aria-label={t('nav.mobile_navigation')}
     className={cn('fixed inset-x-0 bottom-0 z-[var(--z-nav)] flex justify-center bg-shell px-3 transition-[opacity,transform] duration-300 ease-out md:hidden', hidden ? 'pointer-events-none translate-y-full opacity-0' : 'translate-y-0 opacity-100')}
     style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0px)' }}

@@ -60,5 +60,7 @@ async def get_build_info():
 def get_coach_face(db_session: Session = Depends(get_db_session)):
     """The avatar set Coach shows (CH-50), or ``{"set": null}`` for the default art pack built into the app."""
     from src.services.coach.avatars import active_set
+    from src.services.demo.providers import platform_read
 
-    return {"set": active_set(db_session)}
+    # Coach settings live in the control database; inside a demo (and the Coach sandbox) the session reads a copy.
+    return {"set": platform_read(db_session, active_set)}

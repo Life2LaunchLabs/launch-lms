@@ -2,79 +2,141 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Eye, EyeOff, FileText, MessageCircle } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { Button } from '@components/ui/button'
 import { getUriWithOrg } from '@services/config/config'
-import { sandboxApi, type SandboxPlace, type SandboxView } from '@services/coach/sandbox'
+import { sandboxApi, type SandboxPlace, type SandboxScenario as Scenario, type SandboxView } from '@services/coach/sandbox'
 import { sandboxLink } from '@services/coach/sandboxPaths'
+import { demoAvatarUrl } from '@services/demo/demo'
+import { cn } from '@/lib/utils'
+import { Lines, Loading, PanelHead, Pill, Problem, card, quiet, sectionTitle } from './parts'
 import { useSandboxState } from './sandboxStore'
 
-export const card = 'rounded-xl border bg-card p-3'
-export const cardTitle = 'text-[11px] font-bold uppercase tracking-wide text-muted-foreground'
+const FACTS_LIMIT = 7000
+const count = (value: number) => value.toLocaleString()
+const shortName = (first: string, last: string) => `${first}${last ? ` ${last[0]}.` : ''}`.trim() || 'The learner'
 
-function Initials({ first, last }: { first: string; last: string }) {
-  return <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200">{`${first[0] || ''}${last[0] || ''}`.toUpperCase() || '?'}</span>
+function Portrait({ src, first, last }: { src: string | null; first: string; last: string }) {
+  if (src) return <img src={src} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+  return <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-foreground">{`${first[0] || ''}${last[0] || ''}`.toUpperCase() || '?'}</span>
 }
 
-/** Scenario (CO-10 R5): who the learner is, what Coach knows about them, where they are and what Coach sees there. */
+/** Where the learner is now, as the Context card names it. */
+function currentPlace(data: Scenario): { title: string; kind: string } {
+  const path = data.context.page_path || ''
+  const activity = data.places.find((place) => place.path && path.endsWith(place.path.replace(/^\/orgs\/[^/]+/, '')))
+  if (activity && activity.kind === 'activity') return { title: activity.title, kind: 'Coach activity' }
+  // Welcome takes the whole screen outside the app frame, so it publishes no page; the address names it.
+  const here = typeof window === 'undefined' ? '' : window.location.pathname
+  if (/\/first-phase(\/|$)/.test(path) || /\/first-phase(\/|$)/.test(here)) return { title: 'Welcome', kind: 'Coach activity' }
+  if (/\/plans\/[^/]+\/launch(\/|$)/.test(path)) return { title: 'Start a goal', kind: 'Coach activity' }
+  return { title: data.context.page_title || 'This page', kind: /\/plans\/[^/]+/.test(path) ? 'Goal page' : 'App page' }
+}
+
+/** Scenario (CO-10 R5, DEV-381 E1/F2): who the learner is and what Coach knows, then where they are and what Coach sees. */
 export default function SandboxScenario({ view }: { view: SandboxView }) {
   const { surface } = useSandboxState()
-  const [picking, setPicking] = useState<'learner' | 'place' | null>(null)
+  const [panel, setPanel] = useState<'who' | 'context' | null>(null)
   const scenario = useSWR(['coach-sandbox-scenario', surface], () => sandboxApi.scenario(surface))
   const data = scenario.data
-  const go = (place: SandboxPlace) => window.location.assign(getUriWithOrg(view.main_org_slug, place.path))
 
-  if (scenario.error) return <p role="alert" className="text-sm text-red-600">{(scenario.error as Error).message}</p>
-  if (!data) return <p role="status" className="text-sm text-muted-foreground">Reading the scenario…</p>
+  if (scenario.error) return <Problem>{(scenario.error as Error).message}</Problem>
+  if (!data) return <Loading>Reading the scenario…</Loading>
   const { learner, context } = data
-  const place = data.places.find((item) => item.path !== '/' && context.page_path?.endsWith(item.path)) || { kind: 'page', title: context.page_title || 'This page', detail: context.page_path || '', path: context.page_path || '/' }
+  const name = shortName(learner.first_name, learner.last_name)
+  const person = view.cast.find((item) => item.user_id === view.learner_user_id)
+  const place = currentPlace(data)
 
-  return <div className="space-y-3">
+  if (panel === 'who') return <WhoPanel view={view} onBack={() => setPanel(null)} />
+  if (panel === 'context') return <ContextPanel data={data} name={learner.first_name || 'the learner'} here={place.title} orgSlug={view.main_org_slug} onBack={() => setPanel(null)} />
+
+  return <div className="space-y-4">
     <section className={card} aria-label="Learner">
-      <div className="flex items-center gap-3">
-        <Initials first={learner.first_name} last={learner.last_name} />
-        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{learner.first_name} {learner.last_name}</p><p className={cardTitle}>Demo learner</p></div>
-        <Button type="button" variant="outline" size="sm" aria-expanded={picking === 'learner'} onClick={() => setPicking(picking === 'learner' ? null : 'learner')}>Change</Button>
+      <div className="flex items-center gap-3 p-4">
+        <Portrait src={demoAvatarUrl(learner.checkpoint_id, { user_id: Number(learner.user_id), has_avatar: Boolean(learner.avatar_image) })} first={learner.first_name} last={learner.last_name} />
+        <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-bold text-foreground">{name}</p><p className="truncate text-xs text-muted-foreground">{person?.new_learner ? 'Fresh copy · never signed in' : `Demo user${person?.role_line ? ` · ${person.role_line}` : ''}`}</p></div>
+        <Button type="button" variant="outline" size="sm" className="h-9 px-4 text-[13px] font-semibold" onClick={() => setPanel('who')}>Change</Button>
       </div>
-      {picking === 'learner' ? <ul className="mt-3 space-y-1">
-        {view.cast.map((person) => <li key={person.handle}>
-          <button type="button" disabled={person.user_id === view.learner_user_id} onClick={() => window.location.assign(sandboxLink(view.agent.agent_uuid, person.handle))}
-            className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50">
-            <span className="font-semibold">{person.first_name} {person.last_name}</span><span className="block text-xs text-muted-foreground">{person.role_line || (person.new_learner ? 'Just signed up' : '')}</span>
-          </button>
-        </li>)}
-      </ul> : null}
-      <div className="mt-3">
-        <div className="flex items-baseline justify-between gap-2"><h3 className={cardTitle}>What Coach knows about {learner.first_name || 'them'}</h3>
-          <span className={`text-[11px] tabular-nums ${learner.knows_chars > learner.knows_limit ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}>{learner.knows_chars.toLocaleString()} / {learner.knows_limit.toLocaleString()}</span></div>
-        <pre className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-muted/60 p-2 font-sans text-xs leading-5">{learner.knows || 'Nothing yet.'}</pre>
+      <div className="space-y-2.5 border-t border-border p-4">
+        <h3 className="text-xs text-muted-foreground">What Coach knows about {learner.first_name || 'them'}</h3>
+        <Lines lines={learner.knows_lines} />
+        <p className={cn(quiet, learner.knows_chars > learner.knows_limit && 'text-destructive')}>{count(learner.knows_chars)} of {count(learner.knows_limit)} characters</p>
       </div>
     </section>
 
+    <h3 className={sectionTitle}>Context</h3>
     <section className={card} aria-label="Context">
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">{place.kind === 'activity' ? <MessageCircle className="h-4 w-4" /> : <FileText className="h-4 w-4" />}</span>
-        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{place.title}</p><p className={cardTitle}>{place.kind === 'activity' ? 'Coach activity' : 'App page'}</p></div>
-        <Button type="button" variant="outline" size="sm" aria-expanded={picking === 'place'} onClick={() => setPicking(picking === 'place' ? null : 'place')}>Change</Button>
+      <div className="flex items-center gap-3 p-4">
+        <p className="min-w-0 flex-1 text-[15px] font-bold leading-5 text-foreground">{place.title}</p>
+        <span className="shrink-0 text-xs text-muted-foreground">{place.kind}</span>
+        <Button type="button" variant="outline" size="sm" className="h-9 px-4 text-[13px] font-semibold" onClick={() => setPanel('context')}>Change</Button>
       </div>
-      {picking === 'place' ? <ul className="mt-3 space-y-1">
-        {data.places.map((item) => <li key={item.path}><button type="button" onClick={() => go(item)} className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted">
-          <span className="font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.kind === 'activity' ? `Activity · ${item.detail}` : item.detail}</span>
-        </button></li>)}
-      </ul> : null}
+      <div className="space-y-2.5 border-t border-border p-4" aria-label="What Coach sees">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-xs text-muted-foreground">What Coach sees</h4>
+          {context.status === 'ready' ? <Pill tone="good">Can read it</Pill> : <Pill tone="quiet">Not set up</Pill>}
+        </div>
+        {context.status === 'ready' ? <>
+          <Lines lines={context.facts_lines} />
+          <p className={quiet}>{count(context.facts_chars)} of {count(FACTS_LIMIT)} characters</p>
+        </> : <p className="text-[13px] text-foreground">Coach can’t read this page yet, so it only gets the page’s name.</p>}
+      </div>
     </section>
+    <p className={quiet}>Follows {learner.first_name || 'the learner'} as you click around the app.</p>
+  </div>
+}
 
-    <section className={card} aria-label="What Coach sees">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className={cardTitle}>What Coach sees</h3>
-        {context.status === 'ready'
-          ? <span className="flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"><Eye aria-hidden className="h-3 w-3" />Can read it</span>
-          : <span className="flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"><EyeOff aria-hidden className="h-3 w-3" />Not set up</span>}
-      </div>
-      {context.status === 'ready' ? <>
-        <p className="mt-2 text-[11px] text-muted-foreground">{context.facts_chars.toLocaleString()} characters sent with each message</p>
-        <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/60 p-2 text-[11px] leading-4">{context.facts}</pre>
-      </> : <p className="mt-2 text-xs text-muted-foreground">Coach can't read this page yet, so it only gets the page's name.</p>}
-    </section>
+/** Who (the user card's Change): the cast; picking one starts the sandbox again as them. */
+function WhoPanel({ view, onBack }: { view: SandboxView; onBack: () => void }) {
+  return <div>
+    <PanelHead title="Who" onBack={onBack} />
+    <ul className={cn(card, 'divide-y divide-border overflow-hidden')} aria-label="Demo learners">
+      {view.cast.map((person) => {
+        const here = person.user_id === view.learner_user_id
+        return <li key={person.handle}><button type="button" disabled={here} onClick={() => window.location.assign(sandboxLink(view.agent.agent_uuid, person.handle))}
+          className={cn('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised disabled:cursor-default', here && 'bg-muted')}>
+          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-foreground">{person.first_name} {person.last_name}</span>
+            <span className="block truncate text-xs text-muted-foreground">{person.new_learner ? 'Just signed up' : person.role_line || `${person.goal_count} goals`}</span></span>
+          {here ? <Pill tone="quiet">Now</Pill> : person.new_learner ? <Pill tone="testing">New user</Pill> : null}
+        </button></li>
+      })}
+    </ul>
+    <p className={cn(quiet, 'mt-3')}>Picking someone starts a fresh copy of them.</p>
+  </div>
+}
+
+/** Context (DEV-381 E3/E4): app pages, then the Coach activities this learner can do. */
+function ContextPanel({ data, name, here, orgSlug, onBack }: { data: Scenario; name: string; here: string; orgSlug: string; onBack: () => void }) {
+  const [busy, setBusy] = useState('')
+  const pages = data.places.filter((place) => place.kind === 'page')
+  const activities = data.places.filter((place) => place.kind === 'activity')
+  const where = data.context.page_title || here
+
+  async function pick(place: SandboxPlace) {
+    setBusy(place.key)
+    try {
+      const path = place.action ? (await sandboxApi.openPlace(place.action)).path : place.path?.startsWith('/orgs/') ? place.path : getUriWithOrg(orgSlug, place.path || '/')
+      window.location.assign(path)
+    } catch (failure) { toast.error((failure as Error).message || 'Couldn’t open that.'); setBusy('') }
+  }
+  const row = (place: SandboxPlace) => <li key={place.key}><button type="button" disabled={Boolean(busy)} onClick={() => void pick(place)}
+    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised disabled:opacity-60">
+    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground">{place.title}</span><span className="block truncate text-xs text-muted-foreground">{busy === place.key ? 'Opening…' : place.detail}</span></span>
+    {place.done && place.again ? <Pill tone="quiet">{place.again}</Pill> : null}
+  </button></li>
+
+  return <div>
+    <PanelHead title="Context" onBack={onBack} />
+    <h3 className={cn(sectionTitle, 'mb-2')}>App pages</h3>
+    <ul className={cn(card, 'divide-y divide-border overflow-hidden')} aria-label="App pages">
+      <li><button type="button" onClick={onBack} aria-current="true" className="flex w-full items-center gap-3 bg-muted px-4 py-3 text-left">
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground">Where {name} is now</span><span className="block truncate text-xs text-muted-foreground">{where}</span></span>
+        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[var(--org-primary-color,hsl(var(--brand)))]" />
+      </button></li>
+      {pages.map(row)}
+    </ul>
+    <h3 className={cn(sectionTitle, 'mb-2 mt-4')}>Coach activities</h3>
+    <ul className={cn(card, 'divide-y divide-border overflow-hidden')} aria-label="Coach activities">{activities.map(row)}</ul>
+    <p className={cn(quiet, 'mt-3')}>Picking a Coach activity opens it full screen for {name}.</p>
   </div>
 }

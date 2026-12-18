@@ -13,16 +13,21 @@ export type SandboxView = {
   main_org_slug: string
   expires_at: string
 }
-export type SandboxPlace = { kind: 'page' | 'activity'; title: string; detail: string; path: string }
+export type SandboxLine = { label: string; value: string }
+// DEV-381: app pages, then Welcome and Start a goal (actions the API runs in the copy) and the plans' Coach activities.
+export type SandboxPlaceAction = 'welcome' | 'start_goal'
+export type SandboxPlace = { kind: 'page' | 'activity'; key: string; title: string; detail: string; path?: string; action?: SandboxPlaceAction; done?: boolean; again?: string }
 export type SandboxScenario = {
-  learner: { user_id: number | null; first_name: string; last_name: string; avatar_image: string; knows: string; knows_chars: number; knows_limit: number }
-  context: { status: 'ready' | 'not_set_up'; page_path: string | null; page_title: string | null; facts: string; facts_chars: number }
+  learner: { user_id: number | null; first_name: string; last_name: string; avatar_image: string; checkpoint_id: string; knows: string; knows_chars: number; knows_limit: number; knows_lines: SandboxLine[] }
+  context: { status: 'ready' | 'not_set_up'; page_path: string | null; page_title: string | null; facts: string; facts_chars: number; facts_lines: SandboxLine[] }
   places: SandboxPlace[]
 }
 export type SandboxTool = { name: string; call?: Record<string, unknown>; result?: unknown }
 export type SandboxPlaybookUse = { playbook_uuid?: string; title: string; score?: number | null; how?: 'always' | 'matched' }
 export type SandboxReply = {
   number: number
+  /** What the learner said just before this reply. */
+  asked: string
   message_uuid: string
   conversation_uuid: string
   conversation_title: string
@@ -61,6 +66,7 @@ export const sandboxApi = {
   view: () => demoRequest<SandboxView>('sandbox'),
   switchAgent: (agent: string) => demoRequest<SandboxView>('sandbox/agent', 'POST', { agent }),
   scenario: (surface: HubSurfaceHint | null) => demoRequest<SandboxScenario>('sandbox/scenario', 'POST', { surface }),
+  openPlace: (action: SandboxPlaceAction) => demoRequest<{ path: string }>(`sandbox/places/${action}`, 'POST'),
   log: () => demoRequest<{ replies: SandboxReply[] }>('sandbox/log'),
   session: () => demoRequest<SandboxSession>('sandbox/session'),
   visit: (path: string, title: string) => demoRequest<{ ok: boolean }>('sandbox/pages', 'POST', { path, title }),

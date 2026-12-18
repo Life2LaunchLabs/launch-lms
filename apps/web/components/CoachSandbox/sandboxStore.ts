@@ -6,7 +6,7 @@ import type { HubSurfaceHint } from '@services/hub/advisor'
 // Small shared state for the Coach sandbox (CO-10): whether replies show their details (R8) and the
 // page Coach is looking at (R5). The learner app publishes the surface; the sidebar reads it.
 
-type State = { details: boolean; surface: HubSurfaceHint | null; active: boolean; focus: { section: string; at: number } | null }
+type State = { details: boolean; surface: HubSurfaceHint | null; active: boolean; focus: { section: string; item?: string; at: number } | null }
 const DETAILS_KEY = 'launchlms-coach-sandbox-details'
 let state: State = { details: true, surface: null, active: false, focus: null }
 const listeners = new Set<() => void>()
@@ -48,7 +48,7 @@ export function publishSandboxSurface(surface: HubSurfaceHint | null) {
   emit({ surface })
 }
 
-/** A tool chip in chat opens that section in the sidebar (R8). */
-export function focusSandboxSection(section: string) {
-  emit({ focus: { section, at: Date.now() } })
+/** A tool chip in chat opens that section in the sidebar (R8), on the one tool when it is named. */
+export function focusSandboxSection(section: string, item?: string) {
+  emit({ focus: { section, item, at: Date.now() } })
 }

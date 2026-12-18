@@ -19,9 +19,10 @@ export type CoachModelSettings = {
 
 export type CoachTierConfig = { key_uuid: string; provider: CoachProvider | null; model: string; settings: CoachModelSettings }
 export type CoachKey = { key_uuid: string; provider: CoachProvider; label: string; last_four: string; created_at: string; updated_at: string }
-export type CoachAbility = { key: string; group: string; label: string; detail: string; enabled: boolean }
+// DEV-381: each tool carries its own instructions, sent to Coach while the tool is on.
+export type CoachAbility = { key: string; group: string; label: string; detail: string; enabled: boolean; instructions: string }
 export type CoachTrigger = { key: string; label: string; detail: string; tier: CoachTier }
-export type CoachPlaybook = { playbook_uuid: string; title: string; used_when: string; body: string; always: boolean; enabled: boolean; moment: string | null; updated_at: string }
+export type CoachPlaybook = { playbook_uuid: string; title: string; used_when: string; body: string; always: boolean; enabled: boolean; moment: string | null; updated_at: string; changed?: boolean }
 // CO-11: how close a playbook's "Use when" must be to the conversation, and the most playbook text Coach reads.
 export type CoachMatching = { min_similarity: number; max_chars: number }
 // One per trigger: what Coach gets when it happens, and the tier it runs on.
@@ -54,6 +55,8 @@ export type CoachPolicy = {
   routines: Record<string, CoachRoutine>
   playbooks: CoachPlaybook[]
   matching: CoachMatching
+  // DEV-381: when Coach picks each face it chooses itself (idle, talk, curious, cheer).
+  face_rules: Record<string, string>
   built_in_rules: { title: string; text: string }[]
   release: CoachDraftSummary
   updated_at: string | null
@@ -122,6 +125,8 @@ export type CoachPolicyUpdate = {
   tiers?: Partial<Record<CoachTier, { key_uuid: string; model: string; settings: CoachModelSettings }>>
   routines?: Record<string, CoachRoutine>
   matching?: CoachMatching
+  tool_instructions?: Record<string, string>
+  face_rules?: Record<string, string>
 }
 
 export type CoachModelOption = { id: string; name: string; description: string; available: boolean | null }

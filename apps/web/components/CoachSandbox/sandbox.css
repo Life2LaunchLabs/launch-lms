@@ -9,3 +9,12 @@
   html[data-coach-sandbox] .hub-resizer { right: calc(var(--hub-pane-width) + 392px); }
   html[data-coach-sandbox] .hub-edge { right: 380px; }
 }
+/* DEV-381: the learner's phone tab bar never shows under the sandbox sheet. */
+html[data-coach-sandbox-sheet] nav[data-mobile-tab-bar] { display: none; }
+
+/* DEV-381: a Coach activity that takes the whole screen (Welcome, a goal's setup chat) opens under the sandbox
+   header and, on desktop, beside the sidebar, so the admin keeps the sandbox while the learner plays it. */
+html[data-coach-sandbox] [data-coach-fullscreen] { top: 56px; }
+@media (min-width: 1024px) {
+  html[data-coach-sandbox] [data-coach-fullscreen] { right: 380px; }
+}
