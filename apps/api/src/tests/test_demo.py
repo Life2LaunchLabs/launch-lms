@@ -305,8 +305,13 @@ def test_clean_pool_is_bounded_and_disabled_without_ending_visitors(control):
     slots[0].state = "available"
     db.add(slots[0])
     db.commit()
+    slots[0].created_at = datetime.utcnow() - timedelta(hours=3)
+    db.add(slots[0])
+    db.commit()
     visitor = admit(db, "visitor", 2)
     assert visitor.id == slots[0].id and visitor.state == "active"
+    # DEV-383: a claimed warm copy's session starts when the visitor claims it, not when the copy was made.
+    assert datetime.utcnow() - visitor.created_at < timedelta(minutes=1)
     replenish(engine)
     assert len(db.exec(select(DemoSession)).all()) == 2
     config = db.get(DemoConfiguration, 1)
