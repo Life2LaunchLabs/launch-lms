@@ -271,7 +271,7 @@ def admit(
         .with_for_update(skip_locked=True)
     ).first()
     if warmed:
-        warmed.visitor_id = visitor_id
+        warmed.visitor_id, warmed.created_at = visitor_id, datetime.utcnow()  # starts at claim (DEV-383)
         warmed.pilot_user_id = account["user_id"]
         warmed.tag = tag
         warmed.duration_minutes = config.session_minutes
