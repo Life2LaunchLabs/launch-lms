@@ -129,3 +129,17 @@ describe('DEV-361: the goal header menu’s Plan with Coach and the Coach bar sh
     expect(/<Sparkles?\b/.test(bar)).toBe(false)
   })
 })
+
+// DEV-382 (FEED-784): the Coach panel's "What to do next" Coach note and Coach's notes cards show the Coach face, not the sparkle.
+describe('DEV-382: Coach notes in the Coach panel show the Coach face', () => {
+  test("Coach's notes cards (NoteCard) show the Coach face", () => {
+    const card = read('../../../Goals/coach/CoachNotes.tsx').split('function NoteCard')[1].split('export function CoachNoteCards')[0]
+    expect(card).toContain('<CoachFace')
+    expect(/<Sparkles?\b/.test(card)).toBe(false)
+  })
+  test('the "What to do next" card for a Coach note shows the Coach face', () => {
+    const stack = read('../../home/HubHomeStack.tsx')
+    expect(stack).toContain("action.kind === 'coach_note' ? <CoachFace")
+    expect(/<Sparkles?\b/.test(stack)).toBe(false)
+  })
+})
