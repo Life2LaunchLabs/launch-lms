@@ -4,7 +4,7 @@ import React from 'react'
 import { useRouter } from 'next/navigation'
 import useSWR, { mutate, type KeyedMutator } from 'swr'
 import toast from 'react-hot-toast'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { CoachFace } from '@components/Hub/library/CoachFace'
 import { Button } from '@components/ui/button'
 import { useHub } from '@components/Hub/HubContext'
@@ -88,7 +88,8 @@ export function GoalCoachBar({ goalUuid, token, quiet = false }: {
 function NoteCard({ note, busy, onAct }: { note: CoachNote; busy: boolean; onAct: (action: CoachNoteAction) => void }) { // eslint-disable-line no-unused-vars
   const [main, ...rest] = note.actions
   return <article aria-label={tr('goals.coach_notes.coach_s_note_title', 'Coach’s note: {{title}}', { title: note.title })} className="space-y-2 rounded-2xl border border-border/70 bg-card/40 px-4 py-3">
-    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><Sparkles size={12} aria-hidden="true" />{note.goal_title}</p>
+    {/* Coach's note cards show Coach's face, like the panel header (DEV-382). */}
+    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><span className="flex size-4 shrink-0 items-center justify-center" aria-hidden="true"><CoachFace emote="idle" size={16} /></span>{note.goal_title}</p>
     <h3 className="text-sm font-semibold">{note.title}</h3>
     {note.body ? <p className="text-sm text-muted-foreground">{note.body}</p> : null}
     <div className="flex flex-wrap gap-2 pt-1">
