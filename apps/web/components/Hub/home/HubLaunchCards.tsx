@@ -39,7 +39,7 @@ export default function HubLaunchCards({
         <Sparkles className="size-4 text-primary" aria-hidden />
         <h2 className="text-sm font-medium text-foreground">{tr('coach.hub_launch_cards.where_do_you_want_to', 'Where do you want to start?')}</h2>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {loading ? Array.from({ length: 4 }, (_, index) => <li key={index} aria-hidden="true" className="h-[76px] animate-pulse rounded-2xl bg-muted" />) : cards.map(({ label, hint, first_message: firstMessage }, index) => {
           const Icon = ICONS[index % ICONS.length]
           return (
