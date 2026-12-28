@@ -38,14 +38,15 @@ export default function HubHomeStack({
         <h2 className="text-sm font-medium text-foreground">{tr('coach.hub_home_stack.what_to_do_next', 'What to do next')}</h2>
         <Link href={getUriWithOrg(orgslug, routePaths.org.plans())} className="rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{tr('coach.hub_home_stack.all_goals', 'All goals')}</Link>
       </div>
-      <ul className="grid gap-3">
+      {/* grid-cols-1 bounds the column to the panel: an implicit auto column grows to fit the nowrap title and pushes the card past the edge on phones (DEV-385). */}
+      <ul className="grid grid-cols-1 gap-3">
         {actions.map((action, index) => (
-          <li key={`${action.goal_uuid}:${action.note_uuid || action.step_uuid}`}>
+          <li key={`${action.goal_uuid}:${action.note_uuid || action.step_uuid}`} className="min-w-0">
             <Link href={getUriWithOrg(orgslug, hubActionHref(action))} className={`group flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-xs transition hover:border-primary/40 hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${index === 0 ? 'border-primary/30' : 'border-border'}`}>
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{action.kind === 'coach_note' ? <CoachFace emote="idle" size={24} /> : <Compass className="size-4" aria-hidden />}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-foreground">{action.title}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{action.reason}</span>
+                <span className="mt-0.5 block break-words text-xs text-muted-foreground">{action.reason}</span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none" aria-hidden />
             </Link>
